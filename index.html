@@ -270,7 +270,7 @@ body.hub-page .doc-footer .site-nav a:hover, body.hub-page .footer-links a:hover
     <section class="showcase" id="tool-topo" aria-labelledby="tTopo">
       <div class="sc-num"><span class="n">02</span><span class="line"></span><span class="cat">지형·단면</span><span class="new">NEW</span></div>
       <h2 class="sc-title" id="tTopo"><a href="/topo-calc/">지형·경사·표고·단면 분석</a></h2>
-      <p class="sc-desc">수치지형도 등고선 DXF를 올리면 10m 격자로 평균경사도·표고 범위·6구간 경사 면적표를 계산하고, 평면 위에 선을 그으면 1:1 실제비례 지형 단면도가 바로 생성됩니다. 도엽번호로 좌표계 원점을 판별하고, 표고도·경사도·단면·구간별 면적표를 담은 PDF 보고서와 CSV까지 내보냅니다.</p>
+      <p class="sc-desc">수치지형도 등고선 DXF를 올리면 10m 격자로 평균경사도·표고 범위·6구간 경사 면적표를 계산하고, 평면 위에 선을 그으면 1:1 실제비례 지형 단면도가 바로 생성됩니다. 인접한 여러 도엽 DXF를 한 번에 또는 이어서 올리면 하나로 병합해 경계 끊김 없이 분석합니다. 도엽번호로 좌표계 원점을 판별하고, 표고도·경사도·단면·구간별 면적표를 담은 PDF 보고서와 CSV까지 내보냅니다.</p>
       <div class="sc-badges"><span>10m 격자 경사도</span><span>1:1 지형단면</span><span>PDF 보고서</span></div>
       <a class="shot" href="/topo-calc/">
         <div class="shot-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">riverstudio-kr.github.io/topo-calc/</span><span class="go">열기 ↗</span></div>
@@ -499,7 +499,7 @@ body.hub-page .doc-footer .site-nav a:hover, body.hub-page .footer-links a:hover
     if (elevHint || layerHint) {
       return {
         pill: 'DXF · 등고선',
-        html: sheetHtml + '등고선·표고(Z) 데이터가 있는 DXF로 보입니다' + (countTxt ? ' (' + esc(countTxt) + ')' : '') + '. /topo-calc/에서 경사·표고·1:1 단면을 분석하세요.',
+        html: sheetHtml + '등고선·표고(Z) 데이터가 있는 DXF로 보입니다' + (countTxt ? ' (' + esc(countTxt) + ')' : '') + '. 여러 도엽을 함께 끌어놓아 이어 붙여 /topo-calc/에서 경사·표고·1:1 단면을 분석하세요.',
         links: [{ href: '/topo-calc/', label: '지형·단면 분석 열기 →' }, { href: '/ortho/', label: '정사영상 배치에도 쓰기', alt: true }]
       };
     }

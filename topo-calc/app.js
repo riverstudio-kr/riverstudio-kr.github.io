@@ -29,17 +29,25 @@
   ];
 
   const state = {
+    sheets: [],          // 병합된 도엽 목록 [{ id, fileName, size, sampleKey, features, counts, info, visible, vertexCount, entityCount, bounds }]
+    nextSheetId: 1,
+    layerPrefs: {},      // 레이어명 → 사용자 표시 선택(보임/숨김) 기억
+    showBoundaries: true,
+    dedupeRemoved: 0,
+    mergedVertexCount: 0,
     fileName: '',
     parsed: null,
     layers: [],
     grid: 10,
     sheet: null,
+    sheetText: '',
     analysis: null,
     interp: null,
     view: null,
     baseElev: null,
     baseSlope: null,
     section: null,
+    sectionRaw: null,
     profile: null,
     pendingA: null,
     drag: null,
@@ -294,23 +302,26 @@
     };
   }
 
+  const SHEET_NOTE_HTML = '<div class="muted" style="font-size:12px;margin-top:4px">DXF 자체에는 좌표계 정보가 없습니다. 국토정보플랫폼 1:5,000 도엽번호의 3번째 숫자가 좌측 경도의 끝자리입니다 — 4·5 서부(5185) · 6·7 중부(5186) · 8·9 동부(5187) · 0·1 동해(5188).</div>';
+
+  function sheetResultHtml(info, fromFile) {
+    if (!info) {
+      return '<span class="muted">파일명에서 8자리 도엽번호를 찾지 못했습니다. 아래에 도엽번호를 직접 입력해 원점을 확인하세요.</span>';
+    }
+    if (!info.known) {
+      return '도엽번호 <strong>' + esc(info.code) + '</strong> — 3번째 자리 <strong>' + esc(info.digit) + '</strong>은 대한민국 경도대(124~131°E) 밖이라 원점을 판별할 수 없습니다.';
+    }
+    return '<div><strong>도엽번호 ' + esc(info.code) + '</strong>' + (fromFile ? ' (파일명에서 감지)' : ' (직접 입력)') + '</div>' +
+      '<div>3번째 숫자 <strong>' + esc(info.digit) + '</strong> → <strong>' + esc(info.origin) + '</strong> (' + esc(info.cm) + ') <span class="epsg">' + esc(info.epsg) + '</span> 권장</div>' +
+      SHEET_NOTE_HTML;
+  }
+
   function renderSheetResult(info, fileName) {
     const box = $('sheetResult');
     if (!box) return;
-    if (!info) {
-      box.innerHTML = '<span class="muted">파일명에서 8자리 도엽번호를 찾지 못했습니다. 아래에 도엽번호를 직접 입력해 원점을 확인하세요.</span>';
-      state.sheetText = '도엽번호 없음 (직접 입력 필요)';
-      return;
-    }
-    if (!info.known) {
-      box.innerHTML = '도엽번호 <strong>' + esc(info.code) + '</strong> — 3번째 자리 <strong>' + esc(info.digit) + '</strong>은 대한민국 경도대(124~131°E) 밖이라 원점을 판별할 수 없습니다.';
-      state.sheetText = '도엽번호 ' + info.code + ' → 판별 불가';
-      return;
-    }
-    box.innerHTML =
-      '<div><strong>도엽번호 ' + esc(info.code) + '</strong>' + (info.fromFile ? ' (파일명에서 감지)' : ' (직접 입력)') + '</div>' +
-      '<div>3번째 숫자 <strong>' + esc(info.digit) + '</strong> → <strong>' + esc(info.origin) + '</strong> (' + esc(info.cm) + ') <span class="epsg">' + esc(info.epsg) + '</span> 권장</div>' +
-      '<div class="muted" style="font-size:12px;margin-top:4px">DXF 자체에는 좌표계 정보가 없습니다. 국토정보플랫폼 1:5,000 도엽번호의 3번째 숫자가 좌측 경도의 끝자리입니다 — 4·5 서부(5185) · 6·7 중부(5186) · 8·9 동부(5187) · 0·1 동해(5188).</div>';
+    box.innerHTML = sheetResultHtml(info, info ? info.fromFile : false);
+    if (!info) { state.sheetText = '도엽번호 없음 (직접 입력 필요)'; return; }
+    if (!info.known) { state.sheetText = '도엽번호 ' + info.code + ' → 판별 불가'; return; }
     state.sheetText = '도엽번호 ' + info.code + ' → ' + info.origin + ' (' + info.cm + ') · ' + info.epsg + ' 권장';
   }
 
@@ -457,12 +468,13 @@
     const h = Math.max(gridSize * 2, 12);
     const resample = Math.max(1, Math.min(gridSize / 2, 4));
     const buckets = new Map();
+    const BKEY = (ix, iy) => ix * 131072 + iy;
     const feats = [];
     let pointCount = 0;
 
     function put(px, py, pz, fid) {
       const kx = Math.floor((px - bbox.minX) / h), ky = Math.floor((py - bbox.minY) / h);
-      const key = kx + ',' + ky;
+      const key = BKEY(kx, ky);
       let b = buckets.get(key);
       if (!b) { b = []; buckets.set(key, b); }
       b.push([px, py, pz, fid]);
@@ -506,12 +518,44 @@
     let featZMin = Infinity, featZMax = -Infinity;
     for (const f of features) for (const p of f.pts) { if (p[2] < featZMin) featZMin = p[2]; if (p[2] > featZMax) featZMax = p[2]; }
 
+    // 버킷 격자 점유 맵 — 데이터에서 먼 빈 셀이 수십 링을 헛트는 것을 막는다(BFS 체비쇠프 거리)
+    const bw = Math.max(1, Math.floor((bbox.maxX - bbox.minX) / h) + 3);
+    const bh = Math.max(1, Math.floor((bbox.maxY - bbox.minY) / h) + 3);
+    const distMap = new Int16Array(bw * bh).fill(-1);
+    const queue = new Int32Array(bw * bh);
+    let qh = 0, qt = 0;
+    for (const key of buckets.keys()) {
+      const iy = key % 131072, ix = (key - iy) / 131072;
+      if (ix >= 0 && ix < bw && iy >= 0 && iy < bh) {
+        const pp = iy * bw + ix;
+        if (distMap[pp] < 0) { distMap[pp] = 0; queue[qt++] = pp; }
+      }
+    }
+    while (qh < qt) {
+      const pp = queue[qh++];
+      const d = distMap[pp] + 1;
+      const px = pp % bw, py = (pp - px) / bw;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx2 = px + dx, ny2 = py + dy;
+          if (nx2 < 0 || ny2 < 0 || nx2 >= bw || ny2 >= bh) continue;
+          const np = ny2 * bw + nx2;
+          if (distMap[np] < 0) { distMap[np] = d; queue[qt++] = np; }
+        }
+      }
+    }
+
     const K = 12;
     function query(x, y) {
       const cx = Math.floor((x - bbox.minX) / h), cy = Math.floor((y - bbox.minY) / h);
+      const maxRing = 40;
+      if (cx >= 0 && cy >= 0 && cx < bw && cy < bh) {
+        const dn = distMap[cy * bw + cx];
+        if (dn < 0 || dn > maxRing) return null;
+      }
       const found = new Map();
       function scan(ix, iy) {
-        const b = buckets.get(ix + ',' + iy);
+        const b = buckets.get(BKEY(ix, iy));
         if (!b) return;
         for (let k = 0; k < b.length; k++) {
           const p = b[k];
@@ -521,7 +565,6 @@
           if (!cur || d2 < cur.d2) found.set(p[3], { d2: d2, z: p[2], px: p[0], py: p[1] });
         }
       }
-      const maxRing = 40;
       for (let r = 0; r <= maxRing; r++) {
         if (r === 0) scan(cx, cy);
         else {
@@ -638,8 +681,9 @@
     const feats = state.parsed ? state.parsed.features.filter((f) => f.enabled) : [];
     if (!feats.length) { showAlert('분석할 레이어를 하나 이상 선택하세요.'); return false; }
     let fzMin = Infinity, fzMax = -Infinity;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, enabledVerts = 0;
     for (const f of feats) {
+      enabledVerts += f.pts.length;
       for (const p of f.pts) {
         if (p[2] < fzMin) fzMin = p[2];
         if (p[2] > fzMax) fzMax = p[2];
@@ -725,6 +769,7 @@
     const view = fitView(extent.maxX - extent.minX, extent.maxY - extent.minY, 1100, 740, 26);
     view.minX = extent.minX; view.minY = extent.minY; view.maxX = extent.maxX; view.maxY = extent.maxY;
 
+    const visibleList = state.sheets.filter((s) => s.visible);
     const a = {
       bbox, extent, gridSize: g, requestedGrid: state.grid, nx, ny, N,
       z, slopeDeg, slopePct, cls, clsCount,
@@ -733,7 +778,12 @@
       meanDeg, meanPct, maxDeg, maxPct,
       stats: { meanDeg, meanPct, maxDeg, maxPct, zMin, zMax, zMean: sumZ / N, totalArea, cells: N },
       features: feats, gridNote: note,
-      interpPointCount: interp.pointCount
+      interpPointCount: interp.pointCount,
+      sheetCount: visibleList.length,
+      sheetNames: visibleList.map((s) => s.fileName),
+      vertexCount: state.mergedVertexCount,
+      enabledVertexCount: enabledVerts,
+      dedupeRemoved: state.dedupeRemoved
     };
 
     state.analysis = a;
@@ -762,6 +812,10 @@
     state.analysisSeq++;
     document.body.dataset.ready = '1';
     document.body.dataset.cells = String(N);
+    document.body.dataset.sheets = String(a.sheetCount);
+    document.body.dataset.vertexCount = String(a.vertexCount);
+    document.body.dataset.dedupe = String(a.dedupeRemoved);
+    document.body.dataset.bbox = [minX, maxX, minY, maxY].map((v) => Math.round(v)).join(',');
     return true;
   }
 
@@ -925,7 +979,53 @@
     canvas.height = base.height;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(base, 0, 0);
+    if (state.showBoundaries) drawSheetBoundaries(ctx);
     drawSectionOverlay(ctx);
+  }
+
+  // 도엽 경계선(점선 박스 + 파일명 라벨) — 인접 도엽이 제대로 붙었는지 눈으로 검수
+  function drawSheetBoundaries(ctx) {
+    const v = state.view;
+    if (!v) return;
+    const vis = state.sheets.filter((s) => s.visible && s.bounds);
+    if (!vis.length) return;
+    const mapL = v.x0, mapT = v.y0, mapR = v.x0 + v.worldW * v.s, mapB = v.y0 + v.worldH * v.s;
+    ctx.save();
+    for (const sh of vis) {
+      const b = sh.bounds;
+      const p1 = w2p(v, b.minX, b.maxY), p2 = w2p(v, b.maxX, b.minY);
+      const x = Math.max(mapL, p1[0]), y = Math.max(mapT, p1[1]);
+      const x2 = Math.min(mapR, p2[0]), y2 = Math.min(mapB, p2[1]);
+      if (x2 - x < 3 || y2 - y < 3) continue;
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(251, 191, 36, .92)';
+      ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, x2 - x - 1), Math.max(1, y2 - y - 1));
+      ctx.setLineDash([]);
+      // 파일명 라벨
+      ctx.font = '700 11px Arial, "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      let label = sh.fileName;
+      let tw = ctx.measureText(label).width;
+      const maxW = Math.max(80, Math.min(mapR - mapL - 12, x2 - x - 10));
+      if (tw > maxW) {
+        let cut = label.length;
+        while (cut > 4 && ctx.measureText(label.slice(0, cut) + '…').width > maxW) cut--;
+        label = label.slice(0, cut) + '…';
+        tw = ctx.measureText(label).width;
+      }
+      let lx = x + 6;
+      if (lx + tw + 10 > mapR - 4) lx = Math.max(mapL + 4, mapR - 4 - tw - 10);
+      let ly = y + 6;
+      if (ly < mapT + 38) ly = mapT + 38;            // 상단 제목 칩 회피
+      if (ly + 18 > y2) ly = Math.max(mapT + 4, y2 - 22);
+      ctx.fillStyle = 'rgba(5, 13, 24, .84)';
+      roundRectPath(ctx, lx, ly, tw + 10, 18, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, .55)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(label, lx + 5, ly + 9.5);
+    }
+    ctx.restore();
   }
 
   function drawMarker(ctx, p, label) {
@@ -1006,7 +1106,8 @@
 
   function renderMapMeta() {
     const a = state.analysis;
-    $('mapMeta').textContent = '영역 E ' + fmtInt(a.bbox.minX) + '–' + fmtInt(a.bbox.maxX) + ' m · N ' + fmtInt(a.bbox.minY) + '–' + fmtInt(a.bbox.maxY) + ' m · 격자 ' +
+    $('mapMeta').textContent = '도엽 ' + a.sheetCount + '개 병합' + (a.dedupeRemoved ? ' (경계 중복 정점 ' + fmtInt(a.dedupeRemoved) + '개 정리)' : '') +
+      ' · 통합 정점 ' + fmtInt(a.vertexCount) + '개(선택 레이어 ' + fmtInt(a.enabledVertexCount) + '개) · 영역 E ' + fmtInt(a.bbox.minX) + '–' + fmtInt(a.bbox.maxX) + ' m · N ' + fmtInt(a.bbox.minY) + '–' + fmtInt(a.bbox.maxY) + ' m · 격자 ' +
       a.gridSize + 'm · ' + a.nx + '×' + a.ny + ' = ' + fmtInt(a.N) + '셀 · 보간: 등고선 거리역가중(IDW) 국소평면(최근접 12개) · 경사: 3×3 격자 차분(Horn) · 격자 3×3 평활·중앙값 필터 적용';
   }
 
@@ -1083,8 +1184,8 @@
     };
   }
 
-  function drawProfilePlaceholder(canvas, text) {
-    const W = 1100, H = 240;
+  function drawProfilePlaceholder(canvas, text, w, h) {
+    const W = w || 1100, H = h || 240;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#081320'; ctx.fillRect(0, 0, W, H);
@@ -1257,6 +1358,7 @@
     a = clampToBbox(a); b = clampToBbox(b);
     if (Math.hypot(b.x - a.x, b.y - a.y) < 1) return false;
     state.section = { a: a, b: b };
+    state.sectionRaw = { a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y } };
     state.pendingA = null;
     state.drag = null;
     state.profile = computeProfile(a, b);
@@ -1270,7 +1372,7 @@
   }
 
   function clearSection() {
-    state.section = null; state.profile = null; state.pendingA = null; state.drag = null;
+    state.section = null; state.sectionRaw = null; state.profile = null; state.pendingA = null; state.drag = null;
     if (state.analysis) {
       renderPlanTo($('elevCanvas'), 'elev');
       renderPlanTo($('slopeCanvas'), 'slope');
@@ -1374,10 +1476,17 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
+  function mergedSummaryText() {
+    const a = state.analysis;
+    if (!a) return '';
+    return '도엽 ' + a.sheetCount + '개(' + a.sheetNames.join(', ') + ') · 통합 범위 E ' + fmtInt(a.bbox.minX) + '–' + fmtInt(a.bbox.maxX) + ' m · N ' + fmtInt(a.bbox.minY) + '–' + fmtInt(a.bbox.maxY) + ' m · 통합 정점 ' + fmtInt(a.vertexCount) + '개' + (a.dedupeRemoved ? ' (경계 중복 ' + fmtInt(a.dedupeRemoved) + '개 정리)' : '');
+  }
+
   function buildSectionCsv() {
     const p = state.profile;
     const lines = [];
     lines.push('# River Studio 지형 단면 프로파일 (A -> B) · /topo-calc/');
+    lines.push('# ' + mergedSummaryText());
     lines.push('# 파일: ' + (state.fileName || '내장 예시') + ' · 격자 ' + state.analysis.gridSize + 'm · 단면 길이 ' + p.L.toFixed(2) + ' m · 원시경사 ' + p.rawSlope.toFixed(5) + ' · 등가경사 ' + p.eqSlope.toFixed(5));
     lines.push('# 1~2열(거리 m, 표고 m)은 /section-calc/ 측량 횡단 좌표(거리 X, 표고 EL)에 그대로 붙여넣을 수 있습니다(아래 주석·헤더 줄은 무시됩니다).');
     lines.push('# distance_m,elevation_m,easting_m,northing_m,slope_pct,slope_deg');
@@ -1397,6 +1506,7 @@
     const p = state.profile;
     const lines = [];
     lines.push('# River Studio 지형 단면선 중심선 (E N, m) · /topo-calc/ → /river-3d/ 중심선(E,N) 입력용');
+    lines.push('# ' + mergedSummaryText());
     lines.push('# 20등분한 단면선 좌표입니다. river-3d의 선형 모드 "중심선 E,N"에 그대로 붙여넣을 수 있습니다.');
     const M = 20;
     for (let i = 0; i <= M; i++) {
@@ -1426,7 +1536,8 @@
       '<tr><th>표고 범위</th><td>' + fmt(st.zMin, 1) + ' ~ ' + fmt(st.zMax, 1) + ' m (기복 ' + fmt(st.zMax - st.zMin, 1) + ' m)</td><th>평균표고</th><td>' + fmt(st.zMean, 1) + ' m</td></tr>' +
       '<tr><th>분석면적</th><td>' + fmtInt(st.totalArea) + ' ㎡ (' + fmt(st.totalArea / 10000, 2) + ' ha)</td><th>격자</th><td>' + a.gridSize + ' m × ' + a.nx + '×' + a.ny + ' = ' + fmtInt(st.cells) + '셀</td></tr>' +
       r('등고선 표고 범위', fmt(a.contourZMin, 1) + ' ~ ' + fmt(a.contourZMax, 1) + ' m') +
-      r('좌표 범위', 'E ' + fmtInt(a.bbox.minX) + '–' + fmtInt(a.bbox.maxX) + ' m · N ' + fmtInt(a.bbox.minY) + '–' + fmtInt(a.bbox.maxY) + ' m') +
+      r('도엽 · 통합 정점', a.sheetCount + '개 도엽 (' + esc(a.sheetNames.join(', ')) + ') · 정점 ' + fmtInt(a.vertexCount) + '개' + (a.dedupeRemoved ? ' (경계 중복 ' + fmtInt(a.dedupeRemoved) + '개 정리)' : '')) +
+      r('통합 좌표 범위', 'E ' + fmtInt(a.bbox.minX) + '–' + fmtInt(a.bbox.maxX) + ' m · N ' + fmtInt(a.bbox.minY) + '–' + fmtInt(a.bbox.maxY) + ' m') +
       '</tbody></table>';
   }
 
@@ -1469,9 +1580,13 @@
     const a = state.analysis;
     if (!a) return false;
     const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+    const vis = visibleSheets();
+    const inputTxt = vis.length ? ('도엽 ' + vis.length + '개 — ' + vis.map((s) => s.fileName).join(', ')) : (state.fileName || '내장 예시');
+    const originWarn = document.body.dataset.originWarn === '1';
     set('printDate', new Date().toLocaleString('ko-KR'));
     set('printMeta', '<table class="pr-kv"><tbody>' +
-      '<tr><th>입력 파일</th><td>' + esc(state.fileName || '내장 예시') + '</td><th>도엽번호 · 좌표계</th><td>' + esc(state.sheetText || '–') + '</td></tr>' +
+      '<tr><th>입력 파일</th><td>' + esc(inputTxt) + '</td><th>도엽번호 · 좌표계</th><td>' + esc(state.sheetText || '–') + (originWarn ? ' <b>⚠ 서로 다른 좌표 원점 감지 — 동일 투영대 도엽인지 확인 필요</b>' : '') + '</td></tr>' +
+      '<tr><th>도엽 · 정점</th><td>도엽 ' + a.sheetCount + '개 · 통합 정점 ' + fmtInt(a.vertexCount) + '개' + (a.dedupeRemoved ? ' (경계 중복 ' + fmtInt(a.dedupeRemoved) + '개 정리)' : '') + '</td><th>통합 범위</th><td>E ' + fmtInt(a.bbox.minX) + '–' + fmtInt(a.bbox.maxX) + ' · N ' + fmtInt(a.bbox.minY) + '–' + fmtInt(a.bbox.maxY) + ' m</td></tr>' +
       '<tr><th>분석 격자</th><td>' + a.gridSize + ' m (요청 ' + a.requestedGrid + ' m)</td><th>보간 방법</th><td>등고선 거리역가중(IDW) 국소평면(최근접 12개 등고선) · 경사 3×3 격자 차분(Horn)</td></tr>' +
       '<tr><th>레이어</th><td>' + state.layers.filter((L) => L.enabled).map((L) => esc(L.name)).join(', ') + '</td><th>단면선</th><td>' + (state.section ? 'A (E ' + fmt(state.section.a.x, 1) + ', N ' + fmt(state.section.a.y, 1) + ') → B (E ' + fmt(state.section.b.x, 1) + ', N ' + fmt(state.section.b.y, 1) + ')' : '미지정') + '</td></tr>' +
       '</tbody></table>');
@@ -1489,6 +1604,168 @@
     return true;
   }
 
+  /* ============================================================ 다중 도엽 병합 */
+  const DEDUPE_TOL = 0.01; // m — 도엽 경계부 동일(x,y,z) 정점 중복 판정 허용오차
+
+  function featureBounds(features) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    let anyZ = false;
+    for (const f of features) {
+      let fz = false;
+      for (const p of f.pts) if (Math.abs(p[2]) > 0.005) { fz = true; break; }
+      for (const p of f.pts) {
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+        if (fz) {
+          anyZ = true;
+          if (p[2] < minZ) minZ = p[2];
+          if (p[2] > maxZ) maxZ = p[2];
+        }
+      }
+    }
+    if (!anyZ) {
+      for (const f of features) for (const p of f.pts) { if (p[2] < minZ) minZ = p[2]; if (p[2] > maxZ) maxZ = p[2]; }
+    }
+    return Number.isFinite(minX) ? { minX, maxX, minY, maxY, minZ, maxZ } : null;
+  }
+
+  // (x, y, z) 근사 중복 판정 — 셀 해시(±1 이웃 셀 검색)
+  function makeDedupeIndex(tol) {
+    const cell = tol * 2;
+    const map = new Map();
+    const key = (ix, iy, iz) => ix + ',' + iy + ',' + iz;
+    return {
+      hit(px, py, pz) {
+        const ix = Math.round(px / cell), iy = Math.round(py / cell), iz = Math.round(pz / cell);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dz = -1; dz <= 1; dz++) {
+              const b = map.get(key(ix + dx, iy + dy, iz + dz));
+              if (!b) continue;
+              for (let n = 0; n < b.length; n += 3) {
+                if (Math.abs(b[n] - px) <= tol && Math.abs(b[n + 1] - py) <= tol && Math.abs(b[n + 2] - pz) <= tol) return true;
+              }
+            }
+          }
+        }
+        return false;
+      },
+      put(px, py, pz) {
+        const k = key(Math.round(px / cell), Math.round(py / cell), Math.round(pz / cell));
+        let b = map.get(k);
+        if (!b) { b = []; map.set(k, b); }
+        b.push(px, py, pz);
+      }
+    };
+  }
+
+  // 활성 도엽들의 특징(등고선·표고점)을 합치고 경계부 중복 정점을 정리한다.
+  function mergeSheets(visList) {
+    const counts = { LINE: 0, LWPOLYLINE: 0, POLYLINE: 0, POINT: 0 };
+    let vertexCount = 0, dedupeRemoved = 0, droppedFeatures = 0;
+    const out = [];
+    const multi = visList.length > 1;
+    const idx = multi ? makeDedupeIndex(DEDUPE_TOL) : null;
+    for (const sh of visList) {
+      for (const f of sh.features) {
+        vertexCount += f.pts.length;
+        counts[f.type] = (counts[f.type] || 0) + 1;
+        if (!multi) { out.push(f); continue; }
+        const src = f.pts;
+        const pts = [];
+        let removedHere = 0;
+        for (let n = 0; n < src.length; n++) {
+          const p = src[n];
+          if (idx.hit(p[0], p[1], p[2])) { removedHere++; continue; }
+          idx.put(p[0], p[1], p[2]);
+          pts.push(p);
+        }
+        if (f.type === 'POINT') {
+          if (removedHere) { dedupeRemoved += removedHere; droppedFeatures++; continue; }
+          out.push({ type: 'POINT', layer: f.layer, pts: pts, closed: false, sheetId: sh.id });
+          continue;
+        }
+        if (!removedHere) { out.push({ type: f.type, layer: f.layer, pts: src, closed: f.closed, sheetId: sh.id }); continue; }
+        if (pts.length >= 2) {
+          dedupeRemoved += removedHere;
+          out.push({ type: f.type, layer: f.layer, pts: pts, closed: f.closed && pts.length === src.length, sheetId: sh.id });
+        } else {
+          // 남은 점이 1개 이하 — 선형 커버리지를 잃지 않도록 원본 유지(중복점은 그대로 둔다)
+          out.push({ type: f.type, layer: f.layer, pts: src, closed: f.closed, sheetId: sh.id });
+        }
+      }
+    }
+    return { features: out, counts, vertexCount, dedupeRemoved, droppedFeatures };
+  }
+
+  function buildMergedLayers(visList) {
+    const map = new Map();
+    for (const sh of visList) {
+      for (const f of sh.features) {
+        let L = map.get(f.layer);
+        if (!L) { L = { name: f.layer, count: 0, points: 0, zMin: Infinity, zMax: -Infinity, types: {}, sheetIds: new Set() }; map.set(f.layer, L); }
+        L.count++;
+        L.points += f.pts.length;
+        L.types[f.type] = (L.types[f.type] || 0) + 1;
+        L.sheetIds.add(sh.id);
+        for (const p of f.pts) {
+          const z = p[2];
+          if (z < L.zMin) L.zMin = z;
+          if (z > L.zMax) L.zMax = z;
+        }
+      }
+    }
+    const arr = Array.from(map.values());
+    arr.forEach((L) => {
+      L.zeroOnly = Math.abs(L.zMin) < 0.01 && Math.abs(L.zMax) < 0.01;
+      L.varying = (L.zMax - L.zMin) > 0.25;
+      L.sheetCount = L.sheetIds.size;
+      delete L.sheetIds;
+      L.enabled = Object.prototype.hasOwnProperty.call(state.layerPrefs, L.name) ? !!state.layerPrefs[L.name] : !L.zeroOnly;
+    });
+    if (arr.length && !arr.some((L) => L.enabled) && arr.every((L) => L.zeroOnly)) arr.forEach((L) => { L.enabled = true; });
+    arr.sort((a, b) => (Number(b.enabled) - Number(a.enabled)) || (Number(b.varying) - Number(a.varying)) || (b.count - a.count) || a.name.localeCompare(b.name));
+    return arr;
+  }
+
+  function visibleSheets() { return state.sheets.filter((s) => s.visible); }
+
+  function makeSheet(parsed, fileName, size, sampleKey) {
+    const counts = parsed.counts || {};
+    let vertexCount = 0;
+    for (const f of parsed.features) vertexCount += f.pts.length;
+    return {
+      id: state.nextSheetId++,
+      fileName: fileName || 'upload.dxf',
+      size: size || 0,
+      sampleKey: sampleKey || null,
+      features: parsed.features,
+      counts,
+      info: detectSheet(fileName),
+      visible: true,
+      vertexCount,
+      entityCount: (counts.LINE || 0) + (counts.LWPOLYLINE || 0) + (counts.POLYLINE || 0) + (counts.POINT || 0),
+      bounds: featureBounds(parsed.features)
+    };
+  }
+
+  function addDxfText(text, fileName, opts) {
+    opts = opts || {};
+    const parsed = parseDxf(text);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    const sh = makeSheet(parsed, fileName, opts.size, opts.sampleKey);
+    state.sheets.push(sh);
+    return { ok: true, sheet: sh };
+  }
+
+  function clearSheets() {
+    state.sheets = [];
+    state.layerPrefs = {};
+    document.querySelectorAll('.tp-sample-btn').forEach((b) => b.classList.remove('on'));
+  }
+
   /* ============================================================ input UI */
   function showAlert(msg, kind) {
     const el = $('inputAlert');
@@ -1499,11 +1776,29 @@
   }
   function hideAlert() { const el = $('inputAlert'); if (el) { el.hidden = true; el.textContent = ''; } }
 
+  const TOAST_T = { t: null };
+  function showToast(msg, kind) {
+    const el = $('sheetToast');
+    if (!el) return;
+    el.hidden = false;
+    el.className = 'tp-toast' + (kind === 'warn' ? ' warn' : '');
+    el.textContent = msg;
+    document.body.dataset.toast = msg;
+    clearTimeout(TOAST_T.t);
+    TOAST_T.t = setTimeout(() => { el.hidden = true; }, 7000);
+  }
+  function hideToast() { const el = $('sheetToast'); if (el) { el.hidden = true; el.textContent = ''; } }
+
   function renderFileInfo() {
-    const p = state.parsed;
     const el = $('fileInfo');
-    if (!p) { el.textContent = ''; return; }
-    const counts = p.counts;
+    if (!el) return;
+    const vis = visibleSheets();
+    if (!vis.length) {
+      el.innerHTML = '<span class="tp-muted">병합된 도엽이 없습니다 — DXF를 끌어놓거나 클릭해 추가하세요. 내장 예시로도 바로 체험할 수 있습니다.</span>';
+      return;
+    }
+    const p = state.parsed;
+    const counts = (p && p.counts) || {};
     const parts = [];
     if (counts.LWPOLYLINE) parts.push('LWPOLYLINE ' + counts.LWPOLYLINE);
     if (counts.POLYLINE) parts.push('POLYLINE ' + counts.POLYLINE);
@@ -1511,24 +1806,30 @@
     if (counts.POINT) parts.push('POINT ' + counts.POINT);
     let enabledPts = 0;
     for (const f of p.features) if (f.enabled) enabledPts += f.pts.length;
-    el.innerHTML = '<b>' + esc(state.fileName || '내장 예시') + '</b> · ' + parts.join(' · ') + ' · 선택 레이어 ' + state.layers.filter((L) => L.enabled).length + '/' + state.layers.length + '개 (' + fmtInt(enabledPts) + '개 점)';
+    const names = vis.map((s) => s.fileName);
+    const nameTxt = names.length <= 2 ? names.map(esc).join(' + ') : esc(names[0]) + ' 외 ' + (names.length - 1) + '개';
+    el.innerHTML = '<b>도엽 ' + vis.length + '개 병합</b> · ' + nameTxt + ' · ' + parts.join(' · ') +
+      ' · 통합 정점 ' + fmtInt(state.mergedVertexCount) + '개' + (state.dedupeRemoved ? ' (경계 중복 ' + fmtInt(state.dedupeRemoved) + '개 정리)' : '') +
+      ' · 선택 레이어 ' + state.layers.filter((L) => L.enabled).length + '/' + state.layers.length + '개 (' + fmtInt(enabledPts) + '개 점)';
+    document.body.dataset.fileInfo = el.textContent;
   }
 
   function renderLayerList() {
     const wrap = $('layerList');
-    if (!state.layers.length) { wrap.innerHTML = ''; return; }
+    if (!state.layers.length) { wrap.innerHTML = ''; $('layerSummary').textContent = ''; return; }
     const shown = state.layers.slice(0, 40);
     wrap.innerHTML = shown.map((L, idx) => {
       const range = (L.zMin === L.zMax) ? fmt(L.zMin, 1) + ' m' : fmt(L.zMin, 1) + '~' + fmt(L.zMax, 1) + ' m';
       return '<label class="tp-layer' + (L.enabled ? '' : ' off') + '" title="' + esc(L.name) + '">' +
         '<input type="checkbox" data-layer="' + esc(L.name) + '"' + (L.enabled ? ' checked' : '') + '>' +
-        '<span>' + esc(L.name) + '</span><em>' + L.count + '개 · ' + range + '</em></label>';
+        '<span>' + esc(L.name) + '</span><em>' + L.count + '개' + (L.sheetCount > 1 ? ' · ' + L.sheetCount + '도엽' : '') + ' · ' + range + '</em></label>';
     }).join('') + (state.layers.length > 40 ? '<span class="tp-hint">외 ' + (state.layers.length - 40) + '개 레이어</span>' : '');
-    $('layerSummary').textContent = '레이어 ' + state.layers.length + '개 중 ' + state.layers.filter((L) => L.enabled).length + '개 선택' + (state.layers.some((L) => L.zeroOnly) ? ' · 표고 0인 레이어는 기본 해제' : '');
+    $('layerSummary').textContent = '레이어 ' + state.layers.length + '개 중 ' + state.layers.filter((L) => L.enabled).length + '개 선택' + (state.layers.some((L) => L.zeroOnly) ? ' · 표고 0인 레이어는 기본 해제' : '') + (visibleSheets().length > 1 ? ' · 활성 도엽 레이어 합침' : '');
     wrap.querySelectorAll('input[type=checkbox]').forEach((cb) => {
       cb.addEventListener('change', () => {
         const L = state.layers.find((x) => x.name === cb.dataset.layer);
         if (L) L.enabled = cb.checked;
+        state.layerPrefs[cb.dataset.layer] = cb.checked;
         applyLayerEnabled();
         renderLayerList();
         renderFileInfo();
@@ -1543,64 +1844,277 @@
     for (const f of state.parsed.features) f.enabled = enabled.has(f.layer);
   }
 
-  function loadDxfText(text, fileName, opts) {
-    opts = opts || {};
-    state.fileName = fileName || '';
-    state.sampleKey = opts.sampleKey || null;
-    const parsed = parseDxf(text);
-    if (!parsed.ok) {
-      state.parsed = null; state.layers = []; state.analysis = null;
-      renderFileInfo();
-      $('layerList').innerHTML = '';
-      $('layerSummary').textContent = '';
-      showAlert('DXF를 읽지 못했습니다: ' + parsed.error);
+  /* ============================================================ 도엽 목록·원점 경고·도엽별 판별 */
+  function renderSheetList() {
+    const mgr = $('sheetManager'), list = $('sheetList');
+    if (!mgr || !list) return;
+    if (!state.sheets.length) { mgr.hidden = true; list.innerHTML = ''; return; }
+    mgr.hidden = false;
+    const vc = state.sheets.filter((s) => s.visible).length;
+    const cntEl = $('sheetCount');
+    if (cntEl) cntEl.textContent = '표시 ' + vc + ' / 전체 ' + state.sheets.length + '개';
+    list.innerHTML = state.sheets.map((sh) => {
+      const info = sh.info;
+      let tag;
+      if (info && info.known) tag = '<span class="tp-sheet-tag ok">도엽 ' + esc(info.code) + ' · ' + esc(info.origin) + ' · ' + esc(info.epsg) + '</span>';
+      else if (info) tag = '<span class="tp-sheet-tag bad">도엽 ' + esc(info.code) + ' · 원점 판별 불가</span>';
+      else tag = '<span class="tp-sheet-tag">도엽번호 미감지</span>';
+      const parts = [];
+      if (sh.counts.LWPOLYLINE) parts.push('LWPOLYLINE ' + sh.counts.LWPOLYLINE);
+      if (sh.counts.POLYLINE) parts.push('POLYLINE ' + sh.counts.POLYLINE);
+      if (sh.counts.LINE) parts.push('LINE ' + sh.counts.LINE);
+      if (sh.counts.POINT) parts.push('POINT ' + sh.counts.POINT);
+      const b = sh.bounds;
+      const range = b ? ('범위 E ' + fmtInt(b.minX) + '–' + fmtInt(b.maxX) + ' · N ' + fmtInt(b.minY) + '–' + fmtInt(b.maxY) + ' · Z ' + fmt(b.minZ, 1) + '–' + fmt(b.maxZ, 1) + ' m') : '범위 없음';
+      return '<div class="tp-sheet-row' + (sh.visible ? '' : ' is-hidden') + '" data-sheet-id="' + sh.id + '">' +
+        '<label class="tp-sheet-vis" title="지도에 표시/숨김"><input type="checkbox" data-act="visible"' + (sh.visible ? ' checked' : '') + ' aria-label="' + esc(sh.fileName) + ' 표시"><span>표시</span></label>' +
+        '<div class="tp-sheet-main">' +
+          '<div class="tp-sheet-name"><b>' + esc(sh.fileName) + '</b>' + (sh.sampleKey ? '<span class="tp-sheet-tag">내장 예시</span>' : '') + tag + '</div>' +
+          '<div class="tp-sheet-sub">' + (parts.join(' · ') || '엔티티 없음') + ' · 정점 ' + fmtInt(sh.vertexCount) + '개 · ' + range + '</div>' +
+        '</div>' +
+        '<button type="button" class="tp-sheet-x" data-act="remove" aria-label="' + esc(sh.fileName) + ' 제거" title="도엽 제거">×</button>' +
+      '</div>';
+    }).join('');
+    list.querySelectorAll('[data-act="visible"]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const row = cb.closest('[data-sheet-id]');
+        if (row) toggleSheetVisible(parseInt(row.dataset.sheetId, 10), cb.checked);
+      });
+    });
+    list.querySelectorAll('[data-act="remove"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('[data-sheet-id]');
+        if (row) removeSheet(parseInt(row.dataset.sheetId, 10));
+      });
+    });
+  }
+
+  function renderOriginBadge() {
+    const el = $('originBadge');
+    if (!el) return false;
+    const vis = visibleSheets();
+    const byEpsg = new Map();
+    const unknown = [];
+    for (const s of vis) {
+      if (s.info && s.info.known) {
+        if (!byEpsg.has(s.info.epsg)) byEpsg.set(s.info.epsg, []);
+        byEpsg.get(s.info.epsg).push(s);
+      } else unknown.push(s);
+    }
+    if (byEpsg.size > 1) {
+      const detail = Array.from(byEpsg.entries()).map(([epsg, arr]) => epsg + ' (' + arr[0].info.origin + ' ' + arr[0].info.cm + ') — ' + arr.map((s) => s.fileName).join(', ')).join(' / ');
+      el.hidden = false;
+      el.className = 'tp-origin-badge bad';
+      el.setAttribute('role', 'alert');
+      el.innerHTML = '⚠ <b>서로 다른 좌표 원점이 감지되었습니다 — 동일 투영대 도엽인지 확인해 주세요.</b> 지금은 월드 좌표 (E, N, Z)를 그대로 합쳐 표시합니다. ' + esc(detail);
+      document.body.dataset.originWarn = '1';
+      return true;
+    }
+    if (unknown.length && vis.length > 1) {
+      el.hidden = false;
+      el.className = 'tp-origin-badge warn';
+      el.innerHTML = '⚠ 도엽번호를 판별할 수 없는 파일이 포함되어 있습니다 — 같은 원점(투영대) 도엽인지 파일명·좌표로 확인해 주세요. (' + esc(unknown.map((s) => s.fileName).join(', ')) + ')';
+      document.body.dataset.originWarn = '0';
       return false;
     }
-    state.parsed = parsed;
-    state.layers = deriveLayers(parsed.features);
-    applyLayerEnabled();
-    state.section = null; state.profile = null; state.pendingA = null; state.drag = null;
-    document.body.dataset.section = '0';
-    renderLayerList();
-    renderFileInfo();
-    const info = detectSheet(fileName);
-    state.sheet = info;
-    renderSheetResult(info, fileName);
-    updateSectionInfo();
+    el.hidden = true;
+    el.textContent = '';
+    document.body.dataset.originWarn = '0';
+    return false;
+  }
+
+  function renderSheetPanel() {
+    const box = $('sheetResult');
+    if (!box) return;
+    const vis = visibleSheets();
+    if (!vis.length) {
+      box.innerHTML = '<span class="muted">DXF를 올리면 파일명의 8자리 도엽번호로 원점/EPSG를 판별합니다.</span>';
+      state.sheetText = '도엽번호 없음';
+      return;
+    }
+    if (vis.length === 1) {
+      renderSheetResult(vis[0].info, vis[0].fileName);
+      return;
+    }
+    const rows = vis.map((sh) => {
+      const info = sh.info;
+      let t;
+      if (!info) t = '<span class="muted">파일명에서 8자리 도엽번호를 찾지 못함</span>';
+      else if (!info.known) t = '도엽번호 <strong>' + esc(info.code) + '</strong> — 원점 판별 불가';
+      else t = '도엽번호 <strong>' + esc(info.code) + '</strong> → <strong>' + esc(info.origin) + '</strong> (' + esc(info.cm) + ') <span class="epsg">' + esc(info.epsg) + '</span>';
+      return '<div style="margin-top:2px"><b>' + esc(sh.fileName) + '</b> · ' + t + '</div>';
+    }).join('');
+    box.innerHTML = '<div><strong>도엽 ' + vis.length + '개 병합</strong> — 도엽별 판별 결과</div>' + rows + SHEET_NOTE_HTML;
+    state.sheetText = vis.map((sh) => {
+      const info = sh.info;
+      if (!info) return sh.fileName + ': 도엽번호 없음';
+      if (!info.known) return sh.fileName + ': 도엽번호 ' + info.code + ' → 판별 불가';
+      return sh.fileName + ': ' + info.code + ' → ' + info.origin + ' (' + info.cm + ') · ' + info.epsg;
+    }).join(' / ');
+  }
+
+  function renderEmptyAnalysis(msg) {
+    const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    ['statSlopeDeg', 'statSlopePct', 'statElevRange', 'statElevMean', 'statMaxSlope', 'statArea', 'statAreaSub', 'statGrid', 'statGridSub', 'elevLegendMin', 'elevLegendMid', 'elevLegendMax'].forEach((id) => setTxt(id, '–'));
+    ['slopeLegend', 'slopeTableBody', 'slopeTableFoot', 'layerList'].forEach((id) => { const el = $(id); if (el) el.innerHTML = ''; });
+    const mm = $('mapMeta'); if (mm) mm.textContent = '';
+    const bar = $('elevLegendBar'); if (bar) bar.style.background = '';
+    const ls = $('layerSummary'); if (ls) ls.textContent = '';
+    if ($('elevCanvas')) drawProfilePlaceholder($('elevCanvas'), msg || '등고선 DXF를 추가하면 표고도가 표시됩니다.', 1100, 640);
+    if ($('slopeCanvas')) drawProfilePlaceholder($('slopeCanvas'), '등고선 DXF를 추가하면 경사도가 표시됩니다.', 1100, 640);
+    drawProfilePlaceholder($('profileCanvas'), '표고도 위에서 시점 A와 종점 B를 클릭(또는 드래그)하면 1:1 단면도가 여기에 그려집니다.', 1100, 240);
     renderProfileEmptyUI();
+  }
+
+  // 도엽 목록·레이어·분석을 한 번에 다시 계산
+  function rebuild(opts) {
+    opts = opts || {};
+    const vis = visibleSheets();
+    if (!state.sheets.length || !vis.length) {
+      const noneAtAll = !state.sheets.length;
+      state.parsed = { features: [], counts: {}, vertexCount: 0, dedupeRemoved: 0 };
+      state.layers = [];
+      state.analysis = null; state.interp = null; state.view = null;
+      state.baseElev = null; state.baseSlope = null;
+      state.section = null; state.profile = null; state.pendingA = null; state.drag = null;
+      if (noneAtAll) state.sectionRaw = null;
+      state.fileName = ''; state.sampleKey = null; state.sheet = null; state.sheetText = '';
+      state.mergedVertexCount = 0; state.dedupeRemoved = 0;
+      document.body.dataset.ready = '0';
+      document.body.dataset.section = '0';
+      document.body.dataset.sheets = '0';
+      document.body.dataset.vertexCount = '0';
+      document.body.dataset.dedupe = '0';
+      document.body.dataset.mergeState = noneAtAll ? 'empty' : 'all-hidden';
+      renderSheetList(); renderOriginBadge(); renderSheetPanel(); renderLayerList(); renderFileInfo();
+      renderEmptyAnalysis(noneAtAll ? '등고선 DXF를 끌어놓거나 내장 예시를 선택하면 표고도·경사도가 여기에 표시됩니다.' : '표시 중인 도엽이 없습니다 — 도엽 목록에서 “표시”를 켜 주세요.');
+      updateSectionInfo();
+      if (!noneAtAll) showAlert('표시 중인 도엽이 없습니다. 도엽 목록에서 표시를 켜 주세요.', 'warn');
+      return false;
+    }
+    const merged = mergeSheets(vis);
+    state.mergedVertexCount = merged.vertexCount;
+    state.dedupeRemoved = merged.dedupeRemoved;
+    state.parsed = { features: merged.features, counts: merged.counts };
+    state.layers = buildMergedLayers(vis);
+    applyLayerEnabled();
+    state.fileName = vis.length === 1 ? vis[0].fileName : ('통합_' + vis.length + '개도엽');
+    state.sampleKey = vis.length === 1 && vis[0].sampleKey ? vis[0].sampleKey : null;
+    state.sheet = vis.length === 1 ? vis[0].info : null;
+    if (opts.resetSection) { state.section = null; state.sectionRaw = null; state.profile = null; state.pendingA = null; state.drag = null; }
+    const req = state.sectionRaw || state.section;
+    if (req) {
+      const bb = featureBounds(merged.features);
+      if (bb) {
+        const a = { x: clamp(req.a.x, bb.minX, bb.maxX), y: clamp(req.a.y, bb.minY, bb.maxY) };
+        const b = { x: clamp(req.b.x, bb.minX, bb.maxX), y: clamp(req.b.y, bb.minY, bb.maxY) };
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= 1) state.section = { a, b };
+        else { state.section = null; state.profile = null; }
+      }
+    }
+    document.body.dataset.section = state.section ? '1' : '0';
+    renderSheetList(); renderOriginBadge(); renderSheetPanel(); renderLayerList();
     const ok = runAnalysis();
+    renderFileInfo();
+    updateSectionInfo();
+    document.body.dataset.mergeState = 'merged';
+    return ok;
+  }
+
+  function removeSheet(id) {
+    const i = state.sheets.findIndex((s) => s.id === id);
+    if (i < 0) return;
+    const removed = state.sheets.splice(i, 1)[0];
+    hideAlert();
+    showToast('“' + removed.fileName + '” 도엽을 제거했습니다' + (state.sheets.length ? ' — 남은 ' + state.sheets.length + '개 도엽으로 다시 계산했습니다.' : '.'));
+    rebuild({ resetSection: false });
+  }
+
+  function toggleSheetVisible(id, visible) {
+    const sh = state.sheets.find((s) => s.id === id);
+    if (!sh) return;
+    sh.visible = !!visible;
+    hideAlert();
+    rebuild({ resetSection: false });
+  }
+
+  function resetAllSheets() {
+    clearSheets();
+    hideAlert();
+    showToast('모든 도엽을 초기화했습니다. 새 DXF를 추가하거나 내장 예시를 선택하세요.');
+    rebuild({ resetSection: true });
+  }
+
+  function loadDxfText(text, fileName, opts) {
+    opts = opts || {};
+    clearSheets();
+    const r = addDxfText(text, fileName, { sampleKey: opts.sampleKey, size: opts.size });
+    if (!r.ok) {
+      showAlert('DXF를 읽지 못했습니다: ' + r.error);
+      rebuild({ resetSection: true });
+      return false;
+    }
+    const ok = rebuild({ resetSection: true });
     if (ok && opts.autoSection) pickAutoSection();
     return ok;
   }
 
   function loadSample(kind) {
     const sample = makeSampleDxf(kind);
-    const ok = loadDxfText(sample.text, sample.filename, { sampleKey: kind, autoSection: true });
-    if (ok) {
-      document.querySelectorAll('.tp-sample-btn').forEach((b) => b.classList.toggle('on', b.dataset.sample === kind));
-    }
+    clearSheets();
+    hideToast();
+    const r = addDxfText(sample.text, sample.filename, { sampleKey: kind });
+    if (!r.ok) { showAlert('내장 예시를 만들지 못했습니다: ' + r.error); return false; }
+    document.querySelectorAll('.tp-sample-btn').forEach((b) => b.classList.toggle('on', b.dataset.sample === kind));
+    const ok = rebuild({ resetSection: true });
+    if (ok) pickAutoSection();
     return ok;
   }
 
-  function handleFile(file) {
-    if (!file) return;
-    const name = file.name || 'upload.dxf';
-    if (!/\.dxf$/i.test(name)) {
-      showAlert('ASCII DXF(.dxf) 파일을 선택하세요. (현재 파일: ' + name + ')');
+  // 여러 DXF 파일을 받아 기존 도엽에 이어 붙인다(동일 파일명·크기는 중복 건너뜀).
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const startedWithSample = state.sheets.some((s) => s.sampleKey);
+    const errors = [], dupes = [], accepted = [];
+    const batch = new Set();
+    for (const f of files) {
+      const name = f.name || 'upload.dxf';
+      if (!/\.dxf$/i.test(name)) { errors.push(name + ': ASCII DXF(.dxf) 파일만 추가할 수 있습니다.'); continue; }
+      if (f.size > 80 * 1024 * 1024) { errors.push(name + ': 파일이 80MB를 넘습니다. DXF의 필요한 영역만 남기거나 레이어를 정리해 다시 시도하세요.'); continue; }
+      const size = f.size || 0;
+      if (!startedWithSample) {
+        const dupInState = state.sheets.some((s) => s.fileName === name && (s.size === size || !s.size || !size));
+        const bk = name + '|' + size;
+        if (dupInState || batch.has(bk)) { dupes.push(name); continue; }
+        batch.add(bk);
+      }
+      accepted.push(f);
+    }
+    if (!accepted.length) {
+      if (dupes.length) showToast('이미 병합된 도엽입니다(동일 파일명·크기): ' + dupes.join(', ') + ' — 중복 추가를 건너뛰었습니다.', 'warn');
+      if (errors.length) showAlert(errors.join(' / '));
       return;
     }
-    if (file.size > 80 * 1024 * 1024) {
-      showAlert('파일이 80MB를 넘습니다. DXF의 필요한 영역만 남기거나 레이어를 정리해 다시 시도하세요.');
-      return;
+    if (startedWithSample) clearSheets();
+    const failed = [];
+    let added = 0;
+    for (const f of accepted) {
+      const name = f.name || 'upload.dxf';
+      let text = '';
+      try { text = await f.text(); } catch (e) { failed.push(name + ': 파일을 읽지 못했습니다.'); continue; }
+      const r = addDxfText(text, name, { size: f.size || 0 });
+      if (r.ok) added++; else failed.push(name + ': ' + r.error);
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      document.querySelectorAll('.tp-sample-btn').forEach((b) => b.classList.remove('on'));
-      const ok = loadDxfText(String(reader.result || ''), name, {});
-      if (ok && state.analysis && state.analysis.gridNote) showAlert(state.analysis.gridNote, 'warn');
-    };
-    reader.onerror = () => showAlert('파일을 읽지 못했습니다. 다시 시도하세요.');
-    reader.readAsText(file, 'utf-8');
+    if (added) document.querySelectorAll('.tp-sample-btn').forEach((b) => b.classList.remove('on'));
+    const msgs = [];
+    if (added) msgs.push('도엽 ' + added + '개 병합 완료 — 총 ' + state.sheets.length + '개 도엽');
+    if (dupes.length) msgs.push('중복 건너뜀(동일 파일명·크기): ' + dupes.join(', '));
+    if (failed.length) msgs.push('실패: ' + failed.join(' / '));
+    if (msgs.length) showToast(msgs.join(' · '), (dupes.length || failed.length) ? 'warn' : '');
+    hideAlert();
+    if (added) rebuild({ resetSection: startedWithSample });
+    if (errors.length || failed.length) showAlert('일부 파일을 추가하지 못했습니다: ' + errors.concat(failed).join(' / '), added ? 'warn' : undefined);
   }
 
   /* ============================================================ pointer interaction */
@@ -1682,13 +2196,25 @@
     const dz = $('dxfDrop'), fi = $('dxfInput');
     dz.addEventListener('click', () => fi.click());
     dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
-    fi.addEventListener('change', () => { if (fi.files && fi.files[0]) handleFile(fi.files[0]); fi.value = ''; });
+    fi.addEventListener('change', () => { if (fi.files && fi.files.length) handleFiles(fi.files); fi.value = ''; });
     ['dragenter', 'dragover'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
     dz.addEventListener('drop', (e) => {
-      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) handleFile(f);
+      const fs = e.dataTransfer && e.dataTransfer.files;
+      if (fs && fs.length) handleFiles(fs);
     });
+    // 페이지 바깥으로 파일을 놓아도 브라우저가 파일로 이동하지 않도록 방지
+    window.addEventListener('dragover', (e) => { e.preventDefault(); });
+    window.addEventListener('drop', (e) => { e.preventDefault(); });
+
+    // 도엽 목록 도구
+    $('resetSheets').addEventListener('click', resetAllSheets);
+    $('toggleBoundaries').addEventListener('change', (e) => {
+      state.showBoundaries = !!e.target.checked;
+      document.body.dataset.boundaries = state.showBoundaries ? '1' : '0';
+      if (state.analysis) { renderPlanTo($('elevCanvas'), 'elev'); renderPlanTo($('slopeCanvas'), 'slope'); }
+    });
+    document.body.dataset.boundaries = state.showBoundaries ? '1' : '0';
 
     // samples
     document.querySelectorAll('.tp-sample-btn').forEach((b) => b.addEventListener('click', () => loadSample(b.dataset.sample)));
@@ -1698,7 +2224,7 @@
       b.addEventListener('click', () => {
         state.grid = parseInt(b.dataset.g, 10);
         document.querySelectorAll('.tp-grid-btn').forEach((x) => x.classList.toggle('on', x === b));
-        if (state.parsed) runAnalysis();
+        if (state.analysis) runAnalysis();
       });
     });
 
@@ -1771,7 +2297,9 @@
     runAnalysis: runAnalysis, setSection: setSection, clearSection: clearSection,
     pickAutoSection: pickAutoSection, computeProfile: computeProfile,
     buildSectionCsv: buildSectionCsv, buildCenterlineCsv: buildCenterlineCsv,
-    preparePrint: preparePrint, drawProfile: drawProfile
+    preparePrint: preparePrint, drawProfile: drawProfile,
+    handleFiles: handleFiles, addDxfText: addDxfText, rebuild: rebuild, removeSheet: removeSheet,
+    toggleSheetVisible: toggleSheetVisible, resetAllSheets: resetAllSheets, mergeSheets: mergeSheets
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

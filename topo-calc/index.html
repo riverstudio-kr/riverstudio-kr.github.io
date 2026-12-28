@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>지형·경사·표고·단면 분석 · DXF 등고선 경사도·1:1 지형단면 · River Studio</title>
-<meta name="description" content="수치지형도 등고선 DXF를 올리면 10m 격자(5·10·20·50m)로 평균경사도·표고 범위·6구간 경사 면적표를 계산하고, 표고도·경사도와 1:1 실제비례 지형 단면도, PDF 보고서·CSV를 만듭니다. 도엽번호로 중부·동부·서부·EPSG:5186/5187/5185 원점을 판별하고, 원시경사·등가경사까지 — 모든 계산과 파일 처리는 브라우저 안에서만 로컬로 실행됩니다.">
+<meta name="description" content="수치지형도 등고선 DXF를 올리면 10m 격자(5·10·20·50m)로 평균경사도·표고 범위·6구간 경사 면적표를 계산하고, 표고도·경사도와 1:1 실제비례 지형 단면도, PDF 보고서·CSV를 만듭니다. 인접한 여러 도엽 DXF를 한 번에 또는 이어서 올리면 하나로 병합해 경계 끊김 없이 분석하고, 도엽번호로 중부·동부·서부·EPSG:5186/5187/5185 원점을 판별하며, 원시경사·등가경사까지 — 모든 계산과 파일 처리는 브라우저 안에서만 로컬로 실행됩니다.">
 <link rel="canonical" href="https://riverstudio-kr.github.io/topo-calc/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230b1522'/%3E%3Cpath d='M5 29l9-11 6 6 5-7 10 12' fill='none' stroke='%2322d3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/content.css">
@@ -120,6 +120,33 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
 .tp-alert { margin-top: 12px; padding: 10px 13px; border: 1px solid rgba(251, 113, 133, .45); border-radius: 9px; background: rgba(251, 113, 133, .1); color: #fecdd3; font-size: 12.5px; line-height: 1.6; }
 .tp-alert.warn { border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .1); color: #fde68a; }
 
+/* merged sheets (다중 도엽 병합) */
+.tp-sheets { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--tp-line); border-radius: 12px; background: var(--tp-panel2); }
+.tp-sheets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+.tp-sheets-title { font-size: 12px; font-weight: 700; letter-spacing: .03em; color: #8fd2ea; }
+.tp-sheets-title b { color: #e6fbff; font-weight: 700; margin-left: 6px; }
+.tp-sheets-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tp-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #cfe2f3; cursor: pointer; }
+.tp-toggle input { accent-color: #22d3ee; margin: 0; }
+.tp-origin-badge { margin: 0 0 8px; padding: 9px 12px; border-radius: 9px; font-size: 12.5px; line-height: 1.6; border: 1px solid rgba(251, 191, 36, .5); background: rgba(251, 191, 36, .12); color: #fde68a; }
+.tp-origin-badge.bad { border-color: rgba(251, 113, 133, .6); background: rgba(251, 113, 133, .14); color: #fecdd3; }
+.tp-sheet-list { display: flex; flex-direction: column; gap: 6px; }
+.tp-sheet-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--tp-line); border-radius: 9px; background: rgba(8, 18, 32, .55); }
+.tp-sheet-row.is-hidden { opacity: .55; }
+.tp-sheet-vis { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 11.5px; color: #a9bfd2; cursor: pointer; }
+.tp-sheet-vis input { accent-color: #22d3ee; margin: 0; }
+.tp-sheet-main { flex: 1; min-width: 0; }
+.tp-sheet-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: 12.5px; color: #e8f2fc; }
+.tp-sheet-name b { font-weight: 700; word-break: break-all; }
+.tp-sheet-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--tp-line2); font-size: 10.5px; color: #9db3c8; white-space: nowrap; }
+.tp-sheet-tag.ok { border-color: rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .12); color: #a5f3fc; }
+.tp-sheet-tag.bad { border-color: rgba(251, 113, 133, .55); background: rgba(251, 113, 133, .12); color: #fecdd3; }
+.tp-sheet-sub { margin-top: 2px; font-size: 11.5px; color: #8fa9c0; line-height: 1.55; word-break: break-word; font-variant-numeric: tabular-nums; }
+.tp-sheet-x { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--tp-line2); border-radius: 7px; background: rgba(251, 113, 133, .08); color: #fda4af; font: 700 16px/1 Arial, sans-serif; cursor: pointer; }
+.tp-sheet-x:hover { background: rgba(251, 113, 133, .22); border-color: rgba(251, 113, 133, .7); color: #ffe4e6; }
+.tp-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; max-width: min(680px, calc(100vw - 28px)); padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(34, 211, 238, .55); background: rgba(6, 20, 34, .96); color: #e6fbff; font-size: 12.5px; line-height: 1.55; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.tp-toast.warn { border-color: rgba(251, 191, 36, .6); color: #fde68a; }
+
 /* stats */
 .tp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .tp-stat { padding: 11px 12px 10px; border: 1px solid var(--tp-line); border-radius: 11px; background: linear-gradient(180deg, rgba(16, 32, 52, .85), rgba(11, 22, 38, .85)); min-width: 0; }
@@ -191,6 +218,8 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
   .tp-stats, .tp-prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tp-stat .v { font-size: 17px; }
   .tp-legend-elev { flex-wrap: wrap; }
+  .tp-sheets { padding: 10px; }
+  .tp-sheet-row { align-items: flex-start; gap: 8px; }
 }
 
 /* ===== print report ===== */
@@ -251,8 +280,9 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
   <section class="tp-hero" aria-labelledby="tpTitle">
     <div class="tp-eyebrow">TOPOGRAPHY · SLOPE · ELEVATION · PROFILE</div>
     <h1 id="tpTitle">지형·경사·표고·단면 분석 <span class="new">NEW</span></h1>
-    <p class="tp-lead">수치지형도 등고선 DXF를 올리면 10m 격자로 평균경사도·표고 범위·6구간 경사 면적표를 계산하고, 표고도·경사도 위에 선을 그으면 1:1 실제비례 지형 단면도가 바로 생성됩니다. PDF 보고서와 단면 CSV까지 — 모든 계산과 파일 처리는 브라우저 안에서만 로컬로 실행됩니다.</p>
+    <p class="tp-lead">수치지형도 등고선 DXF를 올리면 10m 격자로 평균경사도·표고 범위·6구간 경사 면적표를 계산하고, 표고도·경사도 위에 선을 그으면 1:1 실제비례 지형 단면도가 바로 생성됩니다. 인접한 여러 도엽 DXF를 한 번에 또는 이어서 끌어다 놓으면 하나로 병합해 경계 끊김 없이 분석합니다. PDF 보고서와 단면 CSV까지 — 모든 계산과 파일 처리는 브라우저 안에서만 로컬로 실행됩니다.</p>
     <div class="tp-chips">
+      <span class="tp-chip">다중 도엽 DXF 병합</span>
       <span class="tp-chip">10m 격자 (5·10·20·50m)</span>
       <span class="tp-chip">6구간 경사 면적표</span>
       <span class="tp-chip">1:1 실제비례 단면</span>
@@ -269,16 +299,16 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
       <h2 id="inTitle">등고선 DXF 입력</h2>
       <span class="tp-tag">ASCII DXF · LINE / LWPOLYLINE / POLYLINE / POINT</span>
     </div>
-    <p class="tp-sub">수치지형도 등고선 DXF의 Z값·elevation(38)을 읽습니다. 파일은 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.</p>
+    <p class="tp-sub">수치지형도 등고선 DXF의 Z값·elevation(38)을 읽습니다. 여러 도엽을 한 번에 선택하거나, 도엽이 이미 있는 상태에서 또 끌어다 놓으면 덮어쓰지 않고 이어 붙입니다(병합). 파일은 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.</p>
 
     <div class="tp-input-grid">
       <div>
-        <div class="tp-drop" id="dxfDrop" tabindex="0" role="button" aria-label="등고선 DXF 파일 선택 또는 끌어놓기">
+        <div class="tp-drop" id="dxfDrop" tabindex="0" role="button" aria-label="등고선 DXF 파일 여러 개 선택 또는 끌어놓기">
           <span class="ico" aria-hidden="true">⬆</span>
           <strong>등고선 DXF를 여기에 끌어놓거나 클릭하세요</strong>
-          <span>ASCII DXF (.dxf) · LINE · LWPOLYLINE · POLYLINE · POINT</span>
-          <em>파일이 없으면 아래 내장 예시로 바로 체험할 수 있습니다</em>
-          <input type="file" id="dxfInput" accept=".dxf" hidden>
+          <span>ASCII DXF (.dxf) · LINE · LWPOLYLINE · POLYLINE · POINT · 여러 도엽 동시 선택 가능</span>
+          <em>도엽이 이미 있으면 덮어쓰지 않고 이어 붙입니다(병합) · 파일이 없으면 아래 내장 예시로 체험</em>
+          <input type="file" id="dxfInput" accept=".dxf" multiple hidden>
         </div>
         <div class="tp-btn-row" style="margin-top:10px">
           <button type="button" class="tp-btn sm tp-sample-btn sample" data-sample="gentle" id="sampleGentle">완만한 구릉 유역 예시</button>
@@ -310,6 +340,18 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="tp-sheets" id="sheetManager" hidden aria-label="병합 도엽 목록">
+      <div class="tp-sheets-head">
+        <span class="tp-sheets-title">병합 도엽 목록 <b id="sheetCount">0</b></span>
+        <div class="tp-sheets-tools">
+          <label class="tp-toggle"><input type="checkbox" id="toggleBoundaries" checked> 도엽 경계선 표시</label>
+          <button type="button" class="tp-btn sm" id="resetSheets">전체 초기화</button>
+        </div>
+      </div>
+      <div class="tp-origin-badge" id="originBadge" role="alert" hidden></div>
+      <div class="tp-sheet-list" id="sheetList"></div>
     </div>
   </section>
 
@@ -447,6 +489,8 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
   <p>본 사이트는 국토지리정보원·국토정보플랫폼·환경부·Autodesk의 공식 서비스가 아닌 비공식 독립 도구입니다. 문의: <a href="mailto:penncom3@naver.com">penncom3@naver.com</a></p>
 </footer>
 
+<div class="tp-toast" id="sheetToast" role="status" hidden></div>
+
 <!-- 인쇄 전용 보고서 -->
 <div id="printSheet" aria-hidden="true">
   <header class="pr-head">
@@ -474,6 +518,6 @@ body.tp-page .footer-links a:hover { color: #e2f0ff; }
   <p class="pr-note">※ 본 보고서는 입력한 등고선 DXF와 등고선 거리역가중(IDW) 국소평면 보간(최근접 12개 등고선), 3×3 격자 차분(Horn) 경사에 따른 검토용 계산값입니다. 평균경사도는 격자 면적가중 평균이며 경사 6구간은 참고용 구분입니다. 산지전용 허가기준 등 공식 기준의 적용과 인허가·설계 성과의 검증을 대신하지 않으므로, 기준 원문과 현장 측량 성과를 함께 확인하세요. 도엽번호로 추정한 원점·EPSG는 참고값이며 DXF 자체에는 좌표계 정보가 없습니다. 모든 계산과 파일 처리는 브라우저 안에서만 로컬로 수행되었습니다.</p>
 </div>
 
-<script src="/topo-calc/app.js?v=20261228c"></script>
+<script src="/topo-calc/app.js?v=20261228e"></script>
 </body>
 </html>
