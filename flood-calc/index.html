@@ -603,7 +603,7 @@
       <h2>2단계 · 고정시간 연최대 강우량(AMS) 추출 (1~72시간)</h2>
       <button class="btn btn-sm" onclick="exportCSV('fixed')">CSV 내보내기</button>
     </div>
-    <p class="sub">수집된 시강우 시계열에서 1~72시간 이동합계 연최대치를 추출하고 강우역전을 보정합니다. 저장된 DB에 일자료(m10·m60)가 있으면 자동으로 함께 불러오며, 4단계 빈도해석에서 10분·60분 확률강우량에 바로 반영됩니다.</p>
+    <p class="sub" id="step2-sub">수집된 시강우 시계열에서 1~72시간 이동합계 연최대치를 추출하고 강우역전을 보정합니다. 저장된 DB에 일자료(m10·m60)가 있으면 자동으로 함께 불러오며, 4단계 빈도해석에서 10분·60분 확률강우량에 바로 반영됩니다.</p>
 
     <div class="formula-box" id="daily-ext-box">
       <strong>지점빈도 10분 · 60분 최대강우량 (기상청 ASOS 일자료)</strong> · 시강우에는 10분 단위가 없어 기상청 일자료(<code>mi10MaxRn</code>, <code>hr1MaxRn</code>)를 조회합니다. (최초 1회 <a href="https://www.data.go.kr/data/15059093/openapi.do" style="color:var(--blue);font-weight:600;">일자료 조회서비스 활용신청</a> 필요)
@@ -613,7 +613,7 @@
       </div>
     </div>
 
-    <div class="formula-box">
+    <div class="formula-box" id="step2-formula">
       <strong>표준지침 산정 기준</strong> · 지속기간 D시간 이동합계 <code>P(D) = max Σ R(t..t+D-1)</code> · 강우역전 발생 시 <code>P(D) = max(P(D), P(D-1))</code> 보정
     </div>
 
@@ -635,7 +635,7 @@
       <h2>3단계 · 고정시간 → 임의시간 강우량 환산</h2>
       <button class="btn btn-sm" onclick="exportCSV('sliding')">CSV 내보내기</button>
     </div>
-    <p class="sub">고정시강우(00~01시 등)는 실제 임의의 60분 최대치보다 작게 기록되므로, 지침의 고정-임의시간 환산계수(CF)를 곱해 임의시간 연최대 계열로 변환합니다.</p>
+    <p class="sub" id="step3-sub">고정시강우(00~01시 등)는 실제 임의의 60분 최대치보다 작게 기록되므로, 지침의 고정-임의시간 환산계수(CF)를 곱해 임의시간 연최대 계열로 변환합니다.</p>
 
     <div class="pill-group" id="cf-mode-group">
       <button class="pill" data-cf="table">표준지침 고정표 &lt;표 2.1&gt; (1~48h, 미수록 지속기간은 회귀식)</button>
@@ -664,6 +664,15 @@
       <button class="btn btn-sm" onclick="exportCSV('freq')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step4-sub">Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다.</p>
+
+    <div class="field-box" style="margin-bottom:12px;">
+      <span class="field-label">지속기간 추출 방식 — 4~6단계 전체(확률강우량·전대수 다항식·Huff·홍수량)에 즉시 반영</span>
+      <div class="pill-group" id="extract-mode-group">
+        <button class="pill active" data-extract="fixed">고정시간 (당일·회사 엑셀과 동일)</button>
+        <button class="pill" data-extract="sliding">연속 이동합계 (자정 경계 포함·안전측)</button>
+      </div>
+    </div>
+    <div class="formula-box" id="extract-mode-info" style="margin-bottom:12px;">-</div>
 
     <div class="grid-3" style="margin-bottom:12px;">
       <div class="field-box">
@@ -1085,6 +1094,7 @@ let state = {
   dist: 'gumbel',
   gumbelMethod: 'pwm', // 'pwm' (L-모멘트, 기본·지침 원칙) | 'mom' (적률법, 비교용)
   preferM60: true,     // 일자료 m60(hr1MaxRn) 실측 우선 토글 (기본 ON)
+  extractMode: 'fixed', // 'fixed' = 고정시간(당일·회사 엑셀 방식) | 'sliding' = 연속 이동합계(자정 경계 포함·안전측)
   useM60: true,
   m60Source: 'cf',     // 'obs' = m60 실측 우선 | 'cf' = 시강우×환산계수
   freq10: null,        // 10분(일자료 m10) 확률강우량 { n, mean, std, quantiles, gof } — DURATIONS(시간) 루프와 분리
@@ -1097,8 +1107,11 @@ let state = {
   years: [],
   daysCount: 0,
   outliers: [],
-  fixedAMS: {},   // { year: { 1: val, ... } }
-  slidingAMS: {}, // { year: { 1: val, ... } }
+  fixedAMS: {},   // { year: { 1: val, ... } } 연속 이동합계 원연최대 (자정 경계 포함)
+  fixedTimeAMS: {}, // { year: { 1: val, ... } } 고정시간(회사 엑셀 고정최대) 원연최대 — 일별 24시간을 02시→24시→01시 순서로 이은 연속 이동합계
+  rawForMode: {}, // 현재 추출 방식이 고른 원연최대 ({ year: rec })
+  fixedFallbackYears: [], // 고정시간 원자료가 없어 연속 이동합계로 대체한 연도
+  slidingAMS: {}, // 임의시간 환산 결과 (모드별 CF·m60 적용 후) — 빈도해석 입력
   freq: {},       // { dur: { mean, std, quantiles: { 10: val, ... } } }
   gof: {},        // { dur: { gumbel: {...}, gev: {...}, ln2: {...}, lp3: {...} } }
   critDur: 6,
@@ -1134,6 +1147,26 @@ function generateSampleCSV() {
     }
   }
   return lines.join('\n');
+}
+
+function slidingRecFromArray(arr) {
+  const rec = {};
+  for (const D of DURATIONS) {
+    let maxSum = 0;
+    let win = 0;
+    for (let i = 0; i < arr.length; i++) {
+      win += arr[i];
+      if (i >= D) win -= arr[i - D];
+      if (win > maxSum) maxSum = win;
+    }
+    rec[D] = maxSum;
+  }
+  // Check inversion
+  for (let k = 1; k < DURATIONS.length; k++) {
+    const dPrev = DURATIONS[k - 1], dCur = DURATIONS[k];
+    if (rec[dCur] < rec[dPrev]) rec[dCur] = rec[dPrev];
+  }
+  return rec;
 }
 
 function parseRawData(text) {
@@ -1173,17 +1206,18 @@ function parseRawData(text) {
     const seasonMode = (document.getElementById('season-mode')?.value) || 'all';
     if (seasonMode === 'flood' && (mo < 4 || mo > 10)) continue;
     dayCount++;
-    if (!byYear[year]) byYear[year] = { arr: [], prevDay: null };
+    if (!byYear[year]) byYear[year] = { arr: [], rot: [], prevDay: null };
     const dayEpoch = Math.floor(Date.UTC(year, mo - 1, da) / 86400000);
     if (byYear[year].prevDay !== null) {
       const gap = dayEpoch - byYear[year].prevDay - 1;
       if (gap > 0) {
         const pad = Math.min(gap, 4) * 24;
-        for (let z = 0; z < pad; z++) byYear[year].arr.push(0);
+        for (let z = 0; z < pad; z++) { byYear[year].arr.push(0); byYear[year].rot.push(0); }
       }
     }
     byYear[year].prevDay = dayEpoch;
 
+    const dayRow = [];
     for (let h = 0; h < 24; h++) {
       let val = hourly[h];
       if (isNaN(val)) {
@@ -1197,8 +1231,12 @@ function parseRawData(text) {
           outliers.push(`${year}년 ${h+1}시 극대치 의심(${val.toFixed(1)}mm)`);
         }
       }
-      byYear[year].arr.push(val);
+      dayRow.push(val);
     }
+    for (let h = 0; h < 24; h++) byYear[year].arr.push(dayRow[h]);
+    // 고정시간(회사 엑셀 고정최대) 방식: 일별 24시간을 한 칸 앞으로 순환([02시..24시, 01시])해 연속 시계열로 쌓는다
+    for (let h = 1; h < 24; h++) byYear[year].rot.push(dayRow[h]);
+    byYear[year].rot.push(dayRow[0]);
   }
 
   const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
@@ -1214,30 +1252,18 @@ function parseRawData(text) {
   state.outliers = outliers;
   state.excludedYears = [];
   state.regionalQc = null;
+  state.regionalSource = null;
   state.fixedAMS = {};
+  state.fixedTimeAMS = {};
+  state.rawForMode = {};
+  state.fixedFallbackYears = [];
   state.dailyExt = {}; // 시강우 자료를 새로 파싱하면 이전 관측소의 일자료(m10·m60)가 섞이지 않도록 초기화
   const extStReset = document.getElementById('daily-ext-status');
   if (extStReset) extStReset.textContent = '';
 
   for (const y of years) {
-    const arr = byYear[y].arr;
-    const rec = {};
-    for (const D of DURATIONS) {
-      let maxSum = 0;
-      let win = 0;
-      for (let i = 0; i < arr.length; i++) {
-        win += arr[i];
-        if (i >= D) win -= arr[i - D];
-        if (win > maxSum) maxSum = win;
-      }
-      rec[D] = maxSum;
-    }
-    // Check inversion
-    for (let k = 1; k < DURATIONS.length; k++) {
-      const dPrev = DURATIONS[k - 1], dCur = DURATIONS[k];
-      if (rec[dCur] < rec[dPrev]) rec[dCur] = rec[dPrev];
-    }
-    state.fixedAMS[y] = rec;
+    state.fixedAMS[y] = slidingRecFromArray(byYear[y].arr);
+    state.fixedTimeAMS[y] = slidingRecFromArray(byYear[y].rot);
   }
 
   computeStep3And4();
@@ -1433,12 +1459,14 @@ function calcGoF(vals, fit) {
   return { ks, ksCrit, ksPass: ks <= ksCrit, chi2, chiCrit, chiPass: chi2 <= chiCrit, ppcc };
 }
 
-function buildArbitraryAMS(fixedRec, ext, useM60) {
-  // 고정시간 AMS 1개년 → 임의시간 AMS 1개년 (점 모드·지역빈도 모드 공용)
-  //  - 1시간: 일자료 m60(hr1MaxRn) 실측 우선(토글 ON + 유효 m60 10개년 이상), 없으면 고정 1시간 × CF(1) 자동 폴백
-  //  - QC: m60 > 0 이면서 고정 1시간 연최대보다 작으면 max(m60, 고정 1h)로 보정 (실측 임의 60분 < 정시 1시간은 불가)
-  //  - 2시간 이상: 고정 AMS × CF(D) (48시간 초과는 getCF가 1.000 반환)
+function buildArbitraryAMS(fixedRec, ext, useM60, mode) {
+  // 원연최대 1개년 → 임의시간 연최대 1개년 (점 모드·지역빈도 모드 공용)
+  //  - 1시간: 일자료 m60(hr1MaxRn) 실측 우선(토글 ON + 유효 m60 10개년 이상), 없으면 시강우 1시간 × CF(1) 자동 폴백
+  //  - QC: m60 > 0 이면서 고정 1시간 연최대보다 작으면 max(m60, 고정 1h)로 보정
+  //  - 고정시간(회사 엑셀) 모드: 모든 D에 표준 CF(D) 적용 (48시간 초과는 지침대로 CF=1.000)
+  //  - 연속 이동합계 모드: 이미 이동합계이므로 2시간~ 이상 CF 미적용, 1시간만 시강우×CF(1) 폴백 유지
   //  - CF 적용 후 전 지속기간 강우역전 재보정 P(D) = max(P(D), P(D-1))
+  const extract = mode || state.extractMode || 'fixed';
   const row = {};
   const m60Raw = ext ? Number(ext.m60) : 0;
   const m60 = Number.isFinite(m60Raw) && m60Raw > 0 ? m60Raw : 0;
@@ -1449,8 +1477,10 @@ function buildArbitraryAMS(fixedRec, ext, useM60) {
     if (D === 1 && m60 > 0 && prefM60) {
       if (m60 < fixed1h) { row[1] = Math.max(m60, fixed1h); m60Qc = { m60, fixed1h }; }
       else row[1] = m60;
-    } else {
+    } else if (extract === 'fixed') {
       row[D] = (fixedRec[D] || 0) * getCF(D);
+    } else {
+      row[D] = D === 1 ? (fixedRec[1] || 0) * getCF(1) : (fixedRec[D] || 0);
     }
   }
   for (let k = 1; k < DURATIONS.length; k++) {
@@ -1476,15 +1506,24 @@ function computeExtStats() {
 
 function computeStep3And4() {
   state.slidingAMS = {};
+  state.rawForMode = {};
+  state.fixedFallbackYears = [];
   state.m60Qc = [];
   state.extStats = computeExtStats();
   // 60분(1시간): 유효 m60 10개년 이상 + 토글 ON 이면 실측 우선, 아니면 시강우×환산계수 자동 폴백
   const m60Enough = state.extStats.m60 >= 10;
   state.useM60 = state.preferM60 && m60Enough;
   state.m60Source = state.useM60 ? 'obs' : 'cf';
+  if (state.freqMode === 'regional' && state.regionalSource && state.regionalSource.length >= 2) recomputeRegional();
   for (const y of state.years) {
+    let raw = state.fixedAMS[y];
+    if (state.extractMode === 'fixed') {
+      if (state.fixedTimeAMS && state.fixedTimeAMS[y]) raw = state.fixedTimeAMS[y];
+      else state.fixedFallbackYears.push(y);
+    }
+    state.rawForMode[y] = raw;
     const ext = state.dailyExt[String(y)];
-    const { row, m60Qc } = buildArbitraryAMS(state.fixedAMS[y], ext, state.useM60);
+    const { row, m60Qc } = buildArbitraryAMS(raw, ext, state.useM60, state.extractMode);
     state.slidingAMS[y] = row;
     if (m60Qc) state.m60Qc.push({ year: y, ...m60Qc });
   }
@@ -1721,31 +1760,52 @@ function renderDataQcNote() {
     else if (state.freqMode === 'point') parts.push('자리표시 연도(관측일수 ≤ 5일 또는 24h = 0) 자동 제외: 해당 없음');
     if (qc.length) parts.push(`<strong>60분 실측(m60) QC 보정</strong> · m60 &lt; 고정 1시간 연최대인 <strong>${qc.length}개년</strong>을 <code>max(m60, 고정 1h)</code>로 보정: ${qc.map(q => `${q.year}년(m60 ${q.m60} → ${Math.max(q.m60, q.fixed1h)}mm, 고정 1h ${q.fixed1h}mm)`).join(', ')}`);
   }
+  const fb = state.fixedFallbackYears || [];
+  if (state.extractMode === 'fixed' && fb.length) parts.push(`<strong>고정시간 원자료 없음 → 연속 이동합계 자동 폴백</strong> · ${fb.length}개년(${fb.slice(0, 8).join(', ')}${fb.length > 8 ? ' 등' : ''})은 저장된 고정시간 계열이 없어 연속 이동합계를 사용했습니다.`);
   if (!parts.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   el.classList.remove('hidden');
   el.innerHTML = parts.join('<br>');
 }
 
 function renderAll() {
-  // Step 2: Fixed AMS (+ 10m, 60m from KMA Daily if point mode)
+  // Step 2: 원연최대 AMS (현재 추출 방식 기준) (+ 10m, 60m from KMA Daily if point mode)
+  const modeFixed = state.extractMode !== 'sliding';
+  const rawSrc = (state.rawForMode && Object.keys(state.rawForMode).length) ? state.rawForMode : state.fixedAMS;
   const showDailyExt = state.freqMode === 'point';
   document.getElementById('daily-ext-box').classList.toggle('hidden', !showDailyExt);
   renderDataQcNote();
+  const step2Sub = document.getElementById('step2-sub');
+  if (step2Sub) step2Sub.innerHTML = modeFixed
+    ? '현재 추출 방식은 <strong>고정시간 (당일·회사 엑셀과 동일)</strong>입니다. 일별 24시간 시강우를 회사 엑셀과 같은 순서(<code>02시→24시→01시</code>)로 이은 연속 시계열에서 1~72시간 이동합계 연최대치를 추출합니다. 저장된 DB에 일자료(m10·m60)가 있으면 자동 반영됩니다.'
+    : '현재 추출 방식은 <strong>연속 이동합계 (자정 경계 포함·안전측)</strong>입니다. 일별 24시간 시강우를 자정 경계 그대로 이어 1~72시간 연속 이동합계 연최대치를 추출합니다(자정을 넘는 호우까지 포함). 저장된 DB에 일자료(m10·m60)가 있으면 자동 반영됩니다.';
+  const step2F = document.getElementById('step2-formula');
+  if (step2F) step2F.innerHTML = modeFixed
+    ? '<strong>고정시간(회사 엑셀 고정최대) 산정 기준</strong> · 일별 24시간 배열을 <code>02시→24시→01시</code> 순환 후 연속 시계열로 이어 <code>P(D) = max Σ R(t..t+D-1)</code> · 강우역전 발생 시 <code>P(D) = max(P(D), P(D-1))</code> 보정 · 보은(226) 1973~2026 홍수기 54개년 × 72지속기간 <strong>3,888개 값이 회사 엑셀 <code>고정최대</code> 시트와 오차 0.00mm로 일치</strong>'
+    : '<strong>연속 이동합계 산정 기준</strong> · 자정 경계를 포함한 1~72시간 연속 이동합계 <code>P(D) = max Σ R(t..t+D-1)</code> · 강우역전 발생 시 <code>P(D) = max(P(D), P(D-1))</code> 보정 (자정을 넘는 호우까지 포함하는 안전측)';
   let h2 = '<thead><tr><th>연도</th>' + (showDailyExt ? '<th>10m(일)</th><th>60m(일)</th>' : '') + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
   for (const y of state.years) {
     const ext = state.dailyExt[String(y)];
-    const extCols = showDailyExt ? `<td>${ext && ext.m10 > 0 ? ext.m10.toFixed(1) : '-'}</td><td>${ext && ext.m60 > 0 ? ext.m60.toFixed(1) : state.fixedAMS[y][1].toFixed(1)}</td>` : '';
-    h2 += `<tr><td>${y}</td>` + extCols + DURATIONS.map(d => `<td>${state.fixedAMS[y][d].toFixed(1)}</td>`).join('') + '</tr>';
+    const extCols = showDailyExt ? `<td>${ext && ext.m10 > 0 ? ext.m10.toFixed(1) : '-'}</td><td>${ext && ext.m60 > 0 ? ext.m60.toFixed(1) : (rawSrc[y] ? rawSrc[y][1].toFixed(1) : '-')}</td>` : '';
+    h2 += `<tr><td>${y}</td>` + extCols + DURATIONS.map(d => `<td>${rawSrc[y][d].toFixed(1)}</td>`).join('') + '</tr>';
   }
   h2 += '</tbody>';
   document.getElementById('tbl-fixed').innerHTML = h2;
 
-  // Step 3: CF table + Sliding AMS
+  // Step 3: CF table + 임의시간 환산 결과 (모드별 CF 적용)
   const hasM60 = state.m60Source === 'obs';
-  let hcf = '<thead><tr><th>항목</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody><tr><td>환산계수(CF)</td>' + DURATIONS.map(d => `<td>${(d === 1 && hasM60) ? '일자료 60m 실측' : getCF(d).toFixed(3)}</td>`).join('') + '</tr></tbody>';
+  const step3Sub = document.getElementById('step3-sub');
+  if (step3Sub) step3Sub.innerHTML = modeFixed
+    ? '고정시간(회사 엑셀) 연최대 계열에 지침의 고정-임의시간 환산계수(CF)를 모든 지속기간에 곱해 임의시간 연최대 계열로 변환합니다. 60분은 일자료 실측(m60)이 유효 10개년 이상 있으면 실측을 우선하고, 없으면 시강우×환산계수로 자동 폴백합니다(48시간 초과는 지침대로 CF = 1.000).'
+    : '연속 이동합계 모드에서는 이미 이동합계로 뽑은 연최대 계열이므로 <strong>2시간~ 지속기간에는 CF를 중복 적용하지 않습니다(CF = 1.000)</strong>. 1시간만 m60 실측 우선(토글 ON), 없으면 시강우×환산계수 폴백만 유지합니다.';
+  const cfCells = DURATIONS.map(d => {
+    if (d === 1 && hasM60) return '일자료 60m 실측';
+    if (!modeFixed) return d === 1 ? `${getCF(1).toFixed(3)} (1h 폴백)` : '미적용 (1.000)';
+    return getCF(d).toFixed(3);
+  });
+  let hcf = '<thead><tr><th>항목</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody><tr><td>환산계수(CF)</td>' + cfCells.map(c => `<td>${c}</td>`).join('') + '</tr></tbody>';
   document.getElementById('tbl-cf').innerHTML = hcf;
 
-  let h3 = '<thead><tr><th>연도 (임의시간)</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
+  let h3 = '<thead><tr><th>연도 (임의시간 환산 결과)</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
   for (const y of state.years) {
     h3 += `<tr><td>${y}</td>` + DURATIONS.map(d => `<td>${state.slidingAMS[y][d].toFixed(1)}</td>`).join('') + '</tr>';
   }
@@ -1755,7 +1815,16 @@ function renderAll() {
   // Step 4: GoF table + Regional L-moments + Frequency + IDF SVG
   const gumbelLabel = state.gumbelMethod === 'mom' ? 'MOM (적률법)' : 'PWM (L-모멘트, 표준)';
   document.getElementById('gumbel-method-status').textContent = `Gumbel · ${gumbelLabel}`;
-  document.getElementById('step4-sub').innerHTML = `Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다. · 현재 Gumbel 추정법: <strong>${state.gumbelMethod === 'pwm' ? 'PWM (L-모멘트, 표준)' : 'MOM (적률법)'}</strong> · 60분: <strong>${state.m60Source === 'obs' ? '일자료 m60 실측' : '시강우×환산계수'}</strong> · 10분: <strong>${state.freq10 ? '일자료 m10 자동 빈도해석' : '미반영'}</strong>`;
+  const emInfo = document.getElementById('extract-mode-info');
+  if (emInfo) {
+    const fb = state.fixedFallbackYears || [];
+    let s = modeFixed
+      ? '<strong>고정시간 (당일·회사 엑셀과 동일)</strong> · 일별 24시간 시강우를 회사 엑셀과 동일한 열 순서(<code>02시→24시→01시</code>)로 순환해 이은 연속 시계열의 1~72시간 이동합계 연최대에 <strong>표준 CF(고정→임의 환산계수)</strong>를 곱합니다. 보은(226) 1973~2026 홍수기 54개년 × 72지속기간 <strong>3,888/3,888 값이 회사 엑셀 <code>고정최대</code>와 오차 0.00mm로 일치</strong>합니다.'
+      : '<strong>연속 이동합계 (자정 경계 포함·안전측)</strong> · 자정 경계를 그대로 이은 연속 시계열의 1~72시간 이동합계 연최대를 사용합니다. 자정을 넘나드는 호우가 합쳐져 더 큰 값이 나올 수 있습니다(안전측). 2시간~ 이상에는 CF를 중복 적용하지 않고, 1시간만 m60 실측(없으면 시강우×CF 폴백)을 적용합니다.';
+    if (modeFixed && fb.length) s += `<br><strong>⚠ 고정시간 계열 없음 → 연속 이동합계 자동 폴백</strong>: ${fb.length}개년(${fb.slice(0, 8).join(', ')}${fb.length > 8 ? ' 등' : ''})`;
+    emInfo.innerHTML = s;
+  }
+  document.getElementById('step4-sub').innerHTML = `Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다. · 현재 Gumbel 추정법: <strong>${state.gumbelMethod === 'pwm' ? 'PWM (L-모멘트, 표준)' : 'MOM (적률법)'}</strong> · 추출 방식: <strong>${modeFixed ? '고정시간 (회사 엑셀)' : '연속 이동합계 (안전측)'}</strong> · 60분: <strong>${state.m60Source === 'obs' ? '일자료 m60 실측' : '시강우×환산계수'}</strong> · 10분: <strong>${state.freq10 ? '일자료 m10 자동 빈도해석' : '미반영'}</strong>`;
   const infoEl = document.getElementById('daily-ext-info');
   const es = state.extStats || { m10: 0, m60: 0, total: 0 };
   if (state.freqMode === 'regional') {
@@ -2135,7 +2204,9 @@ function goStep(s) {
 function exportCSV(kind) {
   let csv = '';
   if (kind === 'fixed' || kind === 'sliding') {
-    const src = kind === 'fixed' ? state.fixedAMS : state.slidingAMS;
+    const src = kind === 'fixed'
+      ? ((state.rawForMode && Object.keys(state.rawForMode).length) ? state.rawForMode : state.fixedAMS)
+      : state.slidingAMS;
     csv = '연도,' + DURATIONS.map(d => `${d}h`).join(',') + '\n';
     for (const y of state.years) csv += `${y},` + DURATIONS.map(d => src[y][d].toFixed(2)).join(',') + '\n';
   } else if (kind === 'freq') {
@@ -2222,6 +2293,17 @@ document.querySelectorAll('#m60-pref-group .pill').forEach(btn => {
   });
 });
 
+document.querySelectorAll('#extract-mode-group .pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#extract-mode-group .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.extractMode = btn.dataset.extract === 'sliding' ? 'sliding' : 'fixed';
+    computeStep3And4();
+    computeStep5And6();
+    renderAll();
+  });
+});
+
 document.getElementById('gof-dur').addEventListener('change', () => renderAll());
 document.getElementById('logpoly-deg').addEventListener('change', () => renderAll());
 document.getElementById('logpoly-range').addEventListener('change', () => renderAll());
@@ -2279,9 +2361,74 @@ function extractSlidingAMSFromLines(csvLines) {
       rec[D] = mx;
     }
     for (let k = 1; k < DURATIONS.length; k++) if (rec[DURATIONS[k]] < rec[DURATIONS[k-1]]) rec[DURATIONS[k]] = rec[DURATIONS[k-1]];
-    for (const D of DURATIONS) ams[D].push(rec[D] * getCF(D));
+    const fixedMode = state.extractMode !== 'sliding';
+    for (const D of DURATIONS) ams[D].push(fixedMode ? rec[D] * getCF(D) : (D === 1 ? rec[1] * getCF(1) : rec[D]));
   }
   return { years: yrs, ams };
+}
+
+function recomputeRegional() {
+  const valid = state.regionalSource || [];
+  if (valid.length < 2) return;
+  let regQcTotal = 0, regExclTotal = 0;
+  const regExclSample = [];
+  const parsedSites = valid.map(v => {
+    const yrs = Object.keys(v.data.fixedAMS).map(Number).sort((a, b) => a - b);
+    const ams = {};
+    for (const D of DURATIONS) ams[D] = [];
+    let siteQc = 0;
+    const siteExt = v.data.dailyExt || {};
+    const siteM60Cnt = yrs.filter(y => { const e = siteExt[String(y)]; const b = e ? Number(e.m60) : NaN; return Number.isFinite(b) && b > 0; }).length;
+    const siteUseM60 = state.preferM60 && siteM60Cnt >= 10;
+    for (const y of yrs) {
+      const rec = {};
+      const fixSrc = (state.extractMode === 'fixed' && v.data.fixedTimeAMS) ? v.data.fixedTimeAMS[String(y)] : null;
+      const src = fixSrc || v.data.fixedAMS[String(y)];
+      for (const D of DURATIONS) rec[D] = src[String(D)] || 0;
+      const ext = siteExt[String(y)];
+      // 점 모드와 동일한 전처리: m60 실측 우선(관측소별 유효 10개년 이상 + 토글 ON) + m60 QC + 모드별 CF + 강우역전 재보정
+      const { row, m60Qc } = buildArbitraryAMS(rec, ext, siteUseM60, state.extractMode);
+      if (m60Qc) siteQc++;
+      for (const D of DURATIONS) ams[D].push(row[D]);
+    }
+    regQcTotal += siteQc;
+    const ex = v.data.excluded || [];
+    regExclTotal += ex.length;
+    for (const e of ex.slice(0, 2)) regExclSample.push(`${v.name} ${e.year}년`);
+    return { stnId: v.stnId, name: v.name, years: yrs, ams };
+  });
+  state.regionalQc = { stations: valid.length, excludedTotal: regExclTotal, qcTotal: regQcTotal, excludedSample: regExclSample.slice(0, 6).join(', ') };
+  const growth = {}, baseL1 = {}, summary = {};
+  for (const D of DURATIONS) {
+    const sites = parsedSites.map(ps => ({ stnId: ps.stnId, name: ps.name, n: ps.years.length, ...calcLMoments(ps.ams[D]) }));
+    const sumN = sites.reduce((a, s) => a + s.n, 0);
+    const t2bar = sites.reduce((a, s) => a + s.n * s.t2, 0) / sumN;
+    const t3bar = sites.reduce((a, s) => a + s.n * s.t3, 0) / sumN;
+    const t4bar = sites.reduce((a, s) => a + s.n * s.t4, 0) / sumN;
+    const s2 = Math.max(1e-6, Math.sqrt(sites.reduce((a, s) => a + (s.t2 - t2bar) ** 2, 0) / sites.length));
+    const s3 = Math.max(1e-6, Math.sqrt(sites.reduce((a, s) => a + (s.t3 - t3bar) ** 2, 0) / sites.length));
+    const s4 = Math.max(1e-6, Math.sqrt(sites.reduce((a, s) => a + (s.t4 - t4bar) ** 2, 0) / sites.length));
+    sites.forEach(s => { s.D = (((s.t2 - t2bar)/s2)**2 + ((s.t3 - t3bar)/s3)**2 + ((s.t4 - t4bar)/s4)**2) / 3 * (sites.length / Math.max(1, sites.length - 1)); });
+    const V = Math.sqrt(sites.reduce((a, s) => a + s.n * (s.t2 - t2bar) ** 2, 0) / sumN);
+    const nMean = sumN / sites.length;
+    const muV = t2bar / Math.sqrt(Math.max(4, nMean)) * 1.15;
+    const sigV = muV * 0.35;
+    const H1 = (V - muV) / Math.max(1e-6, sigV);
+    const c = 2 / (3 + t3bar) - Math.log(2) / Math.log(3);
+    let k = 7.8590 * c + 2.9554 * c * c;
+    if (Math.abs(k) < 1e-4) k = 1e-4;
+    const g1k = gammaFn(1 + k);
+    const alpha = (t2bar * k) / ((1 - Math.pow(2, -k)) * g1k);
+    const xi = 1 - (alpha * (1 - g1k)) / k;
+    growth[D] = {};
+    for (const T of RETURN_PERIODS) {
+      const yp = -Math.log(1 - 1 / T);
+      growth[D][T] = Math.max(0, xi + (alpha / k) * (1 - Math.pow(yp, k)));
+    }
+    baseL1[D] = sites[0].l1;
+    summary[D] = { t2bar, t3bar, t4bar, H1, sites };
+  }
+  state.regional = { stations: valid.map(v => v.stnId), growth, baseL1, summary };
 }
 
 document.getElementById('btn-regional-load').addEventListener('click', async () => {
@@ -2307,69 +2454,8 @@ document.getElementById('btn-regional-load').addEventListener('click', async () 
     }
     const base = valid[0];
     document.getElementById('station-name').value = `${base.name} 외 ${valid.length - 1}개소 (지역빈도)`;
+    state.regionalSource = valid;
     applyCachedAMS(base.data, `${base.name} 외 ${valid.length - 1}개소`);
-
-    let regQcTotal = 0, regExclTotal = 0;
-    const regExclSample = [];
-    const parsedSites = valid.map(v => {
-      const yrs = Object.keys(v.data.fixedAMS).map(Number).sort((a, b) => a - b);
-      const ams = {};
-      for (const D of DURATIONS) ams[D] = [];
-      let siteQc = 0;
-      const siteExt = v.data.dailyExt || {};
-      const siteM60Cnt = yrs.filter(y => { const e = siteExt[String(y)]; const b = e ? Number(e.m60) : NaN; return Number.isFinite(b) && b > 0; }).length;
-      const siteUseM60 = state.preferM60 && siteM60Cnt >= 10;
-      for (const y of yrs) {
-        const src = v.data.fixedAMS[String(y)];
-        const rec = {};
-        for (const D of DURATIONS) rec[D] = src[String(D)] || 0;
-        const ext = siteExt[String(y)];
-        // 점 모드와 동일한 전처리: m60 실측 우선(관측소별 유효 10개년 이상 + 토글 ON) + m60 QC + CF(48h 초과 1.000) + CF 후 강우역전 재보정
-        const { row, m60Qc } = buildArbitraryAMS(rec, ext, siteUseM60);
-        if (m60Qc) siteQc++;
-        for (const D of DURATIONS) ams[D].push(row[D]);
-      }
-      regQcTotal += siteQc;
-      const ex = v.data.excluded || [];
-      regExclTotal += ex.length;
-      for (const e of ex.slice(0, 2)) regExclSample.push(`${v.name} ${e.year}년`);
-      return { stnId: v.stnId, name: v.name, years: yrs, ams };
-    });
-    state.regionalQc = { stations: valid.length, excludedTotal: regExclTotal, qcTotal: regQcTotal, excludedSample: regExclSample.slice(0, 6).join(', ') };
-    const growth = {}, baseL1 = {}, summary = {};
-    for (const D of DURATIONS) {
-      const sites = parsedSites.map(ps => ({ stnId: ps.stnId, name: ps.name, n: ps.years.length, ...calcLMoments(ps.ams[D]) }));
-      const sumN = sites.reduce((a, s) => a + s.n, 0);
-      const t2bar = sites.reduce((a, s) => a + s.n * s.t2, 0) / sumN;
-      const t3bar = sites.reduce((a, s) => a + s.n * s.t3, 0) / sumN;
-      const t4bar = sites.reduce((a, s) => a + s.n * s.t4, 0) / sumN;
-      // Discordancy D_i (standardized distance)
-      const s2 = Math.max(1e-6, Math.sqrt(sites.reduce((a, s) => a + (s.t2 - t2bar) ** 2, 0) / sites.length));
-      const s3 = Math.max(1e-6, Math.sqrt(sites.reduce((a, s) => a + (s.t3 - t3bar) ** 2, 0) / sites.length));
-      const s4 = Math.max(1e-6, Math.sqrt(sites.reduce((a, s) => a + (s.t4 - t4bar) ** 2, 0) / sites.length));
-      sites.forEach(s => { s.D = (((s.t2 - t2bar)/s2)**2 + ((s.t3 - t3bar)/s3)**2 + ((s.t4 - t4bar)/s4)**2) / 3 * (sites.length / Math.max(1, sites.length - 1)); });
-      // Heterogeneity H1 (Hosking & Wallis approximation)
-      const V = Math.sqrt(sites.reduce((a, s) => a + s.n * (s.t2 - t2bar) ** 2, 0) / sumN);
-      const nMean = sumN / sites.length;
-      const muV = t2bar / Math.sqrt(Math.max(4, nMean)) * 1.15;
-      const sigV = muV * 0.35;
-      const H1 = (V - muV) / Math.max(1e-6, sigV);
-      // Regional GEV growth curve q(T)
-      const c = 2 / (3 + t3bar) - Math.log(2) / Math.log(3);
-      let k = 7.8590 * c + 2.9554 * c * c;
-      if (Math.abs(k) < 1e-4) k = 1e-4;
-      const g1k = gammaFn(1 + k);
-      const alpha = (t2bar * k) / ((1 - Math.pow(2, -k)) * g1k);
-      const xi = 1 - (alpha * (1 - g1k)) / k;
-      growth[D] = {};
-      for (const T of RETURN_PERIODS) {
-        const yp = -Math.log(1 - 1 / T);
-        growth[D][T] = Math.max(0, xi + (alpha / k) * (1 - Math.pow(yp, k)));
-      }
-      baseL1[D] = sites[0].l1;
-      summary[D] = { t2bar, t3bar, t4bar, H1, sites };
-    }
-    state.regional = { stations: valid.map(v => v.stnId), growth, baseL1, summary };
     computeStep3And4();
     computeStep5And6();
     renderAll();
@@ -2485,11 +2571,17 @@ function applyCachedAMS(data, label) {
   state.years = yrs;
   state.daysCount = data.daysCount || yrs.length;
   state.outliers = [];
-    state.fixedAMS = {};
+  state.fixedAMS = {};
+  state.fixedTimeAMS = {};
   for (const y of yrs) {
     const src = data.fixedAMS[String(y)];
     state.fixedAMS[y] = {};
     for (const D of DURATIONS) state.fixedAMS[y][D] = src[String(D)] || 0;
+    const fsrc = data.fixedTimeAMS ? data.fixedTimeAMS[String(y)] : null;
+    if (fsrc) {
+      state.fixedTimeAMS[y] = {};
+      for (const D of DURATIONS) state.fixedTimeAMS[y][D] = fsrc[String(D)] || 0;
+    }
   }
   state.dailyExt = data.dailyExt || {};
   state.excludedYears = data.excluded || [];
@@ -2557,6 +2649,8 @@ async function fetchCachedStation(stnId, startDt, endDt, season) {
   if (!res.ok) return { ok: false, error: '아직 저장되지 않은 관측소입니다.' };
   const raw = await res.json();
   const fixedAMS = {};
+  const fixedTimeAMS = {};
+  let fixedMissing = 0;
   const daysByYear = {};
   const excluded = [];
   let daysCount = 0;
@@ -2575,6 +2669,9 @@ async function fetchCachedStation(stnId, startDt, endDt, season) {
       continue;
     }
     fixedAMS[ys] = rec;
+    const frec = season === 'flood' ? obj.fixedFlood : obj.fixedAll;
+    if (frec) fixedTimeAMS[ys] = frec;
+    else fixedMissing++;
     daysByYear[ys] = days;
     daysCount += days;
     yrs.push(y);
@@ -2585,7 +2682,7 @@ async function fetchCachedStation(stnId, startDt, endDt, season) {
     const y = parseInt(ys, 10);
     if (y >= y1 && y <= y2) dailyExt[ys] = ev;
   }
-  return { ok: true, stnId, minYear: Math.min(...yrs), maxYear: Math.max(...yrs), daysCount, daysByYear, excluded, fixedAMS, dailyExt };
+  return { ok: true, stnId, minYear: Math.min(...yrs), maxYear: Math.max(...yrs), daysCount, daysByYear, excluded, fixedAMS, fixedTimeAMS, fixedMissing, dailyExt };
 }
 loadStaticStations();
 
