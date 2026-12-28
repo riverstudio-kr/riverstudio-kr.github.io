@@ -603,7 +603,7 @@
       <h2>2단계 · 고정시간 연최대 강우량(AMS) 추출 (1~72시간)</h2>
       <button class="btn btn-sm" onclick="exportCSV('fixed')">CSV 내보내기</button>
     </div>
-    <p class="sub">수집된 시강우 시계열에서 1~72시간 이동합계 연최대치를 추출하고 강우역전을 보정합니다. 지점빈도해석 시 기상청 일자료 API에서 10분·60분 최다강우량을 함께 가져올 수 있습니다.</p>
+    <p class="sub">수집된 시강우 시계열에서 1~72시간 이동합계 연최대치를 추출하고 강우역전을 보정합니다. 저장된 DB에 일자료(m10·m60)가 있으면 자동으로 함께 불러오며, 4단계 빈도해석에서 10분·60분 확률강우량에 바로 반영됩니다.</p>
 
     <div class="formula-box" id="daily-ext-box">
       <strong>지점빈도 10분 · 60분 최대강우량 (기상청 ASOS 일자료)</strong> · 시강우에는 10분 단위가 없어 기상청 일자료(<code>mi10MaxRn</code>, <code>hr1MaxRn</code>)를 조회합니다. (최초 1회 <a href="https://www.data.go.kr/data/15059093/openapi.do" style="color:var(--blue);font-weight:600;">일자료 조회서비스 활용신청</a> 필요)
@@ -641,7 +641,7 @@
       <button class="pill" data-cf="table">표준지침 고정표 &lt;표 2.1&gt; (1~48h, 미수록 지속기간은 회귀식)</button>
       <button class="pill active" data-cf="reg">회귀식 CF = 0.1346·D^(-1.4170) + 1.0014</button>
     </div>
-    <p class="sub" style="margin-top:8px;">지침 2.1.1 다(4): 강우지속기간이 <strong>48시간을 초과하면 환산계수를 적용하지 않습니다(CF = 1.000)</strong> — 회귀식·표 모드 공통. 60분은 일자료 실측(m60, <code>hr1MaxRn</code>)이 있으면 실측을 우선하고, 실측이 정시 1시간 연최대보다 작으면 <code>max(m60, 고정 1h)</code>로 보정해 2단계 QC에 표시합니다.</p>
+    <p class="sub" style="margin-top:8px;">지침 2.1.1 다(4): 강우지속기간이 <strong>48시간을 초과하면 환산계수를 적용하지 않습니다(CF = 1.000)</strong> — 회귀식·표 모드 공통. 60분은 일자료 실측(m60, <code>hr1MaxRn</code>)이 유효 10개년 이상 있으면 실측을 우선(4단계 토글, 기본 ON)하고, 없으면 시강우×환산계수로 자동 폴백합니다. 실측이 정시 1시간 연최대보다 작으면 <code>max(m60, 고정 1h)</code>로 보정해 2단계 QC에 표시합니다.</p>
 
     <div class="table-wrap">
       <table id="tbl-cf"></table>
@@ -664,6 +664,29 @@
       <button class="btn btn-sm" onclick="exportCSV('freq')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step4-sub">Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다.</p>
+
+    <div class="grid-3" style="margin-bottom:12px;">
+      <div class="field-box">
+        <span class="field-label">Gumbel 매개변수 추정법 (지침 2.2.1 · PWM 원칙)</span>
+        <div class="pill-group" id="gumbel-method-group">
+          <button class="pill active" data-gumbel="pwm">PWM (L-모멘트, 표준)</button>
+          <button class="pill" data-gumbel="mom">MOM (적률법)</button>
+        </div>
+      </div>
+      <div class="field-box">
+        <span class="field-label">60분(1시간) 자료 출처 — 기상청 일자료 m60</span>
+        <div class="pill-group" id="m60-pref-group">
+          <button class="pill active" data-m60="obs">m60 실측 우선 (기본 ON)</button>
+          <button class="pill" data-m60="cf">시강우×환산계수 (OFF)</button>
+        </div>
+      </div>
+      <div class="field-box">
+        <span class="field-label">현재 적용 중인 추정법</span>
+        <div id="gumbel-method-status" style="font-size:13px;font-weight:600;padding-top:4px;">Gumbel · PWM (L-모멘트, 표준)</div>
+      </div>
+    </div>
+
+    <div class="formula-box" id="daily-ext-info">-</div>
 
     <div class="row" style="margin-bottom:12px;">
       <div class="field-box" style="flex:1;min-width:220px;">
@@ -708,6 +731,14 @@
       <strong>전대수 다항식 IDF 회귀식 (표준지침)</strong> · <code>ln(I) = a + b·ln(t<sub>h</sub>) + c·(ln t<sub>h</sub>)² + d·(ln t<sub>h</sub>)³ + e·(ln t<sub>h</sub>)⁴ + f·(ln t<sub>h</sub>)⁵ + g·(ln t<sub>h</sub>)⁶</code> (<code>t<sub>h</sub></code>: 지속기간 시간, <code>I</code>: 강우강도 mm/hr)
     </div>
     <div class="row" style="margin-bottom:10px;">
+      <div class="field-box" style="min-width:220px;">
+        <span class="field-label">전대수 다항식 적합 구간</span>
+        <select id="logpoly-range">
+          <option value="std" selected>10분 + 1~24시간 (실무 표준)</option>
+          <option value="long">10분 + 1~72시간 (장기 포함)</option>
+          <option value="excl">1~72시간 (10분 제외)</option>
+        </select>
+      </div>
       <div class="field-box" style="min-width:130px;">
         <span class="field-label">다항식 차수</span>
         <select id="logpoly-deg">
@@ -726,7 +757,8 @@
         <div id="logpoly-eval" style="font-size:13px;font-weight:600;padding-top:4px;">-</div>
       </div>
     </div>
-    <p class="sub" style="margin:-4px 0 10px;">※ 지침 2.2.2(3): 1시간 미만 지속기간에는 전대수 다항식 채택을 지양하고 General형 강우강도식 사용을 권장합니다. <code>t &lt; 60분</code> 결과는 적합 구간(60~4,320분) 밖 외삽 참고값입니다.</p>
+    <div class="formula-box" id="logpoly-10min" style="margin-bottom:10px;">-</div>
+    <p class="sub" id="logpoly-note" style="margin:-4px 0 10px;">※ 지침 2.2.2(3): 1시간 미만 지속기간에는 전대수 다항식 채택을 지양하고 General형 강우강도식 사용을 권장합니다. <code>t &lt; 60분</code> 결과는 적합 구간(60~4,320분) 밖 외삽 참고값입니다.</p>
     <div class="table-wrap" style="margin-bottom:14px;">
       <table id="tbl-logpoly"></table>
     </div>
@@ -1051,6 +1083,12 @@ let state = {
   cfMode: 'reg',
   freqMode: 'point',
   dist: 'gumbel',
+  gumbelMethod: 'pwm', // 'pwm' (L-모멘트, 기본·지침 원칙) | 'mom' (적률법, 비교용)
+  preferM60: true,     // 일자료 m60(hr1MaxRn) 실측 우선 토글 (기본 ON)
+  useM60: true,
+  m60Source: 'cf',     // 'obs' = m60 실측 우선 | 'cf' = 시강우×환산계수
+  freq10: null,        // 10분(일자료 m10) 확률강우량 { n, mean, std, quantiles, gof } — DURATIONS(시간) 루프와 분리
+  extStats: { m10: 0, m60: 0, total: 0 },
   regional: null,
   dailyExt: {},
   excludedYears: [],   // 자리표시 연도 자동 제외 [{year, days, h24}]
@@ -1177,6 +1215,9 @@ function parseRawData(text) {
   state.excludedYears = [];
   state.regionalQc = null;
   state.fixedAMS = {};
+  state.dailyExt = {}; // 시강우 자료를 새로 파싱하면 이전 관측소의 일자료(m10·m60)가 섞이지 않도록 초기화
+  const extStReset = document.getElementById('daily-ext-status');
+  if (extStReset) extStReset.textContent = '';
 
   for (const y of years) {
     const arr = byYear[y].arr;
@@ -1257,20 +1298,20 @@ function gammaFn(z) {
 function calcLMoments(vals) {
   const x = [...vals].sort((a, b) => a - b);
   const n = x.length;
-  if (n < 4) return { l1: x[0] || 0, l2: 1, t2: 0.1, t3: 0, t4: 0.12 };
+  if (n < 2) return { l1: x[0] || 0, l2: 0, t2: 0, t3: 0, t4: 0 };
   let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
   for (let i = 0; i < n; i++) {
     b0 += x[i];
     b1 += x[i] * i / (n - 1);
-    b2 += x[i] * i * (i - 1) / ((n - 1) * (n - 2));
-    b3 += x[i] * i * (i - 1) * (i - 2) / ((n - 1) * (n - 2) * (n - 3));
+    if (n >= 3) b2 += x[i] * i * (i - 1) / ((n - 1) * (n - 2));
+    if (n >= 4) b3 += x[i] * i * (i - 1) * (i - 2) / ((n - 1) * (n - 2) * (n - 3));
   }
   b0 /= n; b1 /= n; b2 /= n; b3 /= n;
   const l1 = b0;
   const l2 = 2 * b1 - b0;
   const l3 = 6 * b2 - 6 * b1 + b0;
   const l4 = 20 * b3 - 30 * b2 + 12 * b1 - b0;
-  return { l1, l2, t2: l2 / Math.max(1e-9, l1), t3: l3 / Math.max(1e-9, l2), t4: l4 / Math.max(1e-9, l2) };
+  return { l1, l2, t2: l2 / Math.max(1e-9, l1), t3: n >= 3 ? l3 / Math.max(1e-9, l2) : 0, t4: n >= 4 ? l4 / Math.max(1e-9, l2) : 0.12 };
 }
 
 function fitDistribution(vals, distKey) {
@@ -1278,8 +1319,17 @@ function fitDistribution(vals, distKey) {
   const mean = vals.reduce((a, b) => a + b, 0) / n;
   const std = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1));
   if (distKey === 'gumbel') {
-    const alpha = Math.max(1e-6, (Math.sqrt(6) / Math.PI) * std);
-    const u = mean - 0.5772156649 * alpha;
+    let alpha, u;
+    if (state.gumbelMethod === 'mom') {
+      // MOM (적률법) — 기존 방식(비교용)
+      alpha = Math.max(1e-6, (Math.sqrt(6) / Math.PI) * std);
+      u = mean - 0.5772156649 * alpha;
+    } else {
+      // PWM (확률가중모멘트 / L-모멘트, 표준): b0 = mean, b1 = (1/n)Σ(i/(n-1))x_i, l2 = 2b1-b0
+      const lm = calcLMoments(vals);
+      alpha = Math.max(1e-6, lm.l2 / Math.LN2);
+      u = lm.l1 - 0.5772156649 * alpha;
+    }
     return {
       nParams: 2,
       inv: p => Math.max(0, u - alpha * Math.log(-Math.log(Math.min(0.999999, Math.max(1e-6, p))))),
@@ -1383,18 +1433,20 @@ function calcGoF(vals, fit) {
   return { ks, ksCrit, ksPass: ks <= ksCrit, chi2, chiCrit, chiPass: chi2 <= chiCrit, ppcc };
 }
 
-function buildArbitraryAMS(fixedRec, ext) {
+function buildArbitraryAMS(fixedRec, ext, useM60) {
   // 고정시간 AMS 1개년 → 임의시간 AMS 1개년 (점 모드·지역빈도 모드 공용)
-  //  - 1시간: 일자료 m60(hr1MaxRn) 실측 우선, 없으면 고정 1시간 × CF(1)
+  //  - 1시간: 일자료 m60(hr1MaxRn) 실측 우선(토글 ON + 유효 m60 10개년 이상), 없으면 고정 1시간 × CF(1) 자동 폴백
   //  - QC: m60 > 0 이면서 고정 1시간 연최대보다 작으면 max(m60, 고정 1h)로 보정 (실측 임의 60분 < 정시 1시간은 불가)
   //  - 2시간 이상: 고정 AMS × CF(D) (48시간 초과는 getCF가 1.000 반환)
   //  - CF 적용 후 전 지속기간 강우역전 재보정 P(D) = max(P(D), P(D-1))
   const row = {};
-  const m60 = ext && ext.m60 > 0 ? ext.m60 : 0;
+  const m60Raw = ext ? Number(ext.m60) : 0;
+  const m60 = Number.isFinite(m60Raw) && m60Raw > 0 ? m60Raw : 0;
+  const prefM60 = useM60 === undefined ? (state.preferM60 && state.useM60) : useM60;
   const fixed1h = fixedRec[1] || 0;
   let m60Qc = null;
   for (const D of DURATIONS) {
-    if (D === 1 && m60 > 0) {
+    if (D === 1 && m60 > 0 && prefM60) {
       if (m60 < fixed1h) { row[1] = Math.max(m60, fixed1h); m60Qc = { m60, fixed1h }; }
       else row[1] = m60;
     } else {
@@ -1408,12 +1460,31 @@ function buildArbitraryAMS(fixedRec, ext) {
   return { row, m60Qc };
 }
 
+function computeExtStats() {
+  // 일자료 m10/m60 연최대치 표본 수 — 0 또는 null/NaN 등 결측 연도는 제외하고 v > 0 유효값만 계수
+  const yrs = state.years || [];
+  let m10 = 0, m60 = 0;
+  for (const y of yrs) {
+    const e = state.dailyExt[String(y)];
+    if (!e) continue;
+    const a = Number(e.m10), b = Number(e.m60);
+    if (Number.isFinite(a) && a > 0) m10++;
+    if (Number.isFinite(b) && b > 0) m60++;
+  }
+  return { m10, m60, total: yrs.length };
+}
+
 function computeStep3And4() {
   state.slidingAMS = {};
   state.m60Qc = [];
+  state.extStats = computeExtStats();
+  // 60분(1시간): 유효 m60 10개년 이상 + 토글 ON 이면 실측 우선, 아니면 시강우×환산계수 자동 폴백
+  const m60Enough = state.extStats.m60 >= 10;
+  state.useM60 = state.preferM60 && m60Enough;
+  state.m60Source = state.useM60 ? 'obs' : 'cf';
   for (const y of state.years) {
     const ext = state.dailyExt[String(y)];
-    const { row, m60Qc } = buildArbitraryAMS(state.fixedAMS[y], ext);
+    const { row, m60Qc } = buildArbitraryAMS(state.fixedAMS[y], ext, state.useM60);
     state.slidingAMS[y] = row;
     if (m60Qc) state.m60Qc.push({ year: y, ...m60Qc });
   }
@@ -1442,6 +1513,31 @@ function computeStep3And4() {
       }
     }
     state.freq[D] = { mean, std, quantiles };
+  }
+
+  // 10분 지속기간(일자료 m10 = 일 최대 10분 강우량) 자동 빈도해석 — DURATIONS(1~72시간) 정수 루프와 분리된 state.freq10
+  state.freq10 = null;
+  if (state.freqMode === 'point' && state.extStats.m10 >= 10) {
+    const vals10 = [];
+    for (const y of state.years) {
+      const e = state.dailyExt[String(y)];
+      const v = e ? Number(e.m10) : NaN;
+      if (Number.isFinite(v) && v > 0) vals10.push(v);
+    }
+    if (vals10.length >= 10) {
+      const n10 = vals10.length;
+      const mean10 = vals10.reduce((a, b) => a + b, 0) / n10;
+      const std10 = Math.sqrt(vals10.reduce((a, b) => a + (b - mean10) ** 2, 0) / Math.max(1, n10 - 1));
+      const gof10 = {};
+      for (const dk of distKeys) {
+        const f = fitDistribution(vals10, dk);
+        gof10[dk] = { fit: f, ...calcGoF(vals10, f) };
+      }
+      const chosen10 = gof10[state.dist].fit;
+      const q10 = {};
+      for (const T of RETURN_PERIODS) q10[T] = Math.max(0, chosen10.inv(1 - 1 / T));
+      state.freq10 = { n: n10, mean: mean10, std: std10, quantiles: q10, gof: gof10 };
+    }
   }
 }
 
@@ -1645,7 +1741,7 @@ function renderAll() {
   document.getElementById('tbl-fixed').innerHTML = h2;
 
   // Step 3: CF table + Sliding AMS
-  const hasM60 = state.years.some(y => state.dailyExt[String(y)]?.m60 > 0);
+  const hasM60 = state.m60Source === 'obs';
   let hcf = '<thead><tr><th>항목</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody><tr><td>환산계수(CF)</td>' + DURATIONS.map(d => `<td>${(d === 1 && hasM60) ? '일자료 60m 실측' : getCF(d).toFixed(3)}</td>`).join('') + '</tr></tbody>';
   document.getElementById('tbl-cf').innerHTML = hcf;
 
@@ -1657,8 +1753,20 @@ function renderAll() {
   document.getElementById('tbl-sliding').innerHTML = h3;
 
   // Step 4: GoF table + Regional L-moments + Frequency + IDF SVG
+  const gumbelLabel = state.gumbelMethod === 'mom' ? 'MOM (적률법)' : 'PWM (L-모멘트, 표준)';
+  document.getElementById('gumbel-method-status').textContent = `Gumbel · ${gumbelLabel}`;
+  document.getElementById('step4-sub').innerHTML = `Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다. · 현재 Gumbel 추정법: <strong>${state.gumbelMethod === 'pwm' ? 'PWM (L-모멘트, 표준)' : 'MOM (적률법)'}</strong> · 60분: <strong>${state.m60Source === 'obs' ? '일자료 m60 실측' : '시강우×환산계수'}</strong> · 10분: <strong>${state.freq10 ? '일자료 m10 자동 빈도해석' : '미반영'}</strong>`;
+  const infoEl = document.getElementById('daily-ext-info');
+  const es = state.extStats || { m10: 0, m60: 0, total: 0 };
+  if (state.freqMode === 'regional') {
+    infoEl.innerHTML = `<strong>10분·60분 일자료 안내</strong> · 지역빈도해석에서는 1~72시간 L-모멘트만 적용하며 일자료 m10 10분 빈도해석은 별도로 계산하지 않습니다. 60분은 관측소별 유효 m60 10개년 이상 + 토글 ON 이면 실측 우선으로 반영합니다.`;
+  } else if (es.m10 > 0 || es.m60 > 0) {
+    infoEl.innerHTML = `<strong>기상청 일자료(10분·60분) 자동 반영</strong> · 수집 기간 ${es.total}개년 중 유효 m10 <strong>${es.m10}개년</strong> · m60 <strong>${es.m60}개년</strong> · 10분(임의시간): <strong>${state.freq10 ? `m10 실측 자동 빈도해석 (${state.freq10.n}개년)` : `제외 (최소 10개년 미달: ${es.m10}개년)`}</strong> · 60분(1시간): <strong>${state.m60Source === 'obs' ? 'm60 실측 우선 적용' : (state.preferM60 ? `m60 개년 부족(${es.m60}개년) → 시강우×환산계수 자동 폴백` : '시강우×환산계수 (토글 OFF)')}</strong>`;
+  } else {
+    infoEl.innerHTML = `<strong>기상청 일자료(10분·60분) 없음</strong> · 10분은 제외되고 60분은 시강우×환산계수로 자동 폴백합니다. 2단계의 <strong>기상청 10분·60분 자료 가져오기</strong>로 조회하거나, 저장된 DB 관측소를 다시 불러와 주세요.`;
+  }
   const gofDur = parseInt(document.getElementById('gof-dur').value, 10) || 72;
-  const distLabels = { gumbel: 'Gumbel (표준)', gev: 'GEV (L-모멘트)', ln2: 'Log-Normal (2P)', lp3: 'Log-Pearson III' };
+  const distLabels = { gumbel: state.gumbelMethod === 'mom' ? 'Gumbel · MOM (적률법)' : 'Gumbel · PWM (L-모멘트, 표준)', gev: 'GEV (L-모멘트)', ln2: 'Log-Normal (2P)', lp3: 'Log-Pearson III' };
   const gMap = state.gof[gofDur] || {};
   let hgof = '<thead><tr><th>분포형</th><th>K-S (D)</th><th>K-S 판정</th><th>χ² 통계량</th><th>χ² 판정</th><th>PPCC (r)</th></tr></thead><tbody>';
   for (const dk of ['gumbel', 'gev', 'ln2', 'lp3']) {
@@ -1690,9 +1798,14 @@ function renderAll() {
   }
 
   let h4 = '<thead><tr><th>지속기간</th><th>평균</th><th>표준편차</th>' + RETURN_PERIODS.map(t => `<th>${t}년</th>`).join('') + '</tr></thead><tbody>';
+  if (state.freq10) {
+    const f10 = state.freq10;
+    h4 += `<tr class="highlight"><td>10분 <span class="tag ok">m10 실측</span></td><td>${f10.mean.toFixed(1)}</td><td>${f10.std.toFixed(1)}</td>` + RETURN_PERIODS.map(t => `<td>${f10.quantiles[t].toFixed(1)}</td>`).join('') + '</tr>';
+  }
   for (const D of DURATIONS) {
     const f = state.freq[D];
-    h4 += `<tr><td>${D}시간</td><td>${f.mean.toFixed(1)}</td><td>${f.std.toFixed(1)}</td>` + RETURN_PERIODS.map(t => `<td>${f.quantiles[t].toFixed(1)}</td>`).join('') + '</tr>';
+    const dLabel = D === 1 ? `1시간 <span class="tag ${hasM60 ? 'ok' : ''}">${hasM60 ? 'm60 실측' : '환산'}</span>` : `${D}시간`;
+    h4 += `<tr><td>${dLabel}</td><td>${f.mean.toFixed(1)}</td><td>${f.std.toFixed(1)}</td>` + RETURN_PERIODS.map(t => `<td>${f.quantiles[t].toFixed(1)}</td>`).join('') + '</tr>';
   }
   h4 += '</tbody>';
   document.getElementById('tbl-freq').innerHTML = h4;
@@ -1700,15 +1813,31 @@ function renderAll() {
 
   // Step 4b: Log-Polynomial IDF Regression (t_h in hours per guideline)
   const deg = parseInt(document.getElementById('logpoly-deg').value, 10) || 6;
+  const rangeKey = document.getElementById('logpoly-range').value || 'std';
+  const has10 = !!(state.freq10 && state.freq10.quantiles);
+  const rangeHours = rangeKey === 'std' ? 24 : 72;
+  const include10 = rangeKey !== 'excl' && has10;
+  const no10Fallback = rangeKey !== 'excl' && !has10;
+  const rangeHoursList = Array.from({ length: rangeHours }, (_, i) => i + 1);
+  state.logPolyInfo = { rangeKey, include10, no10Fallback, maxHr: rangeHours, points: rangeHours + (include10 ? 1 : 0) };
   const coefNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
   state.logPoly = {};
-  const xs = DURATIONS.map(d => Math.log(d)); // t_h in hours
-  let hlp = '<thead><tr><th>재현기간</th>' + Array.from({length: deg + 1}, (_, j) => `<th>${coefNames[j]}</th>`).join('') + '<th>R²</th></tr></thead><tbody>';
+  let hlp = '<thead><tr><th>재현기간</th>' + Array.from({length: deg + 1}, (_, j) => `<th>${coefNames[j]}</th>`).join('') + '<th>R²</th>' + (has10 ? '<th>10분 P(mm)</th><th>10분 회귀 I(mm/hr)</th>' : '') + '</tr></thead><tbody>';
   for (const T of RETURN_PERIODS) {
-    const ys = DURATIONS.map(d => Math.log(Math.max(1e-6, state.freq[d].quantiles[T] / d)));
+    const hs = include10 ? [1 / 6, ...rangeHoursList] : rangeHoursList;
+    const xs = hs.map(h => Math.log(h));
+    const ys = hs.map(h => {
+      const p = h === 1 / 6 ? state.freq10.quantiles[T] : state.freq[h].quantiles[T];
+      return Math.log(Math.max(1e-6, p / h));
+    });
     const fitP = fitLogPoly(xs, ys, deg);
     state.logPoly[T] = fitP;
-    hlp += `<tr><td>${T}년</td>` + fitP.coeffs.map(c => `<td>${(Math.abs(c) < 0.01 && c !== 0) ? c.toFixed(6) : c.toFixed(4)}</td>`).join('') + `<td>${fitP.r2.toFixed(5)}</td></tr>`;
+    let row = `<tr><td>${T}년</td>` + fitP.coeffs.map(c => `<td>${(Math.abs(c) < 0.01 && c !== 0) ? c.toFixed(6) : c.toFixed(4)}</td>`).join('') + `<td>${fitP.r2.toFixed(5)}</td>`;
+    if (has10) {
+      const i10 = include10 ? evalLogPoly(T, 10) : null;
+      row += `<td>${state.freq10.quantiles[T].toFixed(1)}</td><td>${i10 === null ? '—' : i10.toFixed(1)}</td>`;
+    }
+    hlp += row + '</tr>';
   }
   hlp += '</tbody>';
   document.getElementById('tbl-logpoly').innerHTML = hlp;
@@ -1717,7 +1846,41 @@ function renderAll() {
   const tCur = state.T || 50;
   const iEst = evalLogPoly(tCur, tMin);
   const pEst = iEst * (tMin / 60);
-  document.getElementById('logpoly-eval').textContent = `${tCur}년 빈도 · t=${tMin}분 (${(tMin / 60).toFixed(2)}시간) → I = ${iEst.toFixed(2)} mm/hr (확률강우량 ${pEst.toFixed(2)} mm)` + (tMin < 60 ? ' ※ 1시간 미만 외삽값 — 지침 2.2.2(3)은 전대수 다항식 적용을 지양하고 General형을 권장' : '');
+  const lpInfo = state.logPolyInfo;
+  let evalNote = '';
+  if (tMin < 60 && !lpInfo.include10) evalNote = ' ※ 1시간 미만 외삽값 — 지침 2.2.2(3)은 전대수 다항식 적용을 지양하고 General형을 권장';
+  else if (lpInfo.include10 && tMin < 10) evalNote = ' ※ 10분 미만 외삽값 (적합 구간 10분~' + lpInfo.maxHr + '시간)';
+  else if (tMin > lpInfo.maxHr * 60) evalNote = ' ※ 적합 구간 상한 초과 외삽값 (적합 구간 최대 ' + lpInfo.maxHr + '시간)';
+  document.getElementById('logpoly-eval').textContent = `${tCur}년 빈도 · t=${tMin}분 (${(tMin / 60).toFixed(1)}시간) → I = ${iEst.toFixed(1)} mm/hr (확률강우량 ${pEst.toFixed(1)} mm)` + evalNote;
+
+  const lp10El = document.getElementById('logpoly-10min');
+  const distShort = state.dist === 'gumbel' ? (state.gumbelMethod === 'mom' ? 'Gumbel MOM' : 'Gumbel PWM') : ({ gev: 'GEV', ln2: 'Log-Normal', lp3: 'LP-III' }[state.dist] || state.dist);
+  if (state.freq10) {
+    const p10 = state.freq10.quantiles[tCur];
+    let s = `<strong>10분 확률강우량 (일자료 m10 실측 ${state.freq10.n}개년 자동 빈도해석 · ${distShort} ${tCur}년)</strong> · P = <strong>${p10.toFixed(1)} mm</strong> (강우강도 ${(p10 * 6).toFixed(1)} mm/hr)`;
+    if (lpInfo.include10) {
+      const iReg10 = evalLogPoly(tCur, 10);
+      s += ` · 전대수 다항식 회귀값 <strong>I = ${iReg10.toFixed(1)} mm/hr</strong> (P 환산 ${(iReg10 / 6).toFixed(1)} mm)`;
+    } else {
+      s += ' · 현재 적합 구간(10분 제외)에서는 회귀 외삽값을 표시하지 않습니다.';
+    }
+    lp10El.innerHTML = s;
+  } else {
+    const why10 = state.freqMode === 'regional'
+      ? '지역빈도해석에서는 일자료 m10 10분 빈도해석을 적용하지 않습니다'
+      : `일자료 m10 유효 자료가 ${state.extStats ? state.extStats.m10 : 0}개년(최소 10개년 필요)으로 부족해 10분 빈도해석을 제외했습니다`;
+    lp10El.innerHTML = `<strong>10분 확률강우량</strong> · ${why10} — 현재 전대수 다항식은 1~${lpInfo.maxHr}시간 기준으로 적합됩니다.`;
+  }
+  const lpNoteEl = document.getElementById('logpoly-note');
+  if (lpInfo.include10) {
+    lpNoteEl.textContent = `※ 10분 실측(m10) 반영(적합 구간 10분~${lpInfo.maxHr}시간 · ${lpInfo.points}개 점: 10분 1점 + 1~${lpInfo.maxHr}시간). 10분 미만(t < 10분)은 적합 구간 밖 외삽값입니다.`;
+  } else if (lpInfo.no10Fallback) {
+    lpNoteEl.textContent = state.freqMode === 'regional'
+      ? `※ 지침 2.2.2(3): 1시간 미만 지속기간에는 전대수 다항식 채택을 지양하고 General형 강우강도식 사용을 권장합니다. 지역빈도해석에서는 일자료 m10을 적용하지 않아 1~${lpInfo.maxHr}시간으로 적합했고, t < 60분 결과는 적합 구간(60~${lpInfo.maxHr * 60}분) 밖 외삽 참고값입니다.`
+      : `※ 지침 2.2.2(3): 1시간 미만 지속기간에는 전대수 다항식 채택을 지양하고 General형 강우강도식 사용을 권장합니다. 일자료 m10이 없어 1~${lpInfo.maxHr}시간으로 자동 대체 적합했고, t < 60분 결과는 적합 구간(60~${lpInfo.maxHr * 60}분) 밖 외삽 참고값입니다.`;
+  } else {
+    lpNoteEl.textContent = `※ 지침 2.2.2(3): 1시간 미만 지속기간에는 전대수 다항식 채택을 지양하고 General형 강우강도식 사용을 권장합니다. t < 60분 결과는 적합 구간(60~4,320분) 밖 외삽 참고값입니다.`;
+  }
 
   // Step 5: ARF + Hyetograph
   const pDur = parseInt(document.getElementById('preview-dur').value, 10) || 6;
@@ -1734,7 +1897,7 @@ function renderAll() {
   let h5 = '<thead><tr><th>구간(10분)</th><th>총우량(mm)</th><th>유효우량(mm)</th><th>손실우량(mm)</th></tr></thead><tbody>';
   pRes.incP.slice(0, 24).forEach((p, i) => {
     const pe = pRes.incPe[i];
-    h5 += `<tr><td>${i+1} (${((i+1)*10)}분)</td><td>${p.toFixed(2)}</td><td>${pe.toFixed(2)}</td><td>${(p - pe).toFixed(2)}</td></tr>`;
+    h5 += `<tr><td>${i+1} (${((i+1)*10)}분)</td><td>${p.toFixed(1)}</td><td>${pe.toFixed(1)}</td><td>${(p - pe).toFixed(1)}</td></tr>`;
   });
   if (pRes.incP.length > 24) h5 += `<tr><td colspan="4" style="text-align:center;color:var(--quiet);">총 ${pRes.incP.length}개 구간 중 상위 24구간 표시 (전체는 CSV 내보내기)</td></tr>`;
   h5 += '</tbody>';
@@ -1749,7 +1912,7 @@ function renderAll() {
   let h6 = '<thead><tr><th>지속기간</th><th>면적강우(mm)</th><th>유효우량(mm)</th><th>첨두시간(hr)</th><th>첨두홍수량(㎥/s)</th></tr></thead><tbody>';
   for (const r of state.durationResults) {
     const isCrit = r.D_hr === state.critDur;
-    h6 += `<tr class="${isCrit ? 'highlight' : ''}"><td>${r.D_hr}시간${isCrit ? ' ★임계' : ''}</td><td>${r.totalRain_mm.toFixed(1)}</td><td>${r.totalPe_mm.toFixed(1)}</td><td>${r.Tp_hr.toFixed(2)}</td><td>${r.Qp.toFixed(2)}</td></tr>`;
+    h6 += `<tr class="${isCrit ? 'highlight' : ''}"><td>${r.D_hr}시간${isCrit ? ' ★임계' : ''}</td><td>${r.totalRain_mm.toFixed(1)}</td><td>${r.totalPe_mm.toFixed(1)}</td><td>${r.Tp_hr.toFixed(1)}</td><td>${r.Qp.toFixed(1)}</td></tr>`;
   }
   h6 += '</tbody>';
   document.getElementById('tbl-durations').innerHTML = h6;
@@ -1805,7 +1968,7 @@ function renderRouting(critRes) {
 
   document.getElementById('routing-summary').innerHTML =
     `<strong>Manning 평균유속</strong> <code>V</code> = <strong>${V.toFixed(2)} m/s</strong> · 홍수파속도 <code>c</code> = <strong>${c.toFixed(2)} m/s</strong> · 하도 <code>K</code> = <strong>${K_tot.toFixed(2)} hr</strong> (${nSub}구간 분할)<br>` +
-    `유입 첨두 <strong>${critRes.Qp.toFixed(1)} ㎥/s</strong> (${critRes.Tp_hr.toFixed(2)}hr) → 하류 추적 첨두 <strong>${qpOut.toFixed(1)} ㎥/s</strong> (${tpOut.toFixed(2)}hr, <strong>${redPct.toFixed(1)}% 저감</strong>)`;
+    `유입 첨두 <strong>${critRes.Qp.toFixed(1)} ㎥/s</strong> (${critRes.Tp_hr.toFixed(1)}hr) → 하류 추적 첨두 <strong>${qpOut.toFixed(1)} ㎥/s</strong> (${tpOut.toFixed(1)}hr, <strong>${redPct.toFixed(1)}% 저감</strong>)`;
 
   const svg = document.getElementById('svg-routing');
   const W = 640, H = 210, pad = { l: 48, r: 18, t: 24, b: 28 };
@@ -1952,7 +2115,7 @@ function drawHydrograph(res) {
   let out = `<polygon points="${areaPts}" fill="#38BDF8" opacity="0.16"/>`;
   out += `<polyline fill="none" stroke="#38BDF8" stroke-width="2.5" points="${pts}"/>`;
   out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
-  out += `<text x="${pad.l+6}" y="${pad.t+10}" font-size="12" font-weight="700" fill="#67E8F9">임계지속기간 ${res.D_hr}시간 수문곡선 · Qp = ${res.Qp.toFixed(2)} ㎥/s (Tp=${res.Tp_hr.toFixed(2)}hr)</text>`;
+  out += `<text x="${pad.l+6}" y="${pad.t+10}" font-size="12" font-weight="700" fill="#67E8F9">임계지속기간 ${res.D_hr}시간 수문곡선 · Qp = ${res.Qp.toFixed(1)} ㎥/s (Tp=${res.Tp_hr.toFixed(1)}hr)</text>`;
   svg.innerHTML = out;
 }
 
@@ -1977,6 +2140,7 @@ function exportCSV(kind) {
     for (const y of state.years) csv += `${y},` + DURATIONS.map(d => src[y][d].toFixed(2)).join(',') + '\n';
   } else if (kind === 'freq') {
     csv = '지속기간,평균,표준편차,' + RETURN_PERIODS.map(t => `${t}년`).join(',') + '\n';
+    if (state.freq10) csv += `10분(m10 실측),${state.freq10.mean.toFixed(2)},${state.freq10.std.toFixed(2)},` + RETURN_PERIODS.map(t => state.freq10.quantiles[t].toFixed(2)).join(',') + '\n';
     for (const D of DURATIONS) {
       const f = state.freq[D];
       csv += `${D}시간,${f.mean.toFixed(2)},${f.std.toFixed(2)},` + RETURN_PERIODS.map(t => f.quantiles[t].toFixed(2)).join(',') + '\n';
@@ -2036,8 +2200,31 @@ document.querySelectorAll('#dist-group .pill').forEach(btn => {
   });
 });
 
+document.querySelectorAll('#gumbel-method-group .pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#gumbel-method-group .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.gumbelMethod = btn.dataset.gumbel;
+    computeStep3And4();
+    computeStep5And6();
+    renderAll();
+  });
+});
+
+document.querySelectorAll('#m60-pref-group .pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#m60-pref-group .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.preferM60 = btn.dataset.m60 === 'obs';
+    computeStep3And4();
+    computeStep5And6();
+    renderAll();
+  });
+});
+
 document.getElementById('gof-dur').addEventListener('change', () => renderAll());
 document.getElementById('logpoly-deg').addEventListener('change', () => renderAll());
+document.getElementById('logpoly-range').addEventListener('change', () => renderAll());
 document.getElementById('logpoly-tmin').addEventListener('input', () => renderAll());
 
 function renderRegionalCheckboxes() {
@@ -2129,13 +2316,16 @@ document.getElementById('btn-regional-load').addEventListener('click', async () 
       const ams = {};
       for (const D of DURATIONS) ams[D] = [];
       let siteQc = 0;
+      const siteExt = v.data.dailyExt || {};
+      const siteM60Cnt = yrs.filter(y => { const e = siteExt[String(y)]; const b = e ? Number(e.m60) : NaN; return Number.isFinite(b) && b > 0; }).length;
+      const siteUseM60 = state.preferM60 && siteM60Cnt >= 10;
       for (const y of yrs) {
         const src = v.data.fixedAMS[String(y)];
         const rec = {};
         for (const D of DURATIONS) rec[D] = src[String(D)] || 0;
-        const ext = (v.data.dailyExt || {})[String(y)];
-        // 점 모드와 동일한 전처리: m60 실측 우선 + m60 QC + CF(48h 초과 1.000) + CF 후 강우역전 재보정
-        const { row, m60Qc } = buildArbitraryAMS(rec, ext);
+        const ext = siteExt[String(y)];
+        // 점 모드와 동일한 전처리: m60 실측 우선(관측소별 유효 10개년 이상 + 토글 ON) + m60 QC + CF(48h 초과 1.000) + CF 후 강우역전 재보정
+        const { row, m60Qc } = buildArbitraryAMS(rec, ext, siteUseM60);
         if (m60Qc) siteQc++;
         for (const D of DURATIONS) ams[D].push(row[D]);
       }
@@ -2307,7 +2497,11 @@ function applyCachedAMS(data, label) {
   state.regionalQc = null;
   const extCnt = Object.keys(state.dailyExt).length;
   const extSt = document.getElementById('daily-ext-status');
-  if (extSt) extSt.textContent = extCnt > 0 ? `DB에서 10분·60분 자료 ${extCnt}개년 함께 불러옴` : '저장된 10분·60분 자료 없음 (수집 중이거나 위 버튼으로 조회 가능)';
+  if (extSt) {
+    const st10 = yrs.filter(y => { const e = state.dailyExt[String(y)]; const v = e ? Number(e.m10) : NaN; return Number.isFinite(v) && v > 0; }).length;
+    const st60 = yrs.filter(y => { const e = state.dailyExt[String(y)]; const v = e ? Number(e.m60) : NaN; return Number.isFinite(v) && v > 0; }).length;
+    extSt.textContent = extCnt > 0 ? `DB에서 일자료 ${extCnt}개년 불러옴 (기간 내 유효 m10 ${st10}개년 · m60 ${st60}개년)` : '저장된 10분·60분 자료 없음 (수집 중이거나 위 버튼으로 조회 가능)';
+  }
   computeStep3And4();
   computeStep5And6();
   renderAll();
