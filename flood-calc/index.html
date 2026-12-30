@@ -353,6 +353,40 @@
   .site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 14px; }
   .site-footer a { color: var(--quiet); text-decoration: none; font-weight: 600; }
   .site-footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ── 1차 개선: 샘플 표시 · 지속기간 표 보기 · 열 고정 · 검증 패널 · Excel 복사 ── */
+  .sample-banner {
+    background: rgba(251, 191, 36, .12);
+    border: 1px solid rgba(251, 191, 36, .5);
+    color: #fde68a;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.55;
+  }
+  .sample-banner strong { color: #fef3c7; }
+  .sample-flag { margin-left: 8px; font-size: 11px; vertical-align: middle; }
+  .table-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 4px; }
+  .table-toolbar .field-label { font-size: 12px; }
+  .table-toolbar input[type="number"] { width: 64px; min-height: 32px; padding: 4px 6px; font-size: 13px; }
+  .dur-range { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; color: var(--quiet); }
+  .dur-range.hidden { display: none; }
+  .table-wrap.sticky-first th:first-child,
+  .table-wrap.sticky-first td:first-child {
+    position: sticky; left: 0; z-index: 2;
+    background: #0d1c2f;
+    box-shadow: 1px 0 0 rgba(125, 180, 230, .28);
+  }
+  body.rs-flood .table-wrap.sticky-first th:first-child,
+  body.rs-flood .table-wrap.sticky-first td:first-child { background: #0d1c2f; color: #dbe9f6; }
+  .verify-box { border-left: 3px solid var(--blue); }
+  .verify-ok { color: var(--green); font-weight: 700; }
+  .verify-bad { color: var(--red); font-weight: 700; }
+  .mini-note { font-size: 12px; color: var(--quiet); }
+  .sub-head { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--text); }
+  .sub-head small { font-weight: 500; color: var(--quiet); font-size: 12px; margin-left: 6px; }
+  tr.corrected td { color: var(--amber) !important; }
 </style>
 <link rel="stylesheet" href="/assets/studio-dark.css?v=20261228d">
 </head>
@@ -374,7 +408,7 @@
 <div class="wrap">
   <div class="hero">
     <div class="hero-title">홍수량 산정 표준지침 자동화 툴</div>
-    <div class="hero-sub">환경부 『홍수량 산정 표준지침(2019.7)』 기반 · 시강우 원자료부터 고정→임의시간 환산, Gumbel 빈도해석, Huff·NRCS CN·서경대 Clark 단위도까지 단계별로 검증합니다.</div>
+    <div class="hero-sub">환경부 『홍수량 산정 표준지침(2019.7)』 기반 · 시강우 원자료부터 고정→임의시간 환산, Gumbel 빈도해석, Huff·NRCS CN·서경대 Clark 단위도까지 단계별로 검증합니다.<br>아래 <strong>산정 첨두홍수량(Qp)</strong>은 표준지침에 따른 강우-유출 계산 결과이며, <strong>최종 계획홍수량</strong>은 하천설계기준·사업별 적용 기준과 설계 검토(저류·치수시설 반영 등)를 거쳐 별도로 결정됩니다.</div>
     <div class="hero-stats">
       <div class="hero-stat">
         <div class="hero-stat-label">자료 연수 / 관측일</div>
@@ -385,10 +419,18 @@
         <div class="hero-stat-val" id="stat-crit">-</div>
       </div>
       <div class="hero-stat">
-        <div class="hero-stat-label">설계홍수량 (Qp)</div>
+        <div class="hero-stat-label">산정 첨두홍수량 (Qp)</div>
         <div class="hero-stat-val" id="stat-qp">-</div>
       </div>
     </div>
+    <div class="row" style="justify-content:space-between;gap:8px;margin-top:2px;">
+      <span id="calc-stamp" style="font-size:11px;color:rgba(255,255,255,.55);">계산 대기</span>
+      <span class="tag warn hidden" id="hero-sample-flag" data-sample-only>샘플 데이터 · 실제 90일 분량</span>
+    </div>
+  </div>
+
+  <div class="sample-banner hidden" id="sample-banner" data-sample-only>
+    ⚠ <strong>[샘플 데이터 · 실제 90일 분량]</strong> — 합성 30개년(1995~2024, 연 3일 · 총 90일 · 2,160시간)으로 만든 예제입니다. 실제 장기 관측자료가 아니므로 <strong>설계에 사용하지 마세요.</strong> 실제 계산은 1단계에서 기상청 ASOS·WAMIS·CSV 실측자료를 불러와 주세요.
   </div>
 
   <div class="stepper" id="stepper">
@@ -404,8 +446,8 @@
   <!-- STEP 1 -->
   <section class="card" id="panel-1">
     <div class="row" style="justify-content:space-between;">
-      <h2>1단계 · 해석 모드 선택 & 시강우 자료 불러오기</h2>
-      <span class="tag ok" id="parse-badge">샘플 30개년 대기</span>
+      <h2>1단계 · 해석 모드 선택 & 시강우 자료 불러오기 <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
+      <span class="tag ok" id="parse-badge">샘플 데이터 · 실제 90일 분량 대기</span>
     </div>
     <p class="sub">먼저 <strong>지점빈도해석(FARD 방식)</strong>과 <strong>지역빈도해석(L-모멘트 다중 관측소 방식)</strong> 중 하나를 고른 뒤, 기상청/WAMIS 자료를 불러오세요.</p>
 
@@ -559,7 +601,7 @@
         CSV / TXT 파일 올리기
         <input type="file" id="file-input" accept=".csv,.txt,.dat">
       </label>
-      <button class="btn" id="btn-load-sample">30개년 샘플</button>
+      <button class="btn" id="btn-load-sample">샘플 불러오기 (합성 30개년 · 실제 90일 분량)</button>
     </div>
 
     <div class="formula-box hidden" id="kma-progress"></div>
@@ -582,7 +624,7 @@
       </div>
       <div class="field-box">
         <span class="field-label">지점명 (보고서 표기용)</span>
-        <input type="text" id="station-name" value="서울(샘플 30개년)">
+        <input type="text" id="station-name" value="샘플(합성 30개년 · 실제 90일 분량)">
       </div>
     </div>
 
@@ -590,6 +632,14 @@
       <strong>이상치·결측치 자동 점검 결과</strong><br>
       샘플 데이터를 불러오거나 파일을 업로드하면 음수·누적오류·결측 연도를 자동으로 점검합니다.
     </div>
+
+    <div class="row" id="qc-options" style="gap:14px;">
+      <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="excl-missing-years" checked style="width:auto;"> 홍수기 장기결측 연도 제외 (결측 ≥14일 또는 연속 ≥7일)</label>
+      <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="excl-incomplete-years" style="width:auto;"> 불완전 관측연도 제외 (연 내 관측기간 미달)</label>
+      <span class="mini-note">※ 업로드·샘플 시계열에만 적용 · 저장 DB(연최대 계열)에는 자리표시 연도 제외 규칙 적용 · 지침에 구체 일수가 없어 14일/7일은 설정값</span>
+    </div>
+    <div class="sub-head">자료 검증 요약표 <small>지침 2.1.1 나(3)(4) · 다(1)~(4) p.8~9</small></div>
+    <div class="table-wrap" id="wrap-qc-summary"><table id="tbl-qc-summary"></table></div>
 
     <div class="nav-footer">
       <span></span>
@@ -600,7 +650,7 @@
   <!-- STEP 2 -->
   <section class="card hidden" id="panel-2">
     <div class="row" style="justify-content:space-between;">
-      <h2>2단계 · 고정시간 연최대 강우량(AMS) 추출 (1~72시간)</h2>
+      <h2>2단계 · 고정시간 연최대 강우량(AMS) 추출 (1~72시간) <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
       <button class="btn btn-sm" onclick="exportCSV('fixed')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step2-sub">수집된 시강우 시계열에서 1~72시간 이동합계 연최대치를 추출하고 강우역전을 보정합니다. 저장된 DB에 일자료(m10·m60)가 있으면 자동으로 함께 불러오며, 4단계 빈도해석에서 10분·60분 확률강우량에 바로 반영됩니다.</p>
@@ -618,8 +668,10 @@
     </div>
 
     <div class="formula-box hidden" id="data-qc-note"></div>
+    <div class="formula-box ams-inv-note" id="ams-inv-note-2"></div>
 
-    <div class="table-wrap">
+    <div id="toolbar-step2"></div>
+    <div class="table-wrap sticky-first" id="wrap-fixed">
       <table id="tbl-fixed"></table>
     </div>
 
@@ -632,7 +684,7 @@
   <!-- STEP 3 -->
   <section class="card hidden" id="panel-3">
     <div class="row" style="justify-content:space-between;">
-      <h2>3단계 · 고정시간 → 임의시간 강우량 환산</h2>
+      <h2>3단계 · 고정시간 → 임의시간 강우량 환산 <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
       <button class="btn btn-sm" onclick="exportCSV('sliding')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step3-sub">고정시강우(00~01시 등)는 실제 임의의 60분 최대치보다 작게 기록되므로, 지침의 고정-임의시간 환산계수(CF)를 곱해 임의시간 연최대 계열로 변환합니다.</p>
@@ -643,11 +695,15 @@
     </div>
     <p class="sub" style="margin-top:8px;">지침 2.1.1 다(4): 강우지속기간이 <strong>48시간을 초과하면 환산계수를 적용하지 않습니다(CF = 1.000)</strong> — 회귀식·표 모드 공통. 60분은 일자료 실측(m60, <code>hr1MaxRn</code>)이 유효 10개년 이상 있으면 실측을 우선(4단계 토글, 기본 ON)하고, 없으면 시강우×환산계수로 자동 폴백합니다. 실측이 정시 1시간 연최대보다 작으면 <code>max(m60, 고정 1h)</code>로 보정해 2단계 QC에 표시합니다.</p>
 
-    <div class="table-wrap">
+    <div class="formula-box" id="cf-extra-note">-</div>
+    <div class="formula-box ams-inv-note" id="ams-inv-note-3"></div>
+
+    <div id="toolbar-step3"></div>
+    <div class="table-wrap sticky-first" id="wrap-cf">
       <table id="tbl-cf"></table>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap sticky-first" id="wrap-sliding">
       <table id="tbl-sliding"></table>
     </div>
 
@@ -660,7 +716,7 @@
   <!-- STEP 4 -->
   <section class="card hidden" id="panel-4">
     <div class="row" style="justify-content:space-between;">
-      <h2>4단계 · 확률강우량 빈도해석 & 적합도 검정</h2>
+      <h2>4단계 · 확률강우량 빈도해석 & 적합도 검정 <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
       <button class="btn btn-sm" onclick="exportCSV('freq')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step4-sub">Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다.</p>
@@ -668,8 +724,8 @@
     <div class="field-box" style="margin-bottom:12px;">
       <span class="field-label">지속기간 추출 방식 — 4~6단계 전체(확률강우량·전대수 다항식·Huff·홍수량)에 즉시 반영</span>
       <div class="pill-group" id="extract-mode-group">
-        <button class="pill active" data-extract="fixed">고정시간 (당일·회사 엑셀과 동일)</button>
-        <button class="pill" data-extract="sliding">연속 이동합계 (자정 경계 포함·안전측)</button>
+        <button class="pill active" data-extract="fixed">호환 모드 · 고정시간 (회사 엑셀 추출 방식)</button>
+        <button class="pill" data-extract="sliding">표준 모드 · 시간 순서 연속 이동합계 (자정 경계 · 결측일 분리)</button>
       </div>
     </div>
     <div class="formula-box" id="extract-mode-info" style="margin-bottom:12px;">-</div>
@@ -736,6 +792,28 @@
       <table id="tbl-regional"></table>
     </div>
 
+    <div class="sub-head">① 확률강우량 (DDF · 단위 mm) <small>지속기간별·재현기간별 강우 깊이 — 표·그래프 모두 mm 단위</small></div>
+    <div class="formula-box" id="inversion-summary">-</div>
+    <div class="table-wrap" id="wrap-inversion" style="margin-bottom:10px;">
+      <table id="tbl-inversion"></table>
+    </div>
+    <div class="chart-box">
+      <svg id="svg-ddf" viewBox="0 0 640 240"></svg>
+    </div>
+    <div class="table-wrap" id="wrap-freq">
+      <table id="tbl-freq"></table>
+    </div>
+    <p class="sub" id="ddf-footnote" style="margin:-6px 0 4px;font-size:12px;"></p>
+
+    <div class="sub-head">② 확률강우강도 (IDF · 단위 mm/hr) <small>확률강우량(mm) ÷ 지속기간(hr) — 표·그래프 모두 mm/hr 단위</small></div>
+    <div class="table-wrap" id="wrap-idf">
+      <table id="tbl-idf"></table>
+    </div>
+    <div class="chart-box">
+      <svg id="svg-idf" viewBox="0 0 640 240"></svg>
+    </div>
+
+    <div class="sub-head">③ 강우강도식 (전대수 다항식 · 단위 mm/hr) <small>지침 2.2.2 p.14~15</small></div>
     <div class="formula-box">
       <strong>전대수 다항식 IDF 회귀식 (표준지침)</strong> · <code>ln(I) = a + b·ln(t<sub>h</sub>) + c·(ln t<sub>h</sub>)² + d·(ln t<sub>h</sub>)³ + e·(ln t<sub>h</sub>)⁴ + f·(ln t<sub>h</sub>)⁵ + g·(ln t<sub>h</sub>)⁶</code> (<code>t<sub>h</sub></code>: 지속기간 시간, <code>I</code>: 강우강도 mm/hr)
     </div>
@@ -772,14 +850,6 @@
       <table id="tbl-logpoly"></table>
     </div>
 
-    <div class="chart-box">
-      <svg id="svg-idf" viewBox="0 0 640 240"></svg>
-    </div>
-
-    <div class="table-wrap">
-      <table id="tbl-freq"></table>
-    </div>
-
     <div class="nav-footer">
       <button class="btn" onclick="goStep(3)">← 3단계</button>
       <button class="btn btn-key" onclick="goStep(5)">5단계 · ARF · Huff 시간분포 →</button>
@@ -789,7 +859,7 @@
   <!-- STEP 5 -->
   <section class="card hidden" id="panel-5">
     <div class="row" style="justify-content:space-between;">
-      <h2>5단계 · 면적확률강우량(ARF) & Huff 시간분포</h2>
+      <h2>5단계 · 면적확률강우량(ARF) & Huff 시간분포 <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
       <button class="btn btn-sm" onclick="exportCSV('huff')">CSV 내보내기</button>
     </div>
     <p class="sub">유역면적 25.9㎢ 이상이면 지점 확률강우량에 ARF를 곱해 면적 확률강우량을 구하고, 집중호우 기준 Huff 4분위법(표준 권장: 3분위 50%)으로 총우량주상도를 작성합니다.</p>
@@ -799,11 +869,12 @@
         <span class="field-label">설계 재현기간 (년)</span>
         <select id="target-period">
           <option value="30">30년 빈도</option>
-          <option value="50" selected>50년 빈도 (지방하천 표준)</option>
+          <option value="50" selected>50년 빈도</option>
           <option value="80">80년 빈도</option>
-          <option value="100">100년 빈도 (국가하천 표준)</option>
+          <option value="100">100년 빈도</option>
           <option value="200">200년 빈도</option>
         </select>
+        <span class="mini-note">재현기간은 사업별 적용 기준(하천설계기준·발주처 지침 등)에 따라 직접 선택하세요 — 일률적인 지방/국가하천 기준은 두지 않습니다.</span>
       </div>
       <div class="field-box">
         <span class="field-label">Huff 분위 (표준 권장: 3분위)</span>
@@ -853,6 +924,8 @@
     <div class="formula-box"><strong>ARF 산정 (지침 2.3.1(8), &lt;표 2.2&gt;)</strong> · <code>ARF(A) = 1 − M · exp[−(a·A<sup>b</sup>)<sup>−1</sup>]</code> · 재현기간·권역·지속기간별 회귀상수 M·a·b 내장(10개 재현기간 × 4개 권역 × 12개 지속기간 1·2·3·4·6·9·12·15·18·24·48·72h) · A &lt; 25.9㎢ → 1.000 · 표에 없는 지속기간은 인접 지속기간 ARF의 선형보간(2.3.1(7)) · 48시간 초과도 &lt;표 2.2&gt; 72h 열까지 적용</div>
 
     <div class="formula-box" id="arf-summary">-</div>
+    <div class="formula-box" id="huff-quartile-note"></div>
+    <div class="formula-box verify-box" id="huff-verify"></div>
 
     <div class="chart-box">
       <svg id="svg-hyetograph" viewBox="0 0 640 220"></svg>
@@ -871,7 +944,7 @@
   <!-- STEP 6 -->
   <section class="card hidden" id="panel-6">
     <div class="row" style="justify-content:space-between;">
-      <h2>6단계 · NRCS CN 유효우량 & Clark 단위도(서경대 공식)</h2>
+      <h2>6단계 · NRCS CN 유효우량 & Clark 단위도(서경대 공식) <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
       <button class="btn btn-sm btn-key" onclick="exportCSV('flood')">최종 산출표 CSV</button>
     </div>
     <p class="sub">유역특성인자를 입력하면 서경대 도달시간(Tc)·저류상수(K)와 NRCS CN(AMC-III) 유효우량으로 Clark 단위도를 합성하고, 전 지속기간 중 최대 첨두유량을 주는 임계지속기간을 자동 결정합니다.</p>
@@ -916,6 +989,7 @@
     </div>
 
     <div class="formula-box" id="clark-params">-</div>
+    <div class="formula-box verify-box" id="clark-verify">-</div>
 
     <div class="chart-box">
       <svg id="svg-hydrograph" viewBox="0 0 640 240"></svg>
@@ -936,7 +1010,7 @@
   <!-- STEP 7 -->
   <section class="card hidden" id="panel-7">
     <div class="row" style="justify-content:space-between;">
-      <h2>7단계 · 하도추적 (Muskingum · Manning 유속)</h2>
+      <h2>7단계 · 하도추적 (Muskingum · Manning 유속) <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
     </div>
     <p class="sub">6단계에서 산정된 임계지속기간 수문곡선을 하도 구간으로 추적해 하류 지점의 첨두 저감과 지연 시간을 확인합니다.</p>
     <div class="grid-3">
@@ -966,6 +1040,7 @@
       </div>
     </div>
     <div class="formula-box" id="routing-summary">-</div>
+    <div class="formula-box verify-box" id="routing-verify">-</div>
     <div class="chart-box">
       <svg id="svg-routing" viewBox="0 0 640 210"></svg>
     </div>
@@ -1007,6 +1082,7 @@
 <script>
 const DURATIONS = Array.from({ length: 72 }, (_, i) => i + 1);
 const TICK_DURATIONS = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36, 48, 72];
+const MAIN_DURATIONS = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36, 48, 72];
 const RETURN_PERIODS = [10, 20, 30, 50, 80, 100, 200];
 // 표준지침 <표 2.1> 고정시간-임의시간 환산계수 (1~48시간). 48시간 초과는 지침 2.1.1 다(4)에 따라 CF=1.000(미적용)
 const CF_TABLE = { 1: 1.136, 2: 1.051, 3: 1.031, 4: 1.020, 6: 1.012, 9: 1.007, 12: 1.005, 18: 1.004, 24: 1.003, 48: 1.002 };
@@ -1116,7 +1192,24 @@ let state = {
   gof: {},        // { dur: { gumbel: {...}, gev: {...}, ln2: {...}, lp3: {...} } }
   critDur: 6,
   critQp: 0,
-  durationResults: []
+  durationResults: [],
+  // ── 1차 개선 상태 ──
+  isSample: false,          // 샘플(합성 30개년·90일) 여부 — 전 화면 샘플 표시
+  seriesQC: null,           // 업로드·샘플 시계열 검증 요약
+  dbQC: null,               // 저장 DB 로드 시 검증 요약
+  lastParse: null,          // { text, opts } — 제외 옵션 변경 시 재파싱용
+  durView: { mode: 'main', from: 1, to: 12 }, // 지속기간 표 보기(주요/전체/사용자 지정)
+  extractDrops: { count: 0, years: 0, maxDrop: 0, maxAt: '-' }, // 2단계 원자료 역전 보정
+  cfDrops: { count: 0, years: 0, maxDrop: 0, maxAt: '-', items: [] }, // 3단계 CF 후 역전 보정
+  inversions: { dur: [], tPeriod: [], total: 0 }, // 확률강우량 역전 검사
+  clarkVerify: null,
+  routingVerify: null,
+  calcVersion: 0,
+  excludedByMissing: [],
+  excludedIncomplete: [],
+  yearInfo: {},
+  hourConv: '1-24',
+  shifted00: 0
 };
 
 function generateSampleCSV() {
@@ -1149,130 +1242,341 @@ function generateSampleCSV() {
   return lines.join('\n');
 }
 
-function slidingRecFromArray(arr) {
+function pad2n(n) { return String(n).padStart(2, '0'); }
+
+function epochOfKey(k) {
+  return Math.floor(Date.UTC(parseInt(k.slice(0, 4), 10), parseInt(k.slice(5, 7), 10) - 1, parseInt(k.slice(8, 10), 10)) / 86400000);
+}
+function dateKeyFromEpoch(ep) {
+  const d = new Date(ep * 86400000);
+  return `${d.getUTCFullYear()}-${pad2n(d.getUTCMonth() + 1)}-${pad2n(d.getUTCDate())}`;
+}
+
+function detectHourConvention(headerLine) {
+  if (!headerLine) return null;
+  const parts = headerLine.split(/[,\t|;]+/).map(s => s.trim());
+  const labels = [];
+  for (let i = Math.max(0, parts.length - 24); i < parts.length; i++) {
+    const m = parts[i].match(/(\d{1,2})\s*시/);
+    if (m) labels.push(parseInt(m[1], 10));
+  }
+  if (labels.length === 24 && labels[0] === 0 && labels[23] === 23) return '0-23';
+  if (labels.length === 24 && labels[0] === 1 && labels[23] === 24) return '1-24';
+  return null;
+}
+
+function slidingRecFromArray(arr, drops, strict) {
+  // arr 원소: 숫자(유효 강우) 또는 null(결측·기간 밖 → 이동창 연결을 끊는다)
   const rec = {};
   for (const D of DURATIONS) {
-    let maxSum = 0;
-    let win = 0;
+    let maxSum = 0, win = 0, run = 0;
     for (let i = 0; i < arr.length; i++) {
-      win += arr[i];
-      if (i >= D) win -= arr[i - D];
-      if (win > maxSum) maxSum = win;
+      const v = arr[i];
+      if (v === null || v === undefined || !Number.isFinite(v)) { win = 0; run = 0; continue; }
+      win += v; run++;
+      if (run > D) win -= arr[i - D];
+      if ((strict ? run >= D : true) && win > maxSum) maxSum = win;
     }
     rec[D] = maxSum;
   }
-  // Check inversion
   for (let k = 1; k < DURATIONS.length; k++) {
     const dPrev = DURATIONS[k - 1], dCur = DURATIONS[k];
-    if (rec[dCur] < rec[dPrev]) rec[dCur] = rec[dPrev];
+    if (rec[dCur] < rec[dPrev] - 1e-12) {
+      if (drops) drops.push({ D: dCur, prev: dPrev, raw: rec[dCur], rawPrev: rec[dPrev], drop: rec[dCur] - rec[dPrev] });
+      rec[dCur] = rec[dPrev];
+    }
   }
   return rec;
 }
 
-function parseRawData(text) {
+function looksCumulativeRow(row) {
+  // 지침 2.1.1 나(4)⑥: 시간별 강우량이 누적량으로 기록된 경우 — 24시간이 단조 비감소 + 상승 8회 이상 + 양의 값 10개 이상
+  let inc = 0, positive = 0;
+  for (let h = 0; h < 24; h++) {
+    const v = row[h];
+    if (v === null || v < 0) return false;
+    if (v > 0) positive++;
+    if (h > 0 && v > row[h - 1]) inc++;
+    if (h > 0 && v < row[h - 1]) return false;
+  }
+  return positive >= 10 && inc >= 8;
+}
+
+function parseRawData(text, opts) {
+  opts = opts || {};
+  const isSample = !!opts.isSample;
   const fmt = document.getElementById('data-format').value;
   const scale = parseFloat(document.getElementById('unit-scale').value) || 1;
-  const rows = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const byYear = {};
-  const outliers = [];
+  const seasonMode = (document.getElementById('season-mode')?.value) || 'all';
+  const excludeMissing = !!(document.getElementById('excl-missing-years')?.checked);
+  const excludeIncomplete = !!(document.getElementById('excl-incomplete-years')?.checked);
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let hourConv = null;
+  for (const l of lines.slice(0, 3)) { const c = detectHourConvention(l); if (c) { hourConv = c; break; } }
+  if (!hourConv) hourConv = '1-24';
+
+  const rawDays = {};   // 'YYYY-MM-DD' -> { vals: [24] (1..24시 또는 00..23시 원값: number|null) }
+  const anomalies = { negatives: 0, extremes: 0, unitSusp: 0, cumulativeSusp: 0, duplicates: 0, nanHours: 0 };
+  const anomalySamples = [];
   let dayCount = 0;
 
-  for (let idx = 0; idx < rows.length; idx++) {
-    const line = rows[idx];
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
     const parts = line.split(/[,\t|;]+/).map(s => s.trim());
     if (parts.length < 25) continue;
-    // Skip header
-    if (isNaN(Number(parts[0].replace(/-/g, '')))) continue;
+    if (isNaN(Number(parts[0].replace(/-/g, '')))) continue; // 헤더·문자열 행
 
     let year = null, mo = 1, da = 1, hourly = [];
     const p0 = parts[0].replace(/-/g, '');
     if (fmt === 'kma' || (fmt === 'auto' && parts.length >= 28 && /^\d{4}$/.test(parts[1]))) {
-      // KMA: station, year, month, day, h1..h24
-      year = parseInt(parts[1], 10);
-      mo = parseInt(parts[2], 10) || 1;
-      da = parseInt(parts[3], 10) || 1;
-      hourly = parts.slice(4, 28).map(v => parseFloat(v));
+      year = parseInt(parts[1], 10); mo = parseInt(parts[2], 10) || 1; da = parseInt(parts[3], 10) || 1;
+      hourly = parts.slice(4, 28);
     } else if (/^\d{8}$/.test(p0)) {
-      // WAMIS: YYYYMMDD, h1..h24
-      year = parseInt(p0.slice(0, 4), 10);
-      mo = parseInt(p0.slice(4, 6), 10) || 1;
-      da = parseInt(p0.slice(6, 8), 10) || 1;
-      hourly = parts.slice(1, 25).map(v => parseFloat(v));
+      year = parseInt(p0.slice(0, 4), 10); mo = parseInt(p0.slice(4, 6), 10) || 1; da = parseInt(p0.slice(6, 8), 10) || 1;
+      hourly = parts.slice(1, 25);
     } else {
       continue;
     }
-
     if (!year || year < 1900 || year > 2100 || hourly.length < 24) continue;
-    const seasonMode = (document.getElementById('season-mode')?.value) || 'all';
-    if (seasonMode === 'flood' && (mo < 4 || mo > 10)) continue;
-    dayCount++;
-    if (!byYear[year]) byYear[year] = { arr: [], rot: [], prevDay: null };
-    const dayEpoch = Math.floor(Date.UTC(year, mo - 1, da) / 86400000);
-    if (byYear[year].prevDay !== null) {
-      const gap = dayEpoch - byYear[year].prevDay - 1;
-      if (gap > 0) {
-        const pad = Math.min(gap, 4) * 24;
-        for (let z = 0; z < pad; z++) { byYear[year].arr.push(0); byYear[year].rot.push(0); }
-      }
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) continue;
+    const key = `${year}-${pad2n(mo)}-${pad2n(da)}`;
+    if (rawDays[key]) {
+      anomalies.duplicates++;
+      if (anomalySamples.length < 8) anomalySamples.push(`${key} 중복일자(뒤 행 무시)`);
+      continue;
     }
-    byYear[year].prevDay = dayEpoch;
-
-    const dayRow = [];
+    const vals = new Array(24).fill(null);
     for (let h = 0; h < 24; h++) {
-      let val = hourly[h];
-      if (isNaN(val)) {
-        val = 0;
-      } else {
-        val = val * scale;
-        if (val < 0) {
-          outliers.push(`${year}년 ${h+1}시 음수(${val.toFixed(1)}mm) → 0 보정`);
-          val = 0;
-        } else if (val > 200) {
-          outliers.push(`${year}년 ${h+1}시 극대치 의심(${val.toFixed(1)}mm)`);
-        }
+      const rawStr = String(hourly[h] ?? '').trim();
+      if (rawStr === '' || /^null$/i.test(rawStr) || /^nan$/i.test(rawStr) || rawStr === '-') { vals[h] = null; anomalies.nanHours++; continue; }
+      let v = Number(rawStr);
+      if (!Number.isFinite(v)) { vals[h] = null; anomalies.nanHours++; continue; }
+      v = v * scale;
+      if (v < 0) {
+        anomalies.negatives++;
+        if (anomalySamples.length < 8) anomalySamples.push(`${key} ${h + 1}시 음수(${v.toFixed(1)}mm)`);
+      } else if (v > 1000) {
+        anomalies.unitSusp++;
+        if (anomalySamples.length < 8) anomalySamples.push(`${key} ${h + 1}시 단위 오류 의심(${v.toFixed(1)}mm — 0.1mm 단위 여부 확인)`);
+      } else if (v > 200) {
+        anomalies.extremes++;
+        if (anomalySamples.length < 8) anomalySamples.push(`${key} ${h + 1}시 극대치 의심(${v.toFixed(1)}mm)`);
       }
-      dayRow.push(val);
+      vals[h] = v;
     }
-    for (let h = 0; h < 24; h++) byYear[year].arr.push(dayRow[h]);
-    // 고정시간(회사 엑셀 고정최대) 방식: 일별 24시간을 한 칸 앞으로 순환([02시..24시, 01시])해 연속 시계열로 쌓는다
-    for (let h = 1; h < 24; h++) byYear[year].rot.push(dayRow[h]);
-    byYear[year].rot.push(dayRow[0]);
+    rawDays[key] = { vals };
+    dayCount++;
   }
 
-  const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
-  if (years.length < 3) {
-    document.getElementById('parse-badge').textContent = '자료 부족';
+  const rawKeys = Object.keys(rawDays).sort();
+  if (!rawKeys.length) {
+    document.getElementById('parse-badge').textContent = '파싱 오류';
     document.getElementById('parse-badge').className = 'tag bad';
-    document.getElementById('qc-report').innerHTML = '<strong>파싱 오류</strong> · 유효한 연도별 시강우 자료가 부족합니다(최소 3개년 이상 권장). 기상청/WAMIS 형식을 확인해 주세요.';
+    document.getElementById('qc-report').innerHTML = '<strong>파싱 오류</strong> · 유효한 일별 시강우 자료를 찾지 못했습니다(기상청·WAMIS 형식 확인).';
     return false;
   }
 
-  state.years = years;
-  state.daysCount = dayCount;
-  state.outliers = outliers;
-  state.excludedYears = [];
-  state.regionalQc = null;
-  state.regionalSource = null;
+  // 00시/전일 24시 날짜 귀속: 헤더가 00~23시면 00시를 전일 24시로 옮겨 01~24시 체계로 변환
+  const dayRows = {};
+  let shifted00 = 0;
+  if (hourConv === '0-23') {
+    const keySet = new Set(rawKeys);
+    for (const k of rawKeys) {
+      const raw = rawDays[k].vals;
+      const out = new Array(24).fill(null);
+      for (let h = 1; h < 24; h++) out[h - 1] = raw[h];
+      const nk = dateKeyFromEpoch(epochOfKey(k) + 1);
+      if (keySet.has(nk)) { out[23] = rawDays[nk].vals[0]; shifted00++; }
+      dayRows[k] = out;
+    }
+  } else {
+    for (const k of rawKeys) dayRows[k] = rawDays[k].vals.slice();
+  }
+  const keys = Object.keys(dayRows).sort();
+
+  // 누적강우 의심 일자 점검 (2.1.1 나(4)⑥)
+  for (const k of keys) {
+    const row = dayRows[k];
+    let sum = 0;
+    for (const v of row) if (v !== null && v > 0) sum += v;
+    if (sum > 0 && looksCumulativeRow(row)) {
+      anomalies.cumulativeSusp++;
+      if (anomalySamples.length < 8) anomalySamples.push(`${k} 누적강우 의심(24시간 단조 증가)`);
+    }
+  }
+
+  // 연도별 결측·불완전·홍수기 결측 통계
+  const yearSet = [...new Set(keys.map(k => k.slice(0, 4)))].sort();
+  const yearInfo = {};
+  for (const ys of yearSet) {
+    const ds = keys.filter(k => k.startsWith(ys));
+    const first = ds[0], last = ds[ds.length - 1];
+    const ep0 = epochOfKey(first), ep1 = epochOfKey(last);
+    const span = ep1 - ep0 + 1;
+    let missDays = 0, floodMiss = 0, floodRun = 0, floodMaxRun = 0;
+    const presentSet = new Set(ds);
+    for (let ep = ep0; ep <= ep1; ep++) {
+      const k = dateKeyFromEpoch(ep);
+      if (!presentSet.has(k)) {
+        missDays++;
+        const mo = parseInt(k.slice(5, 7), 10);
+        if (mo >= 4 && mo <= 10) { floodMiss++; floodRun++; if (floodRun > floodMaxRun) floodMaxRun = floodRun; }
+      } else { floodRun = 0; }
+    }
+    let mh = 0, oh = 0;
+    for (const k of ds) for (const v of dayRows[k]) { if (v === null) mh++; else oh++; }
+    if (hourConv === '0-23' && dayRows[last][23] === null) mh = Math.max(0, mh - 1);
+    const incomplete = first.slice(5) !== '01-01' || last.slice(5) !== '12-31';
+    yearInfo[ys] = { first, last, presentDays: ds.length, spanDays: span, missDays, floodMiss, floodMaxRun, missingHours: mh, observedHours: oh, incomplete, incompleteNote: incomplete ? `${first.slice(5)}~${last.slice(5)}` : '' };
+  }
+
+  // 연도 제외 판정 (샘플은 연 3일 합성자료라 결측 제외 규칙을 적용하지 않음)
+  const excludedByMissing = [], excludedIncomplete = [];
+  let validYears = yearSet.slice();
+  if (!isSample) {
+    validYears = validYears.filter(ys => {
+      const yi = yearInfo[ys];
+      if (excludeMissing && (yi.floodMiss >= 14 || yi.floodMaxRun >= 7)) {
+        excludedByMissing.push({ year: Number(ys), reason: `홍수기 결측 ${yi.floodMiss}일(최장 연속 ${yi.floodMaxRun}일)` });
+        return false;
+      }
+      if (excludeIncomplete && yi.incomplete) {
+        excludedIncomplete.push({ year: Number(ys), reason: `불완전 관측연도(${yi.incompleteNote})` });
+        return false;
+      }
+      return true;
+    });
+  }
+  const years = validYears.map(Number).sort((a, b) => a - b);
+  if (years.length < 3) {
+    document.getElementById('parse-badge').textContent = '자료 부족';
+    document.getElementById('parse-badge').className = 'tag bad';
+    document.getElementById('qc-report').innerHTML = '<strong>파싱 오류</strong> · 유효한 연도별 시강우 자료가 부족합니다(최소 3개년 이상 권장). 기상청/WAMIS 형식·제외 옵션을 확인해 주세요.';
+    return false;
+  }
+
+  // 연도 경계 연속성 검증 (12-31 → 다음 해 01-01)
+  let bChecked = 0, bOk = 0;
+  for (let i = 0; i < yearSet.length - 1; i++) {
+    const y = parseInt(yearSet[i], 10), ny = parseInt(yearSet[i + 1], 10);
+    if (ny !== y + 1) continue;
+    bChecked++;
+    if (dayRows[`${y}-12-31`] && dayRows[`${ny}-01-01`]) bOk++;
+  }
+
+  state.isSample = isSample;
+  state.seriesQC = null;
+  state.dbQC = null;
+  state.extractDrops = { count: 0, years: 0, maxDrop: 0, maxAt: '-' };
   state.fixedAMS = {};
   state.fixedTimeAMS = {};
   state.rawForMode = {};
   state.fixedFallbackYears = [];
-  state.dailyExt = {}; // 시강우 자료를 새로 파싱하면 이전 관측소의 일자료(m10·m60)가 섞이지 않도록 초기화
+  state.dailyExt = {};
+  state.excludedYears = [];
+  state.excludedByMissing = excludedByMissing;
+  state.excludedIncomplete = excludedIncomplete;
+  state.yearInfo = yearInfo;
+  state.hourConv = hourConv;
+  state.shifted00 = shifted00;
+  state.lastParse = { text, opts };
   const extStReset = document.getElementById('daily-ext-status');
   if (extStReset) extStReset.textContent = '';
 
-  for (const y of years) {
-    state.fixedAMS[y] = slidingRecFromArray(byYear[y].arr);
-    state.fixedTimeAMS[y] = slidingRecFromArray(byYear[y].rot);
+  // 연도별 시계열 구축: 호환 모드(회사 엑셀) = 0패딩 + 열 순환 / 표준 모드 = 시간 순서 + null(결측)로 창 연결 끊기
+  const extractDrops = [];
+  const extractDropYears = new Set();
+  for (const ys of validYears) {
+    const ds = keys.filter(k => k.startsWith(ys));
+    // 호환 모드: 회사 엑셀 방식 — 4~10월 외 행은 건너뛰고(기존 동작), 결측일은 최대 4일 0 패딩, 일별 24시간을 한 칸 앞으로 순환
+    const arrCompat = [], rotCompat = [];
+    let prevEp = null;
+    for (const k of ds) {
+      const mo = parseInt(k.slice(5, 7), 10);
+      if (seasonMode === 'flood' && (mo < 4 || mo > 10)) continue;
+      const ep = epochOfKey(k);
+      if (prevEp !== null) {
+        const gap = ep - prevEp - 1;
+        if (gap > 0) {
+          const pad = Math.min(gap, 4) * 24;
+          for (let z = 0; z < pad; z++) { arrCompat.push(0); rotCompat.push(0); }
+        }
+      }
+      prevEp = ep;
+      const rowC = dayRows[k].map(v => (v === null || !Number.isFinite(v) || v < 0) ? 0 : v);
+      arrCompat.push(...rowC);
+      rotCompat.push(...rowC.slice(1), rowC[0]);
+    }
+    const dropsC = [];
+    state.fixedTimeAMS[ys] = slidingRecFromArray(rotCompat, dropsC, false);
+    if (state.extractMode === 'fixed') for (const d of dropsC) { extractDrops.push({ year: Number(ys), ...d }); extractDropYears.add(ys); }
+
+    // 표준 모드: 시간 순서 그대로, 결측일·결측시간·기간 밖(홍수기 필터)은 null → 이동창이 연결되지 않음
+    const arrStd = [];
+    prevEp = null;
+    for (const k of ds) {
+      const ep = epochOfKey(k);
+      const mo = parseInt(k.slice(5, 7), 10);
+      if (prevEp !== null) {
+        const gap = ep - prevEp - 1;
+        if (gap > 0) for (let z = 0; z < gap * 24; z++) arrStd.push(null);
+      }
+      prevEp = ep;
+      const inSeason = seasonMode !== 'flood' || (mo >= 4 && mo <= 10);
+      if (inSeason) arrStd.push(...dayRows[k].map(v => (v === null || !Number.isFinite(v) || v < 0) ? null : v));
+      else for (let z = 0; z < 24; z++) arrStd.push(null);
+    }
+    const dropsS = [];
+    state.fixedAMS[ys] = slidingRecFromArray(arrStd, dropsS, true);
+    if (state.extractMode !== 'fixed') for (const d of dropsS) { extractDrops.push({ year: Number(ys), ...d }); extractDropYears.add(ys); }
   }
+  if (extractDrops.length) {
+    const worst = extractDrops.reduce((a, b) => (b.drop < a.drop ? b : a), extractDrops[0]);
+    state.extractDrops = { count: extractDrops.length, years: extractDropYears.size, maxDrop: -worst.drop, maxAt: `${worst.year}년 ${worst.prev}h→${worst.D}h` };
+  }
+
+  state.years = years;
+  state.daysCount = validYears.reduce((a, ys) => a + yearInfo[ys].presentDays, 0);
+  state.outliers = anomalySamples;
+  state.regionalQc = null;
+  state.regionalSource = null;
+
+  // 검증 요약 (업로드·샘플 시계열)
+  const sumPresent = yearSet.reduce((a, ys) => a + yearInfo[ys].presentDays, 0);
+  const sumMissDays = yearSet.reduce((a, ys) => a + yearInfo[ys].missDays, 0);
+  const sumMissHours = yearSet.reduce((a, ys) => a + yearInfo[ys].missingHours, 0);
+  const sumObsHours = yearSet.reduce((a, ys) => a + yearInfo[ys].observedHours, 0);
+  state.seriesQC = {
+    source: isSample ? '샘플(합성 30개년 · 연 3일)' : (opts.label || '업로드 파일'),
+    periodStart: keys[0], periodEnd: keys[keys.length - 1],
+    analyzedYears: yearSet.length, validYears: years.length,
+    presentDays: sumPresent, missDays: sumMissDays,
+    missDayRate: (sumMissDays + sumPresent) > 0 ? sumMissDays / (sumMissDays + sumPresent) * 100 : 0,
+    missHours: sumMissHours, obsHours: sumObsHours,
+    missHourRate: (sumMissHours + sumObsHours) > 0 ? sumMissHours / (sumMissHours + sumObsHours) * 100 : 0,
+    anomalies, anomalySamples,
+    excluded: excludedByMissing.concat(excludedIncomplete),
+    excludedByMissing, excludedIncomplete,
+    incompleteYears: yearSet.filter(ys => yearInfo[ys].incomplete).map(ys => ({ year: Number(ys), note: yearInfo[ys].incompleteNote, excluded: excludedIncomplete.some(e => e.year === Number(ys)) })),
+    boundary: { checked: bChecked, ok: bOk },
+    attribution: hourConv === '0-23' ? `00시 열 감지 → 전일 24시 귀속 ${shifted00}행 변환 완료` : '01~24시 기준(24시=당일 24시 귀속) — 00시 열 없음',
+    hourConv, shifted00
+  };
 
   computeStep3And4();
   computeStep5And6();
   renderAll();
 
-  document.getElementById('parse-badge').textContent = `${years[0]}~${years[years.length-1]} (${years.length}개년)`;
-  document.getElementById('qc-report').innerHTML = `<strong>이상치·결측치 점검 완료</strong> · 총 <strong>${years.length}개년</strong> (${dayCount}일, ${dayCount * 24}시간) 파싱됨 · 이상치 감지: <strong>${outliers.length}건</strong>` + (outliers.length ? '<br>' + outliers.slice(0, 3).join(' / ') : ' (정상)') + (state.m60Qc.length ? ` · 60분 실측 QC 보정 <strong>${state.m60Qc.length}개년</strong>` : '');
-  document.getElementById('stat-years').textContent = `${years.length}년 / ${dayCount}일`;
+  const exN = excludedByMissing.length + excludedIncomplete.length;
+  document.getElementById('parse-badge').textContent = isSample
+    ? `샘플 데이터 · 실제 90일 분량 (합성 ${years.length}개년 · ${state.daysCount}일)`
+    : `${years[0]}~${years[years.length - 1]} (${years.length}개년${exN ? ` · 제외 ${exN}개년` : ''})`;
+  document.getElementById('parse-badge').className = isSample ? 'tag warn' : 'tag ok';
+  const qcParts = [`총 <strong>${years.length}개년</strong> (${state.daysCount}일, ${state.daysCount * 24}시간) 파싱됨`, `이상치 <strong>${anomalies.negatives + anomalies.extremes + anomalies.unitSusp + anomalies.cumulativeSusp + anomalies.duplicates}건</strong>` + (anomalySamples.length ? ' — ' + anomalySamples.slice(0, 3).join(' / ') : ' (정상)')];
+  if (exN) qcParts.push(`제외 <strong>${exN}개년</strong>`);
+  if (state.m60Qc.length) qcParts.push(`60분 실측 QC 보정 <strong>${state.m60Qc.length}개년</strong>`);
+  document.getElementById('qc-report').innerHTML = `<strong>이상치·결측치 점검 완료</strong> · ` + qcParts.join(' · ');
+  document.getElementById('stat-years').textContent = `${years.length}년 / ${state.daysCount}일` + (isSample ? ' (샘플)' : '');
   return true;
 }
 
@@ -1459,22 +1763,23 @@ function calcGoF(vals, fit) {
   return { ks, ksCrit, ksPass: ks <= ksCrit, chi2, chiCrit, chiPass: chi2 <= chiCrit, ppcc };
 }
 
-function buildArbitraryAMS(fixedRec, ext, useM60, mode) {
+function buildArbitraryAMS(fixedRec, ext, useM60, mode, invLog) {
   // 원연최대 1개년 → 임의시간 연최대 1개년 (점 모드·지역빈도 모드 공용)
-  //  - 1시간: 일자료 m60(hr1MaxRn) 실측 우선(토글 ON + 유효 m60 10개년 이상), 없으면 시강우 1시간 × CF(1) 자동 폴백
+  //  - 1시간: 일자료 m60(hr1MaxRn) 실측 우선(토글 ON + 유효 m60 10개년 이상), 없으면 시강우 1시간 × CF(1) 자동 폴백 — 실측 사용 시 CF 중복 적용 안 함
   //  - QC: m60 > 0 이면서 고정 1시간 연최대보다 작으면 max(m60, 고정 1h)로 보정
-  //  - 고정시간(회사 엑셀) 모드: 모든 D에 표준 CF(D) 적용 (48시간 초과는 지침대로 CF=1.000)
-  //  - 연속 이동합계 모드: 이미 이동합계이므로 2시간~ 이상 CF 미적용, 1시간만 시강우×CF(1) 폴백 유지
-  //  - CF 적용 후 전 지속기간 강우역전 재보정 P(D) = max(P(D), P(D-1))
+  //  - 호환 모드(fixed): 모든 D에 표준 CF(D) 적용 (48시간 초과는 지침 2.1.1 다(4)대로 CF=1.000)
+  //  - 표준 모드(sliding): 이미 이동합계이므로 2시간~ 이상 CF 미적용, 1시간만 시강우×CF(1) 폴백 유지
+  //  - CF 적용 후 전 지속기간 강우역전 재보정 P(D) = max(P(D), P(D-1)) — 보정 전 역전은 invLog에 기록
   const extract = mode || state.extractMode || 'fixed';
   const row = {};
   const m60Raw = ext ? Number(ext.m60) : 0;
   const m60 = Number.isFinite(m60Raw) && m60Raw > 0 ? m60Raw : 0;
   const prefM60 = useM60 === undefined ? (state.preferM60 && state.useM60) : useM60;
   const fixed1h = fixedRec[1] || 0;
-  let m60Qc = null;
+  let m60Qc = null, usedM60 = false;
   for (const D of DURATIONS) {
     if (D === 1 && m60 > 0 && prefM60) {
+      usedM60 = true;
       if (m60 < fixed1h) { row[1] = Math.max(m60, fixed1h); m60Qc = { m60, fixed1h }; }
       else row[1] = m60;
     } else if (extract === 'fixed') {
@@ -1485,9 +1790,12 @@ function buildArbitraryAMS(fixedRec, ext, useM60, mode) {
   }
   for (let k = 1; k < DURATIONS.length; k++) {
     const dp = DURATIONS[k - 1], dc = DURATIONS[k];
-    if (row[dc] < row[dp]) row[dc] = row[dp];
+    if (row[dc] < row[dp] - 1e-12) {
+      if (invLog) invLog.push({ D: dc, prev: dp, rawPrev: row[dp], raw: row[dc], drop: row[dc] - row[dp] });
+      row[dc] = row[dp];
+    }
   }
-  return { row, m60Qc };
+  return { row, m60Qc, usedM60, cfApplied1h: !usedM60 };
 }
 
 function computeExtStats() {
@@ -1515,6 +1823,8 @@ function computeStep3And4() {
   state.useM60 = state.preferM60 && m60Enough;
   state.m60Source = state.useM60 ? 'obs' : 'cf';
   if (state.freqMode === 'regional' && state.regionalSource && state.regionalSource.length >= 2) recomputeRegional();
+  const cfDrops = [];
+  const cfDropYears = new Set();
   for (const y of state.years) {
     let raw = state.fixedAMS[y];
     if (state.extractMode === 'fixed') {
@@ -1523,9 +1833,17 @@ function computeStep3And4() {
     }
     state.rawForMode[y] = raw;
     const ext = state.dailyExt[String(y)];
-    const { row, m60Qc } = buildArbitraryAMS(raw, ext, state.useM60, state.extractMode);
+    const localInv = [];
+    const { row, m60Qc } = buildArbitraryAMS(raw, ext, state.useM60, state.extractMode, localInv);
     state.slidingAMS[y] = row;
     if (m60Qc) state.m60Qc.push({ year: y, ...m60Qc });
+    for (const d of localInv) { cfDrops.push({ year: y, ...d }); cfDropYears.add(y); }
+  }
+  state.cfDrops = { count: cfDrops.length, years: cfDropYears.size, maxDrop: 0, maxAt: '-', items: cfDrops };
+  if (cfDrops.length) {
+    const worst = cfDrops.reduce((a, b) => (b.drop < a.drop ? b : a), cfDrops[0]);
+    state.cfDrops.maxDrop = -worst.drop;
+    state.cfDrops.maxAt = `${worst.year}년 ${worst.prev}h→${worst.D}h (CF 적용 후)`;
   }
 
   state.freq = {};
@@ -1551,7 +1869,7 @@ function computeStep3And4() {
         quantiles[T] = Math.max(0, chosenFit.inv(1 - 1 / T));
       }
     }
-    state.freq[D] = { mean, std, quantiles };
+    state.freq[D] = { mean, std, quantiles, quantilesRaw: { ...quantiles } };
   }
 
   // 10분 지속기간(일자료 m10 = 일 최대 10분 강우량) 자동 빈도해석 — DURATIONS(1~72시간) 정수 루프와 분리된 state.freq10
@@ -1575,9 +1893,49 @@ function computeStep3And4() {
       const chosen10 = gof10[state.dist].fit;
       const q10 = {};
       for (const T of RETURN_PERIODS) q10[T] = Math.max(0, chosen10.inv(1 - 1 / T));
-      state.freq10 = { n: n10, mean: mean10, std: std10, quantiles: q10, gof: gof10 };
+      state.freq10 = { n: n10, mean: mean10, std: std10, quantiles: q10, quantilesRaw: { ...q10 }, gof: gof10 };
     }
   }
+  applyQuantileInversionChecks();
+}
+
+function applyQuantileInversionChecks() {
+  // 확률강우량 역전 검사(지침 2.2.1 가(2) 정신: 분포형 변경으로 은폐하지 않고 원본을 보존·표시하며 최소 보정만 적용)
+  //  - 동일 재현기간에서 지속기간 증가 시 감소(역전), 동일 지속기간에서 재현기간 증가 시 감소(역전)
+  //  - 보정: 지속기간 연속성 P(D) ≥ P(D−1), 재현기간 연속성 P(T) ≥ P(T_prev) 최소 보정(누적최대)
+  const changedDur = [], changedT = [];
+  for (const D of DURATIONS) {
+    if (!state.freq[D].quantilesRaw) state.freq[D].quantilesRaw = { ...state.freq[D].quantiles };
+    state.freq[D].quantiles = { ...state.freq[D].quantilesRaw };
+  }
+  if (state.freq10) {
+    if (!state.freq10.quantilesRaw) state.freq10.quantilesRaw = { ...state.freq10.quantiles };
+    state.freq10.quantiles = { ...state.freq10.quantilesRaw };
+  }
+  for (const T of RETURN_PERIODS) {
+    let running = -Infinity, prevLabel = null;
+    if (state.freq10) { running = state.freq10.quantiles[T]; prevLabel = '10분'; }
+    for (const D of DURATIONS) {
+      const raw = state.freq[D].quantilesRaw[T];
+      if (raw < running - 1e-9) {
+        changedDur.push({ T, D, prevLabel: prevLabel || `${D - 1}h`, raw: raw, corrected: running, delta: running - raw });
+      }
+      const corr = Math.max(raw, running);
+      state.freq[D].quantiles[T] = corr;
+      running = corr; prevLabel = `${D}h`;
+    }
+  }
+  const checkSeries = (qOut, label) => {
+    let running = -Infinity, prevT = null;
+    for (const T of RETURN_PERIODS) {
+      const raw = qOut[T];
+      if (raw < running - 1e-9) changedT.push({ D: label, T, prevT, raw: raw, corrected: running, delta: running - raw });
+      qOut[T] = Math.max(raw, running); running = qOut[T]; prevT = T;
+    }
+  };
+  if (state.freq10) checkSeries(state.freq10.quantiles, '10분');
+  for (const D of DURATIONS) checkSeries(state.freq[D].quantiles, `${D}h`);
+  state.inversions = { dur: changedDur, tPeriod: changedT, total: changedDur.length + changedT.length };
 }
 
 function arfFromCoeff(A, c) {
@@ -1627,9 +1985,9 @@ function getCN_used() {
   return cn2;
 }
 
-function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb) {
-  // Use 10-min (1/6 hr) time step for crisp hydrograph resolution
-  const dt = 1 / 6; // hr (10 min)
+function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb, dtHr) {
+  // dt 기본 10분(1/6 hr). dtHr 인자로 시간간격 민감도 검증(예: 5분=1/12) 가능
+  const dt = (dtHr && dtHr > 0) ? dtHr : 1 / 6; // hr
   const nRain = Math.max(1, Math.round(D_hr / dt));
   const curve = HUFF_CURVES[quartile];
 
@@ -1652,7 +2010,7 @@ function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb)
     incPe.push(cumPe[i] - cumPe[i - 1]);
   }
 
-  // Clark Synthetic Time-Area Curve: At/A
+  // Clark Synthetic Time-Area Curve: At/A (지침 4.3.1 나(2) p.45)
   const timeArea = (t) => {
     if (t <= 0) return 0;
     if (t >= Tc) return 1;
@@ -1698,9 +2056,30 @@ function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb)
     if (Q[i] > Qp) { Qp = Q[i]; TpIdx = i; }
   }
 
+  // ── 질량보존 검증값 (지침 4.3.1 다(2) 가상 선형저수지·단위도 정의) ──
+  const dtSec = dt * 3600;
+  const uhVol = uh.reduce((a, b) => a + b, 0) * dtSec;                 // 1mm 단위도 유출용적(m³)
+  const uhExpected = A * 1000;                                         // 1mm × A km² = A×1,000 m³
+  const directQ = Q.map(q => q - Qb);
+  const directVol = directQ.reduce((a, b) => a + b, 0) * dtSec;        // 직접유출수문곡선 적분용적(m³)
+  const effVol = (cumPe[nRain] / 1000) * A * 1e6;                      // 유효우량×유역면적 용적(m³)
+  const negCount = directQ.filter(q => q < -1e-9).length;
+  const uhNeg = uh.filter(v => v < 0).length;
+  const tailResid = uh.length ? (uh[uh.length - 1] * dtSec) / Math.max(1e-9, uhExpected) : 0;
+
   return {
     D_hr, dt, totalRain_mm, totalPe_mm: cumPe[nRain],
-    incP, incPe, Q, Qp, Tp_hr: TpIdx * dt
+    incP, incPe, Q, Qp, Tp_hr: TpIdx * dt,
+    verify: {
+      dtMin: dt * 60,
+      uhVol, uhExpected, uhRatio: uhVol / uhExpected,
+      directVol, effVol, volRatio: directVol / Math.max(1e-9, effVol),
+      negCount, uhNeg, tailResid,
+      uhLen: uh.length, totalHours: totalSteps * dt,
+      rainHours: nRain * dt,
+      S, Ia, CN,
+      incPSum: cumP[nRain], incPeSum: cumPe[nRain], lossSum: cumP[nRain] - cumPe[nRain]
+    }
   };
 }
 
@@ -1716,7 +2095,7 @@ function computeStep5And6() {
 
   const arf24 = getARF(A, 24, T);
   const CN = getCN_used();
-  // Seokyeong Univ. (ME 2019) formulas
+  // Seokyeong Univ. (ME 2019) formulas — 지침 4.2.2 나 p.40, 4.2.3 가 p.42
   const Tc = 0.214 * L * Math.pow(H, -0.144);
   const K = alpha * Math.pow(A / (L * L), 0.02) * Tc;
 
@@ -1741,8 +2120,275 @@ function computeStep5And6() {
   state.T = T;
   state.A = A;
 
+  // dt 영향: 임계지속기간에 대해 dt=5분(1/12hr)으로 한 번 더 계산해 첨두 변화 확인
+  const critRes = state.durationResults.find(r => r.D_hr === critDur) || state.durationResults[0];
+  let fine = null;
+  try { fine = computeClarkForDuration(critDur, critRes.totalRain_mm, quartile, A, Tc, K, CN, Qb, 1 / 12); } catch (e) { fine = null; }
+  state.clarkVerify = {
+    D: critDur,
+    base: critRes.verify,
+    Qp: critRes.Qp,
+    dtMin: critRes.dt * 60,
+    fineQp: fine ? fine.Qp : null,
+    fineDtMin: fine ? fine.dt * 60 : null,
+    fineDiffPct: fine && critRes.Qp > 0 ? ((fine.Qp - critRes.Qp) / critRes.Qp) * 100 : null,
+    hmsVerified: false
+  };
+
   document.getElementById('stat-crit').textContent = `${critDur}시간`;
   document.getElementById('stat-qp').textContent = `${maxQp.toFixed(1)} ㎥/s`;
+}
+
+function sampleTag() {
+  return state.isSample ? '<span class="tag warn" style="margin-right:6px;vertical-align:middle;">샘플 데이터 · 실제 90일 분량</span>' : '';
+}
+
+function renderSampleFlags() {
+  document.querySelectorAll('[data-sample-only]').forEach(el => el.classList.toggle('hidden', !state.isSample));
+}
+
+function renderCalcStamp() {
+  state.calcVersion = (state.calcVersion || 0) + 1;
+  const el = document.getElementById('calc-stamp');
+  if (el) {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0'), ss = String(now.getSeconds()).padStart(2, '0');
+    el.textContent = `계산 갱신 ${hh}:${mm}:${ss} · 반영 버전 v${state.calcVersion} · 상위 입력 변경 시 2~7단계 자동 재계산`;
+  }
+}
+
+function getDurViewList() {
+  const v = state.durView || { mode: 'main', from: 1, to: 12 };
+  if (v.mode === 'all') return DURATIONS.slice();
+  if (v.mode === 'range') {
+    const a = Math.max(1, Math.min(72, Math.round(v.from || 1)));
+    const b = Math.max(a, Math.min(72, Math.round(v.to || 12)));
+    return DURATIONS.filter(d => d >= a && d <= b);
+  }
+  return MAIN_DURATIONS.slice();
+}
+
+function durViewToolbarHtml(tblIds) {
+  const v = state.durView || { mode: 'main', from: 1, to: 12 };
+  const btn = (mode, label) => `<button class="pill durview-btn${v.mode === mode ? ' active' : ''}" data-durview="${mode}">${label}</button>`;
+  const cop = tblIds.map(id => `<button class="btn btn-sm btn-copy-table" data-table="${id}">${id === 'tbl-cf' ? 'CF표 Excel 복사' : 'Excel 복사'}</button>`).join('');
+  return `<div class="table-toolbar durview-bar">
+    <span class="field-label">지속기간 표 보기</span>
+    <div class="pill-group">${btn('main', '주요 지속기간')}${btn('all', '전체 (1~72h)')}${btn('range', '사용자 지정 범위')}</div>
+    <span class="dur-range${v.mode === 'range' ? '' : ' hidden'}"><input type="number" class="dv-from" min="1" max="72" value="${v.from}"> ~ <input type="number" class="dv-to" min="1" max="72" value="${v.to}"> h</span>
+    ${cop}
+    <span class="mini-note durview-note">${getDurViewList().length}개 지속기간 표시 · 첫 열 고정 · 가로 스크롤</span>
+  </div>`;
+}
+
+function renderDurToolbars() {
+  [['toolbar-step2', ['tbl-fixed']], ['toolbar-step3', ['tbl-sliding', 'tbl-cf']]].forEach(([id, tbls]) => {
+    const host = document.getElementById(id);
+    if (!host) return;
+    if (!host.dataset.built) { host.innerHTML = durViewToolbarHtml(tbls); host.dataset.built = '1'; }
+    host.querySelectorAll('.durview-btn').forEach(b => b.classList.toggle('active', b.dataset.durview === (state.durView || {}).mode));
+    const rng = host.querySelector('.dur-range');
+    if (rng) rng.classList.toggle('hidden', (state.durView || {}).mode !== 'range');
+    const f = host.querySelector('.dv-from'), t = host.querySelector('.dv-to');
+    if (f && document.activeElement !== f) f.value = state.durView.from;
+    if (t && document.activeElement !== t) t.value = state.durView.to;
+    const note = host.querySelector('.durview-note');
+    if (note) note.textContent = `${getDurViewList().length}개 지속기간 표시 · 첫 열 고정 · 가로 스크롤`;
+  });
+}
+
+function copyTableTSV(tableId) {
+  const tbl = document.getElementById(tableId);
+  if (!tbl) return;
+  const trs = [...tbl.querySelectorAll('tr')];
+  const tsv = trs.map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim()).join('\t')).join('\n');
+  window.__lastCopiedText = tsv;
+  const done = (ok) => {
+    document.querySelectorAll('.durview-note').forEach(el => {
+      el.textContent = ok ? `Excel 복사 완료 (${trs.length}행 · TSV) — Excel에서 Ctrl+V` : '클립보드 접근 불가 (브라우저 권한) — 표 값은 window.__lastCopiedText 확인';
+    });
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tsv).then(() => done(true)).catch(() => done(false));
+    else done(false);
+  } catch (err) { done(false); }
+}
+
+function renderQcSummary() {
+  const el = document.getElementById('tbl-qc-summary');
+  if (!el) return;
+  const rows = [];
+  const es = state.extStats || { m10: 0, m60: 0, total: 0 };
+  const m10txt = state.freq10 ? `10분 빈도해석 반영 (${state.freq10.n}개년)` : `10분 미반영 (유효 m10 ${es.m10}개년${state.freqMode === 'regional' ? ' · 지역빈도 미적용' : ''})`;
+  const m60txt = state.m60Source === 'obs' ? '1시간 실측 우선 적용 (CF 미적용)' : '시강우×환산계수 폴백 (CF(1) 적용)';
+  if (state.seriesQC) {
+    const qc = state.seriesQC;
+    const a = qc.anomalies;
+    const anTotal = a.negatives + a.extremes + a.unitSusp + a.cumulativeSusp + a.duplicates;
+    rows.push(['자료 출처', qc.source, state.isSample ? '합성 데이터 — 실제 관측자료 아님' : '업로드 파일 (브라우저 로컬 파싱)']);
+    rows.push(['전체 자료기간', `${qc.periodStart} ~ ${qc.periodEnd}`, `연도 수 ${qc.analyzedYears}개년`]);
+    rows.push(['분석연수 / 유효연수', `${qc.analyzedYears}개년 / ${qc.validYears}개년`, '유효연수 = 제외 연도를 뺀 빈도해석 포함 연수']);
+    rows.push(['관측일수', `${qc.presentDays.toLocaleString()}일 (${qc.obsHours.toLocaleString()}시간)`, state.isSample ? '합성 30개년 × 3일 = 90일' : '유효 관측시간 합계']);
+    rows.push(['결측일수 / 결측률', state.isSample ? '해당 없음 (합성 샘플 — 연 3일만 생성)' : `${qc.missDays.toLocaleString()}일 / ${qc.missDayRate.toFixed(2)}%`, state.isSample ? '결측일 판정·제외 규칙 미적용' : '연 내 첫~마지막 관측일 사이 기준']);
+    rows.push(['결측시간 / 결측률', state.isSample ? '해당 없음 (샘플)' : `${qc.missHours.toLocaleString()}시간 / ${qc.missHourRate.toFixed(2)}%`, '무강우 0mm는 결측이 아님 (별도 계수)']);
+    rows.push(['이상치', `${anTotal}건`, `음수 ${a.negatives} · 극대(>200mm/h) ${a.extremes} · 단위오류 의심(>1000mm) ${a.unitSusp} · 누적강우 의심 ${a.cumulativeSusp} · 중복일자 ${a.duplicates}` + (qc.anomalySamples.length ? ` — 예: ${qc.anomalySamples.slice(0, 3).join(' / ')}` : '')]);
+    const exTxt = qc.excluded.length ? qc.excluded.map(e => `${e.year}년(${e.reason})`).join(', ') : '없음';
+    rows.push(['제외연도 및 제외 사유', exTxt, state.isSample ? '샘플은 제외 없음' : '홍수기 결측 ≥14일/연속 ≥7일 · 불완전 연도 옵션']);
+    const inc = qc.incompleteYears || [];
+    rows.push(['불완전 관측연도', state.isSample ? '해당 없음 (합성 샘플 — 연 3일만 생성)' : (inc.length ? inc.map(i => `${i.year}년(${i.note}${i.excluded ? ', 제외됨' : ', 포함'})`).join(', ') : '없음'), state.isSample ? '불완전 연도 판정 미적용' : '연 내 1/1~12/31을 채우지 못한 연도']);
+    rows.push(['00시 / 전일 24시 귀속', qc.attribution, '헤더 00~23시 → 00시를 전일 24시로 변환']);
+    rows.push(['자정·연도 경계 연속성', state.isSample ? '해당 없음 (샘플 — 12-31·01-01 자료 없음)' : `${qc.boundary.ok}/${qc.boundary.checked} 쌍 연속 (12-31 → 다음 해 01-01)`, state.isSample ? '합성 샘플은 연 3일(7~8월)만 생성' : '연도 경계 누락 여부 검증']);
+    const xd = state.extractDrops || { count: 0 };
+    const cd = state.cfDrops || { count: 0 };
+    rows.push(['강우역전 보정 (2단계 원자료)', xd.count ? `${xd.years}개년 ${xd.count}건 · 최대 −${xd.maxDrop.toFixed(3)}mm (${xd.maxAt})` : '없음', 'P(D)=max(P(D),P(D−1))']);
+    rows.push(['강우역전 보정 (3단계 CF 후)', cd.count ? `${cd.years}개년 ${cd.count}건 · 최대 −${cd.maxDrop.toFixed(3)}mm (${cd.maxAt})` : '없음', '환산 후 재보정 — 보정 전 값은 2단계 표']);
+    rows.push(['10분·60분 실측', `출처: 기상청 ASOS 일자료 (mi10MaxRn · hr1MaxRn) · 유효 m10 ${es.m10}개년 · m60 ${es.m60}개년`, `${m10txt} / 60분: ${m60txt}`]);
+    rows.push(['자료 처리 모드', state.extractMode === 'fixed' ? '호환 모드 (회사 엑셀 추출 · 고정시간·열 순환·0패딩)' : '표준 모드 (시간 순서·자정 경계 연속·결측일 분리)', state.extractMode === 'fixed' ? '4단계에서 표준 모드로 전환 가능' : '결측일은 null로 창 연결 차단']);
+  } else if (state.dbQC) {
+    const q = state.dbQC;
+    rows.push(['자료 출처', q.source, '정적 JSON (연도별 연최대 계열 · 1~72h)']);
+    rows.push(['전체 자료기간', q.periodText, `연도 수 ${q.analyzedYears}개년`]);
+    rows.push(['분석연수 / 유효연수', `${q.analyzedYears}개년 / ${q.validYears}개년`, '자리표시 연도(관측일수 ≤5일 또는 24h=0) 자동 제외 후']);
+    rows.push(['관측일수', `${Number(q.presentDays).toLocaleString()}일 (강우일수 합)`, '저장 DB는 연최대 계열만 보관 — 관측일수는 강우일수 기준']);
+    rows.push(['결측일수 / 결측시간', '산정 불가', '원 시계열 없음 — CSV/API 업로드 시 결측일수·결측률 자동 산정']);
+    rows.push(['이상치', '원 시계열 없음 (저장 DB)', '음수→0·극대치·자리표시 연도 제외는 DB 구축 단계에서 적용']);
+    rows.push(['제외연도 및 제외 사유', q.excluded.length ? q.excluded.map(e => `${e.year}년(${e.reason})`).join(', ') : '없음', '관측일수 ≤5일 또는 24h=0 자리표시 연도']);
+    rows.push(['불완전 관측연도', q.endNote || '-', '종료일(예: 2026-10-31)까지 부분연도 — 포함/제외는 1단계 수집기간으로 조정']);
+    rows.push(['00시 / 전일 24시 귀속', '저장 DB는 01~24시 기준으로 사전 산출됨', '원 시계열 업로드 시 00시 열 자동 변환']);
+    rows.push(['강우역전 보정 (3단계 CF 후)', (state.cfDrops && state.cfDrops.count) ? `${state.cfDrops.years}개년 ${state.cfDrops.count}건 · 최대 −${state.cfDrops.maxDrop.toFixed(3)}mm (${state.cfDrops.maxAt})` : '없음', 'P(D)=max(P(D),P(D−1))']);
+    rows.push(['10분·60분 실측', `출처: 기상청 ASOS 일자료 (mi10MaxRn · hr1MaxRn) · 유효 m10 ${es.m10}개년 · m60 ${es.m60}개년`, `${m10txt} / 60분: ${m60txt}`]);
+    rows.push(['자료 처리 모드', state.extractMode === 'fixed' ? '호환 모드 (회사 엑셀 추출 · 고정시간·열 순환)' : '표준 모드 (연속 이동합계)', '저장 DB는 연최대 계열만 있어 결측일 분리 재계산은 불가']);
+  } else {
+    el.innerHTML = '<tbody><tr><td style="text-align:left;color:var(--quiet);">자료를 불러오면 검증 요약표가 표시됩니다.</td></tr></tbody>';
+    return;
+  }
+  let h = '<thead><tr><th>항목</th><th>값</th><th>비고</th></tr></thead><tbody>';
+  for (const r of rows) h += `<tr><td style="text-align:left;font-weight:600;">${r[0]}</td><td style="text-align:left;white-space:normal;">${r[1]}</td><td style="text-align:left;white-space:normal;color:var(--quiet);font-size:12px;">${r[2]}</td></tr>`;
+  h += '</tbody>';
+  el.innerHTML = h;
+}
+
+function renderAmsInversionNote() {
+  const ex = state.extractDrops || { count: 0 };
+  const cf = state.cfDrops || { count: 0 };
+  const parts = [];
+  parts.push(ex.count
+    ? `<strong>2단계 원자료 이동합계 역전</strong>: ${ex.years}개년 ${ex.count}건 (최대 −${ex.maxDrop.toFixed(3)}mm @ ${ex.maxAt}) → <code>P(D)=max(P(D),P(D−1))</code> 보정`
+    : '<strong>2단계 원자료 이동합계 역전</strong>: 없음 ✓');
+  parts.push(cf.count
+    ? `<strong>3단계 환산(CF) 후 재역전</strong>: ${cf.years}개년 ${cf.count}건 (최대 −${cf.maxDrop.toFixed(3)}mm @ ${cf.maxAt}) → <code>P(D)=max(P(D),P(D−1))</code> 재보정 (보정 전 값은 2단계 표에 그대로 유지)`
+    : '<strong>3단계 환산(CF) 후 재역전</strong>: 없음 ✓');
+  const html = `<strong>지속기간별 강우량 역전 검증</strong> — ` + parts.join(' · ');
+  document.querySelectorAll('.ams-inv-note').forEach(el => { el.innerHTML = html; });
+}
+
+function renderCfExtraNote() {
+  const el = document.getElementById('cf-extra-note');
+  if (!el) return;
+  const es = state.extStats || { m10: 0, m60: 0, total: 0 };
+  const cf48 = getCF(48), cf49 = getCF(49), cf72 = getCF(72);
+  const m60txt = state.m60Source === 'obs'
+    ? `일자료 m60 실측 ${es.m60}개년 사용 → 1시간에는 <code>CF(1)=${getCF(1).toFixed(3)}</code> <strong>미적용</strong> (실측·환산 중복 적용 없음 ✓)`
+    : `1시간에 시강우×<code>CF(1)=${getCF(1).toFixed(3)}</code> 적용 (실측 m60 ${es.m60}개년 ${es.m60 >= 10 ? '— 토글 OFF' : '— 10개년 미달 자동 폴백'})`;
+  el.innerHTML =
+    `<strong>48시간 초과 환산계수 검증</strong> · CF(48h)=<strong>${cf48.toFixed(3)}</strong> · CF(49h)=<strong>${cf49.toFixed(3)}</strong> · CF(72h)=<strong>${cf72.toFixed(3)}</strong> — 지침 2.1.1 다(4): 48시간 초과는 환산계수 미적용(1.000) ✓<br>` +
+    `<strong>60분(1시간) 중복 적용 방지</strong> · ${m60txt}<br>` +
+    `<strong>10분·60분 실측 강우자료</strong> · 출처: 기상청 ASOS 일자료(<code>mi10MaxRn</code>·<code>hr1MaxRn</code>) · 유효연수 m10 <strong>${es.m10}개년</strong> / m60 <strong>${es.m60}개년</strong> · 적용: 10분 ${state.freq10 ? `자동 빈도해석 반영(${state.freq10.n}개년)` : '미반영'} / 60분 ${state.m60Source === 'obs' ? '실측 적용' : '환산 폴백'}`;
+}
+
+function compressDurInversions(dur) {
+  // 같은 재현기간에서 연속 지속기간의 (원본, 보정)이 같으면 한 행으로 묶어 표를 읽기 쉽게 한다
+  const out = [];
+  const byT = {};
+  for (const c of dur) { (byT[c.T] = byT[c.T] || []).push(c); }
+  for (const T of Object.keys(byT).map(Number).sort((a, b) => a - b)) {
+    const arr = byT[T].sort((a, b) => a.D - b.D);
+    let cur = null;
+    for (const c of arr) {
+      if (cur && c.D === cur.toD + 1 && Math.abs(c.raw - cur.raw) < 1e-9 && Math.abs(c.corrected - cur.corrected) < 1e-9) {
+        cur.toD = c.D; cur.n++;
+      } else {
+        if (cur) out.push(cur);
+        cur = { T, fromD: c.D, toD: c.D, prevLabel: c.prevLabel, raw: c.raw, corrected: c.corrected, delta: c.delta, n: 1 };
+      }
+    }
+    if (cur) out.push(cur);
+  }
+  return out;
+}
+
+function renderInversionPanel() {
+  const sum = document.getElementById('inversion-summary');
+  const tbl = document.getElementById('tbl-inversion');
+  if (!sum || !tbl) return;
+  const inv = state.inversions || { dur: [], tPeriod: [], total: 0 };
+  const selT = state.T || 50;
+  const comp = compressDurInversions(inv.dur);
+  const selComp = comp.filter(c => c.T === selT);
+  const otherComp = comp.filter(c => c.T !== selT).sort((a, b) => b.delta - a.delta);
+  const segLabel = (c) => c.n === 1 ? `${c.prevLabel} → ${c.toD}h` : `${c.fromD}~${c.toD}h (연속 ${c.n}개)`;
+  if (!inv.total) {
+    sum.innerHTML = `<strong>확률강우량 역전 검사</strong> · <span class="verify-ok">역전 없음 ✓</span> — 모든 재현기간(${RETURN_PERIODS.join('·')}년) × 지속기간(1~72h${state.freq10 ? '·10분' : ''})에서 강우량이 단조 증가했습니다(원본값 = 적용값, 보정 불필요).`;
+  } else {
+    const samples = selComp.slice(0, 5).map(c => `${c.T}년 ${segLabel(c)}: 원본 ${c.raw.toFixed(3)} → 보정 ${c.corrected.toFixed(3)}mm (Δ+${c.delta.toFixed(3)})`);
+    let s = `<strong>확률강우량 역전 검사</strong> · <span class="verify-bad">역전 ${inv.total}건 감지</span> (지속기간 방향 ${inv.dur.length}셀 · ${comp.length}구간 · 재현기간 방향 ${inv.tPeriod.length}건) → <strong>원본값은 보존</strong>하고 지속기간/재현기간 연속성 조건을 위한 <strong>최소 보정(누적최대)</strong>만 적용했습니다. 분포형 변경 등으로 은폐하지 않습니다(지침 2.2.1 가(2) 정신).`;
+    if (selComp.length) s += `<br><span style="font-size:12px;">${selT}년 빈도 보정 ${selComp.length}구간(${inv.dur.filter(c => c.T === selT).length}셀): ${samples.join(' · ')}${selComp.length > 5 ? ` … 외 ${selComp.length - 5}구간` : ''}</span>`;
+    sum.innerHTML = s;
+  }
+  let h = '<thead><tr><th>구분</th><th>재현기간</th><th>지속기간 구간</th><th>원본값(보정 전, mm)</th><th>보정값(보정 후, mm)</th><th>차이(mm)</th><th>보정 근거</th></tr></thead><tbody>';
+  const MAXROWS = 40;
+  let shown = 0;
+  const list = selComp.concat(otherComp);
+  for (const c of list) {
+    if (shown >= MAXROWS) break;
+    h += `<tr><td>지속기간↑ 역전</td><td>${c.T}년</td><td>${segLabel(c)}</td><td>${c.raw.toFixed(3)}</td><td>${c.corrected.toFixed(3)}</td><td>${c.delta.toFixed(3)}</td><td style="text-align:left;white-space:normal;min-width:280px;">동일 재현기간에서 지속기간 증가 시 강우량 감소 — 지속기간 연속성 <code>P(D) ≥ P(D−1)</code> 최소 보정(누적최대). 원본(분포 적합 결과) 보존</td></tr>`;
+    shown++;
+  }
+  for (const c of inv.tPeriod) {
+    if (shown >= MAXROWS) break;
+    h += `<tr><td>재현기간↑ 역전</td><td>${c.prevT}→${c.T}년</td><td>${c.D}</td><td>${c.raw.toFixed(3)}</td><td>${c.corrected.toFixed(3)}</td><td>${c.delta.toFixed(3)}</td><td style="text-align:left;white-space:normal;min-width:280px;">동일 지속기간에서 재현기간 증가 시 강우량 감소 — 재현기간 연속성 <code>P(T) ≥ P(T<sub>prev</sub>)</code> 최소 보정(누적최대)</td></tr>`;
+    shown++;
+  }
+  if (!inv.total) h += '<tr><td colspan="7" style="text-align:center;color:var(--quiet);">역전 없음 — 보정 불필요 (원본값 = 적용값)</td></tr>';
+  else if (list.length + inv.tPeriod.length > shown) h += `<tr><td colspan="7" style="text-align:center;color:var(--quiet);">… 외 ${list.length + inv.tPeriod.length - shown}구간 표시 생략 (전체 ${inv.total}셀 · ${comp.length}구간 · 선택 재현기간 ${selT}년 우선 표시)</td></tr>`;
+  h += '</tbody>';
+  tbl.innerHTML = h;
+}
+
+function drawDDF() {
+  const svg = document.getElementById('svg-ddf');
+  if (!svg) return;
+  const W = 640, H = 240, pad = { l: 52, r: 20, t: 30, b: 34 };
+  const periods = [10, 50, 100, 200];
+  const colors = ['#94A3B8', '#38BDF8', '#34D399', '#FB7185'];
+  let maxP = 0;
+  for (const T of periods) for (const D of DURATIONS) maxP = Math.max(maxP, state.freq[D].quantiles[T]);
+  if (state.freq10) for (const T of periods) maxP = Math.max(maxP, state.freq10.quantiles[T]);
+  maxP = Math.ceil(maxP / 50) * 50 || 100;
+  const stn = (document.getElementById('station-name')?.value || '').trim();
+  let out = `<text x="${pad.l}" y="16" font-size="12" font-weight="700" fill="currentColor">확률강우량 DDF 곡선 (단위: mm) · ${state.T || 50}년 기준 강조 없음 · 재현기간 10·50·100·200년${stn ? ' · ' + stn.replace(/</g, '&lt;') : ''}</text>`;
+  out += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
+  out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
+  for (let k = 0; k <= 4; k++) {
+    const yv = maxP * k / 4;
+    const y = (H - pad.b) - (yv / maxP) * (H - pad.t - pad.b);
+    out += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.08"/>`;
+    out += `<text x="${pad.l - 6}" y="${(y + 3).toFixed(1)}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">${yv.toFixed(0)}</text>`;
+  }
+  const xFor = (D) => pad.l + ((D - 1) / (DURATIONS.length - 1)) * (W - pad.l - pad.r);
+  DURATIONS.forEach((D, idx) => {
+    if (!TICK_DURATIONS.includes(D)) return;
+    const x = xFor(D);
+    out += `<text x="${x.toFixed(1)}" y="${H - 10}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="middle">${D}h</text>`;
+  });
+  periods.forEach((T, pIdx) => {
+    const pts = DURATIONS.map(D => `${xFor(D).toFixed(1)},${((H - pad.b) - (state.freq[D].quantiles[T] / maxP) * (H - pad.t - pad.b)).toFixed(1)}`).join(' ');
+    out += `<polyline fill="none" stroke="${colors[pIdx]}" stroke-width="2.2" points="${pts}"/>`;
+    out += `<text x="${W - pad.r - 6}" y="${pad.t + 12 + pIdx * 14}" font-size="10.5" font-weight="600" fill="${colors[pIdx]}" text-anchor="end">${T}년 빈도</text>`;
+  });
+  out += `<text x="${W - pad.r}" y="${H - 2}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">지속기간 (hr)</text>`;
+  out += `<text x="14" y="${pad.t - 4}" font-size="10" fill="currentColor" opacity="0.6">강우량 (mm)</text>`;
+  svg.innerHTML = out;
 }
 
 function renderDataQcNote() {
@@ -1757,36 +2403,49 @@ function renderDataQcNote() {
     parts.push(`<strong>60분 실측(m60) QC 보정</strong> · m60 &gt; 0이고 고정 1시간 연최대보다 작은 연도 총 <strong>${reg.qcTotal}건</strong>을 <code>max(m60, 고정 1h)</code>로 보정`);
   } else {
     if (ex.length) parts.push(`<strong>자리표시 연도 자동 제외</strong> · 관측일수 ≤ 5일 또는 24h = 0인 연도 <strong>${ex.length}개년</strong>을 빈도계열에서 제외: ${ex.map(e => `${e.year}년(${e.days}일, 24h ${e.h24}mm)`).join(', ')}`);
-    else if (state.freqMode === 'point') parts.push('자리표시 연도(관측일수 ≤ 5일 또는 24h = 0) 자동 제외: 해당 없음');
+    else if (state.freqMode === 'point' && state.dbQC) parts.push('자리표시 연도(관측일수 ≤ 5일 또는 24h = 0) 자동 제외: 해당 없음');
     if (qc.length) parts.push(`<strong>60분 실측(m60) QC 보정</strong> · m60 &lt; 고정 1시간 연최대인 <strong>${qc.length}개년</strong>을 <code>max(m60, 고정 1h)</code>로 보정: ${qc.map(q => `${q.year}년(m60 ${q.m60} → ${Math.max(q.m60, q.fixed1h)}mm, 고정 1h ${q.fixed1h}mm)`).join(', ')}`);
   }
   const fb = state.fixedFallbackYears || [];
   if (state.extractMode === 'fixed' && fb.length) parts.push(`<strong>고정시간 원자료 없음 → 연속 이동합계 자동 폴백</strong> · ${fb.length}개년(${fb.slice(0, 8).join(', ')}${fb.length > 8 ? ' 등' : ''})은 저장된 고정시간 계열이 없어 연속 이동합계를 사용했습니다.`);
+  const qc2 = state.seriesQC;
+  if (qc2) {
+    if (qc2.excluded.length) parts.push(`<strong>제외연도(업로드 시계열)</strong> · ${qc2.excluded.map(e => `${e.year}년(${e.reason})`).join(', ')}`);
+    if (qc2.anomalySamples.length) parts.push(`<strong>이상치 예시</strong> · ${qc2.anomalySamples.slice(0, 4).join(' / ')}`);
+  }
   if (!parts.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   el.classList.remove('hidden');
   el.innerHTML = parts.join('<br>');
 }
 
 function renderAll() {
-  // Step 2: 원연최대 AMS (현재 추출 방식 기준) (+ 10m, 60m from KMA Daily if point mode)
   const modeFixed = state.extractMode !== 'sliding';
   const rawSrc = (state.rawForMode && Object.keys(state.rawForMode).length) ? state.rawForMode : state.fixedAMS;
   const showDailyExt = state.freqMode === 'point';
+  const dv = getDurViewList();
+  renderSampleFlags();
   document.getElementById('daily-ext-box').classList.toggle('hidden', !showDailyExt);
   renderDataQcNote();
+  renderQcSummary();
+  renderDurToolbars();
+  renderAmsInversionNote();
+  renderCfExtraNote();
+  const samplePfx = sampleTag();
+
+  // Step 2: 원연최대 AMS (현재 추출 방식 기준) (+ 10m, 60m from KMA Daily if point mode)
   const step2Sub = document.getElementById('step2-sub');
-  if (step2Sub) step2Sub.innerHTML = modeFixed
-    ? '현재 추출 방식은 <strong>고정시간 (당일·회사 엑셀과 동일)</strong>입니다. 일별 24시간 시강우를 회사 엑셀과 같은 순서(<code>02시→24시→01시</code>)로 이은 연속 시계열에서 1~72시간 이동합계 연최대치를 추출합니다. 저장된 DB에 일자료(m10·m60)가 있으면 자동 반영됩니다.'
-    : '현재 추출 방식은 <strong>연속 이동합계 (자정 경계 포함·안전측)</strong>입니다. 일별 24시간 시강우를 자정 경계 그대로 이어 1~72시간 연속 이동합계 연최대치를 추출합니다(자정을 넘는 호우까지 포함). 저장된 DB에 일자료(m10·m60)가 있으면 자동 반영됩니다.';
+  if (step2Sub) step2Sub.innerHTML = samplePfx + (modeFixed
+    ? '현재 추출 방식은 <strong>호환 모드 (회사 엑셀 추출 · 고정시간)</strong>입니다. 일별 24시간 시강우를 회사 엑셀과 같은 순서(<code>02시→24시→01시</code>)로 이은 연속 시계열에서 1~72시간 이동합계 연최대치를 추출합니다(결측일은 기존처럼 최대 4일 0mm 패딩). 저장된 DB에 일자료(m10·m60)가 있으면 자동 반영됩니다.'
+    : '현재 추출 방식은 <strong>표준 모드 (시간 순서 · 연속 이동합계)</strong>입니다. 자정 경계를 그대로 이어 1~72시간 이동합계 연최대치를 추출하며, <strong>결측일·결측시간은 0mm가 아니라 null(결측)로 두어 이동창이 결측 전후를 연결하지 않습니다</strong>. 저장된 DB에 일자료(m10·m60)가 있으면 자동 반영됩니다.');
   const step2F = document.getElementById('step2-formula');
   if (step2F) step2F.innerHTML = modeFixed
-    ? '<strong>고정시간(회사 엑셀 고정최대) 산정 기준</strong> · 일별 24시간 배열을 <code>02시→24시→01시</code> 순환 후 연속 시계열로 이어 <code>P(D) = max Σ R(t..t+D-1)</code> · 강우역전 발생 시 <code>P(D) = max(P(D), P(D-1))</code> 보정 · 보은(226) 1973~2026 홍수기 54개년 × 72지속기간 <strong>3,888개 값이 회사 엑셀 <code>고정최대</code> 시트와 오차 0.00mm로 일치</strong>'
-    : '<strong>연속 이동합계 산정 기준</strong> · 자정 경계를 포함한 1~72시간 연속 이동합계 <code>P(D) = max Σ R(t..t+D-1)</code> · 강우역전 발생 시 <code>P(D) = max(P(D), P(D-1))</code> 보정 (자정을 넘는 호우까지 포함하는 안전측)';
-  let h2 = '<thead><tr><th>연도</th>' + (showDailyExt ? '<th>10m(일)</th><th>60m(일)</th>' : '') + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
+    ? '<strong>호환 모드(회사 엑셀 고정최대) 산정 기준</strong> · 일별 24시간 배열을 <code>02시→24시→01시</code> 순환 후 연속 시계열로 이어 <code>P(D) = max Σ R(t..t+D−1)</code> · 강우역전 발생 시 <code>P(D) = max(P(D), P(D−1))</code> 보정 · 보은(226) 1973~2026 홍수기 54개년 × 72지속기간 <strong>3,888개 값이 회사 엑셀 <code>고정최대</code> 시트와 오차 0.00mm로 일치</strong>'
+    : '<strong>표준 모드 산정 기준</strong> · 자정 경계를 포함한 1~72시간 연속 이동합계 <code>P(D) = max Σ R(t..t+D−1)</code> · 결측일·결측시간은 <code>null</code>로 창을 끊음(무강우 0mm와 구분) · 강우역전 발생 시 <code>P(D) = max(P(D), P(D−1))</code> 보정';
+  let h2 = '<thead><tr><th>연도</th>' + (showDailyExt ? '<th>10m(일)</th><th>60m(일)</th>' : '') + dv.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
   for (const y of state.years) {
     const ext = state.dailyExt[String(y)];
     const extCols = showDailyExt ? `<td>${ext && ext.m10 > 0 ? ext.m10.toFixed(1) : '-'}</td><td>${ext && ext.m60 > 0 ? ext.m60.toFixed(1) : (rawSrc[y] ? rawSrc[y][1].toFixed(1) : '-')}</td>` : '';
-    h2 += `<tr><td>${y}</td>` + extCols + DURATIONS.map(d => `<td>${rawSrc[y][d].toFixed(1)}</td>`).join('') + '</tr>';
+    h2 += `<tr><td>${y}</td>` + extCols + dv.map(d => `<td>${(rawSrc[y] && rawSrc[y][d] !== undefined ? rawSrc[y][d] : 0).toFixed(1)}</td>`).join('') + '</tr>';
   }
   h2 += '</tbody>';
   document.getElementById('tbl-fixed').innerHTML = h2;
@@ -1794,20 +2453,20 @@ function renderAll() {
   // Step 3: CF table + 임의시간 환산 결과 (모드별 CF 적용)
   const hasM60 = state.m60Source === 'obs';
   const step3Sub = document.getElementById('step3-sub');
-  if (step3Sub) step3Sub.innerHTML = modeFixed
-    ? '고정시간(회사 엑셀) 연최대 계열에 지침의 고정-임의시간 환산계수(CF)를 모든 지속기간에 곱해 임의시간 연최대 계열로 변환합니다. 60분은 일자료 실측(m60)이 유효 10개년 이상 있으면 실측을 우선하고, 없으면 시강우×환산계수로 자동 폴백합니다(48시간 초과는 지침대로 CF = 1.000).'
-    : '연속 이동합계 모드에서는 이미 이동합계로 뽑은 연최대 계열이므로 <strong>2시간~ 지속기간에는 CF를 중복 적용하지 않습니다(CF = 1.000)</strong>. 1시간만 m60 실측 우선(토글 ON), 없으면 시강우×환산계수 폴백만 유지합니다.';
-  const cfCells = DURATIONS.map(d => {
-    if (d === 1 && hasM60) return '일자료 60m 실측';
-    if (!modeFixed) return d === 1 ? `${getCF(1).toFixed(3)} (1h 폴백)` : '미적용 (1.000)';
-    return getCF(d).toFixed(3);
+  if (step3Sub) step3Sub.innerHTML = samplePfx + (modeFixed
+    ? '호환 모드(회사 엑셀) 연최대 계열에 지침의 고정-임의시간 환산계수(CF)를 모든 지속기간에 곱해 임의시간 연최대 계열로 변환합니다. 60분은 일자료 실측(m60)이 유효 10개년 이상 있으면 실측을 우선하고(CF 미적용), 없으면 시강우×환산계수로 자동 폴백합니다. 48시간 초과는 지침대로 CF = 1.000.'
+    : '표준 모드에서는 이미 시간 순서 이동합계로 뽑은 연최대 계열이므로 <strong>2시간~ 지속기간에는 CF를 중복 적용하지 않습니다(CF = 1.000)</strong>. 1시간만 m60 실측 우선(토글 ON, CF 미적용), 없으면 시강우×환산계수 폴백만 유지합니다.');
+  const cfCells = dv.map(d => {
+    if (d === 1 && hasM60) return '일자료 60m 실측 (CF 미적용)';
+    if (!modeFixed) return d === 1 ? `${getCF(1).toFixed(3)} (1h 폴백)` : (d > 48 ? '1.000 (48h 초과)' : '미적용 (1.000)');
+    return d > 48 ? `${getCF(d).toFixed(3)} (48h 초과 미적용)` : getCF(d).toFixed(3);
   });
-  let hcf = '<thead><tr><th>항목</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody><tr><td>환산계수(CF)</td>' + cfCells.map(c => `<td>${c}</td>`).join('') + '</tr></tbody>';
+  let hcf = '<thead><tr><th>항목</th>' + dv.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody><tr><td>환산계수(CF)</td>' + cfCells.map(c => `<td>${c}</td>`).join('') + '</tr></tbody>';
   document.getElementById('tbl-cf').innerHTML = hcf;
 
-  let h3 = '<thead><tr><th>연도 (임의시간 환산 결과)</th>' + DURATIONS.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
+  let h3 = '<thead><tr><th>연도 (임의시간 환산 결과)</th>' + dv.map(d => `<th>${d}h</th>`).join('') + '</tr></thead><tbody>';
   for (const y of state.years) {
-    h3 += `<tr><td>${y}</td>` + DURATIONS.map(d => `<td>${state.slidingAMS[y][d].toFixed(1)}</td>`).join('') + '</tr>';
+    h3 += `<tr><td>${y}</td>` + dv.map(d => `<td>${state.slidingAMS[y][d].toFixed(1)}</td>`).join('') + '</tr>';
   }
   h3 += '</tbody>';
   document.getElementById('tbl-sliding').innerHTML = h3;
@@ -1819,18 +2478,19 @@ function renderAll() {
   if (emInfo) {
     const fb = state.fixedFallbackYears || [];
     let s = modeFixed
-      ? '<strong>고정시간 (당일·회사 엑셀과 동일)</strong> · 일별 24시간 시강우를 회사 엑셀과 동일한 열 순서(<code>02시→24시→01시</code>)로 순환해 이은 연속 시계열의 1~72시간 이동합계 연최대에 <strong>표준 CF(고정→임의 환산계수)</strong>를 곱합니다. 보은(226) 1973~2026 홍수기 54개년 × 72지속기간 <strong>3,888/3,888 값이 회사 엑셀 <code>고정최대</code>와 오차 0.00mm로 일치</strong>합니다.'
-      : '<strong>연속 이동합계 (자정 경계 포함·안전측)</strong> · 자정 경계를 그대로 이은 연속 시계열의 1~72시간 이동합계 연최대를 사용합니다. 자정을 넘나드는 호우가 합쳐져 더 큰 값이 나올 수 있습니다(안전측). 2시간~ 이상에는 CF를 중복 적용하지 않고, 1시간만 m60 실측(없으면 시강우×CF 폴백)을 적용합니다.';
+      ? '<strong>호환 모드 · 고정시간 (회사 엑셀 추출 방식)</strong> · 일별 24시간 시강우를 회사 엑셀과 동일한 열 순서(<code>02시→24시→01시</code>)로 순환해 이은 연속 시계열의 1~72시간 이동합계 연최대에 <strong>표준 CF(고정→임의 환산계수)</strong>를 곱합니다. 보은(226) 1973~2026 홍수기 54개년 × 72지속기간 <strong>3,888/3,888 값이 회사 엑셀 <code>고정최대</code>와 오차 0.00mm로 일치</strong>합니다.'
+      : '<strong>표준 모드 · 시간 순서 연속 이동합계</strong> · 자정 경계를 그대로 이은 연속 시계열의 1~72시간 이동합계 연최대를 사용합니다. 자정을 넘나드는 호우가 합쳐져 더 큰 값이 나올 수 있으며(안전측), <strong>결측일·결측시간은 창을 끊어</strong> 결측 전후 강우가 연결되지 않습니다. 2시간~ 이상에는 CF를 중복 적용하지 않고, 1시간만 m60 실측(없으면 시강우×CF 폴백)을 적용합니다.';
     if (modeFixed && fb.length) s += `<br><strong>⚠ 고정시간 계열 없음 → 연속 이동합계 자동 폴백</strong>: ${fb.length}개년(${fb.slice(0, 8).join(', ')}${fb.length > 8 ? ' 등' : ''})`;
+    if (state.dbQC) s += '<br><span style="font-size:12px;color:var(--quiet);">※ 저장 DB는 연도별 연최대 계열만 보관(원 시계열 없음) — 결측일 분리 재계산은 CSV/API 원 시계열에서 적용됩니다.</span>';
     emInfo.innerHTML = s;
   }
-  document.getElementById('step4-sub').innerHTML = `Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다. · 현재 Gumbel 추정법: <strong>${state.gumbelMethod === 'pwm' ? 'PWM (L-모멘트, 표준)' : 'MOM (적률법)'}</strong> · 추출 방식: <strong>${modeFixed ? '고정시간 (회사 엑셀)' : '연속 이동합계 (안전측)'}</strong> · 60분: <strong>${state.m60Source === 'obs' ? '일자료 m60 실측' : '시강우×환산계수'}</strong> · 10분: <strong>${state.freq10 ? '일자료 m10 자동 빈도해석' : '미반영'}</strong>`;
+  document.getElementById('step4-sub').innerHTML = samplePfx + `Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다. · 현재 Gumbel 추정법: <strong>${state.gumbelMethod === 'pwm' ? 'PWM (L-모멘트, 표준)' : 'MOM (적률법)'}</strong> · 추출 방식: <strong>${modeFixed ? '호환 모드 (회사 엑셀)' : '표준 모드 (시간 순서·연속 이동합계)'}</strong> · 60분: <strong>${state.m60Source === 'obs' ? '일자료 m60 실측' : '시강우×환산계수'}</strong> · 10분: <strong>${state.freq10 ? '일자료 m10 자동 빈도해석' : '미반영'}</strong>`;
   const infoEl = document.getElementById('daily-ext-info');
   const es = state.extStats || { m10: 0, m60: 0, total: 0 };
   if (state.freqMode === 'regional') {
     infoEl.innerHTML = `<strong>10분·60분 일자료 안내</strong> · 지역빈도해석에서는 1~72시간 L-모멘트만 적용하며 일자료 m10 10분 빈도해석은 별도로 계산하지 않습니다. 60분은 관측소별 유효 m60 10개년 이상 + 토글 ON 이면 실측 우선으로 반영합니다.`;
   } else if (es.m10 > 0 || es.m60 > 0) {
-    infoEl.innerHTML = `<strong>기상청 일자료(10분·60분) 자동 반영</strong> · 수집 기간 ${es.total}개년 중 유효 m10 <strong>${es.m10}개년</strong> · m60 <strong>${es.m60}개년</strong> · 10분(임의시간): <strong>${state.freq10 ? `m10 실측 자동 빈도해석 (${state.freq10.n}개년)` : `제외 (최소 10개년 미달: ${es.m10}개년)`}</strong> · 60분(1시간): <strong>${state.m60Source === 'obs' ? 'm60 실측 우선 적용' : (state.preferM60 ? `m60 개년 부족(${es.m60}개년) → 시강우×환산계수 자동 폴백` : '시강우×환산계수 (토글 OFF)')}</strong>`;
+    infoEl.innerHTML = `<strong>기상청 일자료(10분·60분) 자동 반영</strong> · 출처: 기상청 ASOS 일자료(<code>mi10MaxRn</code>·<code>hr1MaxRn</code>) · 수집 기간 ${es.total}개년 중 유효 m10 <strong>${es.m10}개년</strong> · m60 <strong>${es.m60}개년</strong> · 10분(임의시간): <strong>${state.freq10 ? `m10 실측 자동 빈도해석 (${state.freq10.n}개년)` : `제외 (최소 10개년 미달: ${es.m10}개년)`}</strong> · 60분(1시간): <strong>${state.m60Source === 'obs' ? 'm60 실측 우선 적용 (CF 미적용)' : (state.preferM60 ? `m60 개년 부족(${es.m60}개년) → 시강우×환산계수 자동 폴백` : '시강우×환산계수 (토글 OFF)')}</strong>`;
   } else {
     infoEl.innerHTML = `<strong>기상청 일자료(10분·60분) 없음</strong> · 10분은 제외되고 60분은 시강우×환산계수로 자동 폴백합니다. 2단계의 <strong>기상청 10분·60분 자료 가져오기</strong>로 조회하거나, 저장된 DB 관측소를 다시 불러와 주세요.`;
   }
@@ -1842,7 +2502,7 @@ function renderAll() {
     const g = gMap[dk];
     if (!g) continue;
     const isCur = dk === state.dist && state.freqMode === 'point';
-    hgof += `<tr class="${isCur ? 'highlight' : ''}"><td>${distLabels[dk]}${isCur ? ' ★선택' : ''}</td><td>${g.ks.toFixed(4)}</td><td><span class="tag ${g.ksPass ? 'ok' : 'bad'}">${g.ksPass ? '적합' : '기각'}</span></td><td>${g.chi2.toFixed(2)}</td><td><span class="tag ${g.chiPass ? 'ok' : 'bad'}">${g.chiPass ? '적합' : '기각'}</span></td><td>${g.ppcc.toFixed(4)}</td></tr>`;
+    hgof += `<tr class="${isCur ? 'highlight' : ''}"><td>${distLabels[dk]}${isCur ? ' ★선택' : ''}</td><td>${g.ks.toFixed(4)}</td><td><span class="tag ${g.ksPass ? 'ok' : 'bad'}">${g.ksPass ? `적합 (≤${g.ksCrit.toFixed(3)})` : `기각 (>${g.ksCrit.toFixed(3)})`}</span></td><td>${g.chi2.toFixed(2)}</td><td><span class="tag ${g.chiPass ? 'ok' : 'bad'}">${g.chiPass ? `적합 (≤${g.chiCrit.toFixed(2)})` : `기각 (>${g.chiCrit.toFixed(2)})`}</span></td><td>${g.ppcc.toFixed(4)}</td></tr>`;
   }
   hgof += '</tbody>';
   document.getElementById('tbl-gof').innerHTML = hgof;
@@ -1866,7 +2526,12 @@ function renderAll() {
     regWrap.classList.add('hidden');
   }
 
-  let h4 = '<thead><tr><th>지속기간</th><th>평균</th><th>표준편차</th>' + RETURN_PERIODS.map(t => `<th>${t}년</th>`).join('') + '</tr></thead><tbody>';
+  // ── ① 확률강우량 (DDF · mm) ──
+  const isCorrected = (D, T) => {
+    const raw = state.freq[D].quantilesRaw ? state.freq[D].quantilesRaw[T] : null;
+    return raw !== null && Math.abs(raw - state.freq[D].quantiles[T]) > 1e-9;
+  };
+  let h4 = '<thead><tr><th>지속기간</th><th>평균(mm)</th><th>표준편차(mm)</th>' + RETURN_PERIODS.map(t => `<th>${t}년</th>`).join('') + '</tr></thead><tbody>';
   if (state.freq10) {
     const f10 = state.freq10;
     h4 += `<tr class="highlight"><td>10분 <span class="tag ok">m10 실측</span></td><td>${f10.mean.toFixed(1)}</td><td>${f10.std.toFixed(1)}</td>` + RETURN_PERIODS.map(t => `<td>${f10.quantiles[t].toFixed(1)}</td>`).join('') + '</tr>';
@@ -1874,10 +2539,23 @@ function renderAll() {
   for (const D of DURATIONS) {
     const f = state.freq[D];
     const dLabel = D === 1 ? `1시간 <span class="tag ${hasM60 ? 'ok' : ''}">${hasM60 ? 'm60 실측' : '환산'}</span>` : `${D}시간`;
-    h4 += `<tr><td>${dLabel}</td><td>${f.mean.toFixed(1)}</td><td>${f.std.toFixed(1)}</td>` + RETURN_PERIODS.map(t => `<td>${f.quantiles[t].toFixed(1)}</td>`).join('') + '</tr>';
+    const rowCls = RETURN_PERIODS.some(t => isCorrected(D, t)) ? ' class="corrected"' : '';
+    h4 += `<tr${rowCls}><td>${dLabel}</td><td>${f.mean.toFixed(1)}</td><td>${f.std.toFixed(1)}</td>` + RETURN_PERIODS.map(t => `<td>${f.quantiles[t].toFixed(1)}${isCorrected(D, t) ? '<sup style="color:var(--amber);">*</sup>' : ''}</td>`).join('') + '</tr>';
   }
   h4 += '</tbody>';
   document.getElementById('tbl-freq').innerHTML = h4;
+  const invN = state.inversions ? state.inversions.total : 0;
+  const foot = document.getElementById('ddf-footnote');
+  if (foot) foot.innerHTML = `확률강우량(DDF) — 단위 <strong>mm</strong> · 적용 분포형: ${distLabels[state.dist]}${state.freqMode === 'regional' ? ' (지역빈도 GEV 성장곡선)' : ''}` + (invN ? ` · <span style="color:var(--amber);">*</span> 표시 ${invN}개 셀은 역전 최소 보정(누적최대) 적용값 — 보정 전 원본은 위 '확률강우량 역전 검사' 표 참조` : ' · 역전 보정 없음(원본 = 적용값)');
+  renderInversionPanel();
+  drawDDF();
+
+  // ── ② 확률강우강도 (IDF · mm/hr) ──
+  let hi = '<thead><tr><th>지속기간</th>' + RETURN_PERIODS.map(t => `<th>${t}년</th>`).join('') + '</tr></thead><tbody>';
+  if (state.freq10) hi += '<tr class="highlight"><td>10분 <span class="tag ok">m10 실측</span></td>' + RETURN_PERIODS.map(t => `<td>${(state.freq10.quantiles[t] * 6).toFixed(1)}</td>`).join('') + '</tr>';
+  for (const D of DURATIONS) hi += `<tr><td>${D}시간</td>` + RETURN_PERIODS.map(t => `<td>${(state.freq[D].quantiles[t] / D).toFixed(2)}</td>`).join('') + '</tr>';
+  hi += '</tbody>';
+  document.getElementById('tbl-idf').innerHTML = hi;
   drawIDF();
 
   // Step 4b: Log-Polynomial IDF Regression (t_h in hours per guideline)
@@ -1891,7 +2569,7 @@ function renderAll() {
   state.logPolyInfo = { rangeKey, include10, no10Fallback, maxHr: rangeHours, points: rangeHours + (include10 ? 1 : 0) };
   const coefNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
   state.logPoly = {};
-  let hlp = '<thead><tr><th>재현기간</th>' + Array.from({length: deg + 1}, (_, j) => `<th>${coefNames[j]}</th>`).join('') + '<th>R²</th>' + (has10 ? '<th>10분 P(mm)</th><th>10분 회귀 I(mm/hr)</th>' : '') + '</tr></thead><tbody>';
+  let hlp = '<thead><tr><th>재현기간</th>' + Array.from({ length: deg + 1 }, (_, j) => `<th>${coefNames[j]}</th>`).join('') + '<th>R²</th>' + (has10 ? '<th>10분 P(mm)</th><th>10분 회귀 I(mm/hr)</th>' : '') + '</tr></thead><tbody>';
   for (const T of RETURN_PERIODS) {
     const hs = include10 ? [1 / 6, ...rangeHoursList] : rangeHoursList;
     const xs = hs.map(h => Math.log(h));
@@ -1960,25 +2638,53 @@ function renderAll() {
   else if (arfInf.mode === 'small') arfHow = '25.9㎢ 미만 → 1.000';
   else if (arfInf.mode === 'table') arfHow = `지침 &lt;표 2.2&gt; 회귀식 · ${arfInf.region} 권역 · ${arfInf.T}년 · ${arfInf.D}h (M=${arfInf.coeff[0]}, a=${arfInf.coeff[1]}, b=${arfInf.coeff[2]})`;
   else arfHow = `지침 &lt;표 2.2&gt;에 없는 ${arfInf.D}h → 인접 ${arfInf.lo}h(${arfInf.vLo.toFixed(4)})·${arfInf.hi}h(${arfInf.vHi.toFixed(4)}) ARF 선형보간 (지침 2.3.1(7))`;
-  document.getElementById('arf-summary').innerHTML = `<strong>면적확률강우량 요약 (${state.T}년 빈도 · A=${state.A}㎢)</strong><br>${pDur}시간 적용 ARF = <strong>${pRes.arf.toFixed(4)}</strong> (${arfHow}) · 지점강우량 ${pRes.ptRain.toFixed(1)}mm → 면적강우량 <strong>${pRes.totalRain_mm.toFixed(1)}mm</strong><br><span style="color:var(--quiet);font-size:12px;">ARF(A) = 1 − M·exp[−(a·A<sup>b</sup>)<sup>−1</sup>] · 표에 없는 지속기간은 인접 지속기간 ARF의 선형보간 · 48시간 초과(49~71h)도 48h·72h 열 사이 보간 적용</span>`;
+  document.getElementById('arf-summary').innerHTML = `<strong>면적확률강우량 요약 (${state.T}년 빈도 · A=${state.A}㎢)</strong><br>${pDur}시간 적용 ARF = <strong>${pRes.arf.toFixed(4)}</strong> (${arfHow}) · 지점강우량 ${pRes.ptRain.toFixed(1)}mm → 면적강우량 <strong>${pRes.totalRain_mm.toFixed(1)}mm</strong><br><span style="color:var(--quiet);font-size:12px;">ARF(A) = 1 − M·exp[−(a·A<sup>b</sup>)<sup>−1</sup>] · 표에 없는 지속기간은 인접 지속기간 ARF의 선형보간 · 48시간 초과(49~71h)도 48h·72h 열 사이 보간 적용 · A &lt; 25.9㎢ → 1.000</span>`;
   drawHyetograph(pRes);
 
-  let h5 = '<thead><tr><th>구간(10분)</th><th>총우량(mm)</th><th>유효우량(mm)</th><th>손실우량(mm)</th></tr></thead><tbody>';
+  const quartileNow = parseInt(document.getElementById('huff-quartile').value, 10) || 3;
+  const qNote = document.getElementById('huff-quartile-note');
+  if (qNote) qNote.innerHTML = quartileNow === 3
+    ? '<strong>Huff 분위</strong> · 표준지침 2.3(3) 기본 <strong>3분위 · 50% 분위</strong> 적용 중 (현재 곡선: 4분위 일반 11점 곡선 — 군집지역별 수정 Huff는 부록 자료 필요·2차)'
+    : `<strong>⚠ 표준지침 기본과 다른 조건</strong> · 지침 2.3(3)은 3분위 50%를 채택합니다. 현재 <strong>${quartileNow}분위</strong> 선택 — 표준 조건과 다른 참고용 비교입니다.`;
+  const sumP = pRes.incP.reduce((a, b) => a + b, 0);
+  const curveQ = HUFF_CURVES[quartileNow];
+  const curveMono = curveQ.every((v, i) => i === 0 || v >= curveQ[i - 1] - 1e-12);
+  const curveEnds = Math.abs(curveQ[0]) < 1e-12 && Math.abs(curveQ[10] - 1) < 1e-12;
+  const huffDiff = sumP - pRes.totalRain_mm;
+  const huffEl = document.getElementById('huff-verify');
+  if (huffEl) huffEl.innerHTML = `<strong>Huff 시간분포 검증</strong> · 총우량 보존: Σ구간강우량 = <strong>${sumP.toFixed(3)}mm</strong> vs 면적확률강우량 <strong>${pRes.totalRain_mm.toFixed(3)}mm</strong> → 오차 ${Math.abs(huffDiff) < 1e-9 ? '0' : huffDiff.toExponential(2)} ${Math.abs(huffDiff) < 1e-6 ? '<span class="verify-ok">✓ 일치</span>' : '<span class="verify-bad">✗ 불일치</span>'} · 무차원 누가곡선 시작값 ${curveQ[0]} · 종료값 ${curveQ[10]} ${curveEnds ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 단조증가 ${curveMono ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm + 손실 ${(pRes.totalRain_mm - pRes.totalPe_mm).toFixed(1)}mm = 총우량 ${pRes.totalRain_mm.toFixed(1)}mm`;
+
+  let h5 = '<thead><tr><th>구간(Δt)</th><th>총우량(mm)</th><th>유효우량(mm)</th><th>손실우량(mm)</th></tr></thead><tbody>';
   pRes.incP.slice(0, 24).forEach((p, i) => {
     const pe = pRes.incPe[i];
-    h5 += `<tr><td>${i+1} (${((i+1)*10)}분)</td><td>${p.toFixed(1)}</td><td>${pe.toFixed(1)}</td><td>${(p - pe).toFixed(1)}</td></tr>`;
+    const dtMin = Math.round(pRes.dt * 60);
+    h5 += `<tr><td>${i + 1} (${(i + 1) * dtMin}분)</td><td>${p.toFixed(1)}</td><td>${pe.toFixed(1)}</td><td>${(p - pe).toFixed(1)}</td></tr>`;
   });
   if (pRes.incP.length > 24) h5 += `<tr><td colspan="4" style="text-align:center;color:var(--quiet);">총 ${pRes.incP.length}개 구간 중 상위 24구간 표시 (전체는 CSV 내보내기)</td></tr>`;
   h5 += '</tbody>';
   document.getElementById('tbl-huff').innerHTML = h5;
 
   // Step 6: Clark + Critical Duration
-  document.getElementById('clark-params').innerHTML = `<strong>서경대 공식 유역매개변수</strong> · 도달시간 <code>Tc</code> = <strong>${state.Tc.toFixed(2)} hr</strong> (${(state.Tc*60).toFixed(0)}분) · 저류상수 <code>K</code> = <strong>${state.K.toFixed(2)} hr</strong> · 적용 CN = <strong>${state.CN.toFixed(1)}</strong> (${document.getElementById('amc-mode').value==='3'?'AMC-III':'AMC-II'})`;
-
+  document.getElementById('clark-params').innerHTML = `<strong>서경대 공식 유역매개변수</strong> · 도달시간 <code>Tc</code> = <strong>${state.Tc.toFixed(3)} hr</strong> (${(state.Tc * 60).toFixed(1)}분) · 저류상수 <code>K</code> = <strong>${state.K.toFixed(3)} hr</strong> · 적용 CN = <strong>${state.CN.toFixed(3)}</strong> (${document.getElementById('amc-mode').value === '3' ? 'AMC-III' : 'AMC-II'})<br><span style="font-size:12px;color:var(--quiet);">Tc = 0.214·L·H<sup>−0.144</sup> (지침 4.2.2 나 p.40, hr·km·m) · K = α·(A/L²)<sup>0.02</sup>·Tc (지침 4.2.3 가 p.42, α=${document.getElementById('basin-alpha').value})</span>`;
+  const cv = state.clarkVerify;
+  const cvEl = document.getElementById('clark-verify');
+  if (cvEl && cv) {
+    const b = cv.base;
+    const ok = (cond) => cond ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>';
+    const fmtV = (x) => Number(x).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+    const pct = (r) => ((r - 1) * 100).toFixed(4) + '%';
+    cvEl.innerHTML =
+      `<strong>Clark 단위도 · 홍수수문곡선 질량보존 검증</strong> (임계지속기간 ${cv.D}시간 · 계산 Δt=${cv.dtMin}분 · 지침 4.3.1 다 p.45)<br>` +
+      `① <strong>단위도 유출용적(1mm)</strong>: ΣU·Δt·3600 = <strong>${fmtV(b.uhVol)} m³</strong> vs 1mm×A = <strong>${fmtV(b.uhExpected)} m³</strong> → 비 <strong>${b.uhRatio.toFixed(5)}</strong> ${ok(Math.abs(b.uhRatio - 1) <= 0.005)} (감수부 6K까지 적분, 잔여 ${(b.tailResid * 100).toFixed(3)}%)<br>` +
+      `② <strong>직접유출용적 비교</strong>: 유효우량 ${b.incPeSum.toFixed(2)}mm×A = <strong>${fmtV(b.effVol)} m³</strong> vs 수문곡선 적분 Σ(Q−Qb)·Δt·3600 = <strong>${fmtV(b.directVol)} m³</strong> → 비 <strong>${b.volRatio.toFixed(5)}</strong> ${ok(Math.abs(b.volRatio - 1) <= 0.005)} (${pct(b.volRatio)})<br>` +
+      `③ <strong>음수 유량</strong>: 직접유출 ${b.negCount}건 · 단위도 ${b.uhNeg}건 ${ok(b.negCount === 0 && b.uhNeg === 0)} · <strong>총우량 = 손실 + 유효</strong>: ${b.incPSum.toFixed(2)} = ${b.lossSum.toFixed(2)} + ${b.incPeSum.toFixed(2)}mm ${ok(Math.abs(b.incPSum - (b.lossSum + b.incPeSum)) < 1e-6)}<br>` +
+      `④ <strong>계산 시간간격(Δt) 영향</strong>: Δt ${cv.dtMin}분 → Qp <strong>${cv.Qp.toFixed(1)} ㎥/s</strong> vs Δt ${cv.fineDtMin}분 → Qp ${cv.fineQp !== null ? cv.fineQp.toFixed(1) : '-'} ㎥/s (${cv.fineDiffPct !== null ? (cv.fineDiffPct >= 0 ? '+' : '') + cv.fineDiffPct.toFixed(2) + '%' : '-'})<br>` +
+      `⑤ <span class="tag warn">HEC-HMS: 미검증</span> 동일 조건 HEC-HMS 결과와의 비교는 수행하지 않았습니다(외부 프로그램 결과 미입력 — 검증 완료로 표시하지 않음).`;
+  }
   const critRes = state.durationResults.find(r => r.D_hr === state.critDur) || state.durationResults[0];
   drawHydrograph(critRes);
 
-  let h6 = '<thead><tr><th>지속기간</th><th>면적강우(mm)</th><th>유효우량(mm)</th><th>첨두시간(hr)</th><th>첨두홍수량(㎥/s)</th></tr></thead><tbody>';
+  let h6 = '<thead><tr><th>지속기간</th><th>면적강우(mm)</th><th>유효우량(mm)</th><th>첨두시간(hr)</th><th>산정 첨두홍수량(㎥/s)</th></tr></thead><tbody>';
   for (const r of state.durationResults) {
     const isCrit = r.D_hr === state.critDur;
     h6 += `<tr class="${isCrit ? 'highlight' : ''}"><td>${r.D_hr}시간${isCrit ? ' ★임계' : ''}</td><td>${r.totalRain_mm.toFixed(1)}</td><td>${r.totalPe_mm.toFixed(1)}</td><td>${r.Tp_hr.toFixed(1)}</td><td>${r.Qp.toFixed(1)}</td></tr>`;
@@ -1994,11 +2700,12 @@ function renderAll() {
     const qRat = (1 / 3.6) * 0.75 * iVal * state.A;
     rNote.innerHTML = `<strong>소규모 유역(A &lt; 4㎢) — 합리식 병행 검토는 실무 참고</strong> · 2019 표준지침 본문에는 합리식·4㎢ 기준이 없으며 국가·지방하천에는 <strong>Clark 합성단위도법</strong>이 규정입니다(4.1(1)). 아래 합리식은 실무 관행·별도 기준을 확인하기 위한 참고 계산입니다. (합리식 <code>Q = 0.2778·C·I·A</code> · 전대수 다항식 <code>t=Tc=${tcMin.toFixed(1)}분</code> → <code>I=${iVal.toFixed(1)} mm/hr</code>, C=0.75 기준 <strong>${qRat.toFixed(1)} ㎥/s</strong>)`;
   } else if (state.A >= 250) {
-    rNote.innerHTML = `<strong>대규모 유역(A ≥ 250㎢) 분할·하도추적</strong> · 유역면적 ${state.A}㎢는 250㎢ 이상이므로 지침 4.3(2)에 따라 단일유역 Clark법 대신 <strong>소유역 분할 및 하도 홍수추적 축차 합성(Muskingum 등)</strong>을 적용합니다.`;
+    rNote.innerHTML = `<strong>대규모 유역(A ≥ 250㎢) 분할·하도추적</strong> · 유역면적 ${state.A}㎢는 250㎢ 이상이므로 지침 4.3(2)에 따라 단일유역 Clark법 대신 <strong>소유역 분할 및 하도 홍수추적 축차 합성(Muskingum 등)</strong>을 적용합니다. (소유역 네트워크 편집·합류 합성은 3차 범위)`;
   } else {
     rNote.innerHTML = `<strong>표준지침 적용</strong> · 유역면적 ${state.A}㎢는 250㎢ 미만이므로 지침 4.1(1)의 <strong>Clark 합성단위도법(서경대 공식)</strong> 적용 대상입니다. (지침에 4㎢ 기준은 없으며, 합리식은 지침 규정이 아닌 실무 참고입니다.)`;
   }
   renderRouting(critRes);
+  renderCalcStamp();
 }
 
 function renderRouting(critRes) {
@@ -2021,11 +2728,19 @@ function renderRouting(critRes) {
   const C1 = (dt + 2 * Ksub * X) / denom;
   const C2 = (2 * Ksub * (1 - X) - dt) / denom;
 
-  let curQ = [...critRes.Q];
+  // 감수부 연장: 상류 유입이 기저유량 수준으로 돌아온 뒤에도 2K+2h를 더 추적해 유입·유출 용적을 닫는다
+  const inQ = [...critRes.Q];
+  const tailV = critRes.Q[critRes.Q.length - 1];
+  const extraSteps = Math.ceil((2 * K_tot) / dt) + 12;
+  for (let i = 0; i < extraSteps; i++) inQ.push(tailV);
+  let curQ = [...inQ];
+  let clamped = 0;
   for (let sIdx = 0; sIdx < nSub; sIdx++) {
     const nextQ = [curQ[0]];
     for (let i = 1; i < curQ.length; i++) {
-      nextQ.push(Math.max(0, C0 * curQ[i] + C1 * curQ[i - 1] + C2 * nextQ[i - 1]));
+      const raw = C0 * curQ[i] + C1 * curQ[i - 1] + C2 * nextQ[i - 1];
+      if (raw < 0) clamped++;
+      nextQ.push(Math.max(0, raw));
     }
     curQ = nextQ;
   }
@@ -2037,20 +2752,39 @@ function renderRouting(critRes) {
 
   document.getElementById('routing-summary').innerHTML =
     `<strong>Manning 평균유속</strong> <code>V</code> = <strong>${V.toFixed(2)} m/s</strong> · 홍수파속도 <code>c</code> = <strong>${c.toFixed(2)} m/s</strong> · 하도 <code>K</code> = <strong>${K_tot.toFixed(2)} hr</strong> (${nSub}구간 분할)<br>` +
-    `유입 첨두 <strong>${critRes.Qp.toFixed(1)} ㎥/s</strong> (${critRes.Tp_hr.toFixed(1)}hr) → 하류 추적 첨두 <strong>${qpOut.toFixed(1)} ㎥/s</strong> (${tpOut.toFixed(1)}hr, <strong>${redPct.toFixed(1)}% 저감</strong>)`;
+    `유입 첨두 <strong>${critRes.Qp.toFixed(1)} ㎥/s</strong> (${critRes.Tp_hr.toFixed(1)}hr) → 하류 추적 첨두 <strong>${qpOut.toFixed(1)} ㎥/s</strong> (${tpOut.toFixed(1)}hr, <strong>${redPct.toFixed(1)}% 저감</strong>, 지연 +${(tpOut - critRes.Tp_hr).toFixed(1)}hr)`;
+
+  // 질량보존·수치안정 검증
+  const dtSec = dt * 3600;
+  const inVol = inQ.reduce((a, b) => a + b, 0) * dtSec;
+  const outVol = curQ.reduce((a, b) => a + b, 0) * dtSec;
+  const diffPct = inVol > 0 ? (outVol - inVol) / inVol * 100 : 0;
+  const stabKX = 2 * Ksub * X <= dt + 1e-12;
+  const stabK1X = dt <= 2 * Ksub * (1 - X) + 1e-12;
+  const coeffSum = C0 + C1 + C2;
+  state.routingVerify = { inVol, outVol, diffPct, clamped, C0, C1, C2, coeffSum, stabKX, stabK1X, nSub, Ksub, dt, tpOut, redPct, delayHr: tpOut - critRes.Tp_hr, QpIn: critRes.Qp, QpOut: qpOut };
+  const rv = document.getElementById('routing-verify');
+  if (rv) {
+    const ok = (cond) => cond ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>';
+    rv.innerHTML =
+      `<strong>하도추적 질량보존 검증</strong> · 유입 유출용적 ΣQ·Δt·3600 = <strong>${inVol.toLocaleString('ko-KR', { maximumFractionDigits: 0 })} m³</strong> → 하류 추적 유출용적 <strong>${outVol.toLocaleString('ko-KR', { maximumFractionDigits: 0 })} m³</strong> (차이 ${diffPct.toFixed(4)}% — 초기 O₀=I₀·종단 경계 잔차) ${ok(Math.abs(diffPct) <= 0.05)}<br>` +
+      `Muskingum 계수 <code>C0=${C0.toFixed(4)} · C1=${C1.toFixed(4)} · C2=${C2.toFixed(4)}</code> 합 = ${coeffSum.toFixed(6)} ${ok(Math.abs(coeffSum - 1) < 1e-6)} · 음수 클램프 <strong>${clamped}건</strong> ${ok(clamped === 0)}<br>` +
+      `수치안정 조건 <code>2KX ≤ Δt ≤ 2K(1−X)</code>: 2KX=${(2 * Ksub * X).toFixed(4)} ≤ Δt=${dt.toFixed(4)} ≤ 2K(1−X)=${(2 * Ksub * (1 - X)).toFixed(4)} ${ok(stabKX && stabK1X)} (K_sub=${Ksub.toFixed(4)}hr · NSTPS=${nSub})<br>` +
+      `<span class="mini-note">지침 4.3.2 나 p.47 · Muskingum X=0.2 기본 · 현재는 임계지속기간 수문곡선 1개만 추적(모든 지속기간 추적·소유역 합류는 3차 범위)</span>`;
+  }
 
   const svg = document.getElementById('svg-routing');
   const W = 640, H = 210, pad = { l: 48, r: 18, t: 24, b: 28 };
-  const maxQ = Math.max(...critRes.Q, ...curQ, 1);
+  const maxQ = Math.max(...inQ, ...curQ, 1);
   const toPts = arr => arr.map((q, i) => {
     const x = pad.l + (i / (arr.length - 1)) * (W - pad.l - pad.r);
     const y = (H - pad.b) - (q / maxQ) * (H - pad.t - pad.b);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
-  let out = `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
-  out += `<polyline fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3" points="${toPts(critRes.Q)}"/>`;
+  let out = `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
+  out += `<polyline fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3" points="${toPts(inQ)}"/>`;
   out += `<polyline fill="none" stroke="#FBBF24" stroke-width="2.5" points="${toPts(curQ)}"/>`;
-  out += `<text x="${pad.l+6}" y="${pad.t+10}" font-size="11" font-weight="600" fill="#FBBF24">회색 점선=상류 유입(${critRes.Qp.toFixed(1)}) / 주황=하류 추적(${qpOut.toFixed(1)} ㎥/s)</text>`;
+  out += `<text x="${pad.l + 6}" y="${pad.t + 10}" font-size="11" font-weight="600" fill="#FBBF24">회색 점선=상류 유입(${critRes.Qp.toFixed(1)}) / 주황=하류 추적(${qpOut.toFixed(1)} ㎥/s) · 시간(hr, Δt=${(dt * 60).toFixed(0)}분) · 유량(㎥/s)</text>`;
   svg.innerHTML = out;
 }
 
@@ -2124,31 +2858,36 @@ function evalLogPoly(T, tMin) {
 
 function drawIDF() {
   const svg = document.getElementById('svg-idf');
-  const W = 640, H = 240, pad = { l: 48, r: 20, t: 20, b: 32 };
+  if (!svg) return;
+  const W = 640, H = 240, pad = { l: 52, r: 20, t: 30, b: 34 };
   const periods = [10, 50, 100, 200];
   const colors = ['#94A3B8', '#38BDF8', '#34D399', '#FB7185'];
   let maxI = 0;
   for (const T of periods) for (const D of DURATIONS) maxI = Math.max(maxI, state.freq[D].quantiles[T] / D);
+  if (state.freq10) for (const T of periods) maxI = Math.max(maxI, state.freq10.quantiles[T] * 6);
   maxI = Math.ceil(maxI / 10) * 10 || 100;
-
-  let out = `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
-  out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
-  DURATIONS.forEach((D, idx) => {
+  const stn = (document.getElementById('station-name')?.value || '').trim();
+  let out = `<text x="${pad.l}" y="16" font-size="12" font-weight="700" fill="currentColor">확률강우강도 IDF 곡선 (단위: mm/hr) · 재현기간 10·50·100·200년${stn ? ' · ' + stn.replace(/</g, '&lt;') : ''}</text>`;
+  out += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
+  out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
+  for (let k = 0; k <= 4; k++) {
+    const yv = maxI * k / 4;
+    const y = (H - pad.b) - (yv / maxI) * (H - pad.t - pad.b);
+    out += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.08"/>`;
+    out += `<text x="${pad.l - 6}" y="${(y + 3).toFixed(1)}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">${yv.toFixed(0)}</text>`;
+  }
+  const xFor = (D) => pad.l + ((D - 1) / (DURATIONS.length - 1)) * (W - pad.l - pad.r);
+  DURATIONS.forEach((D) => {
     if (!TICK_DURATIONS.includes(D)) return;
-    const x = pad.l + (idx / (DURATIONS.length - 1)) * (W - pad.l - pad.r);
-    out += `<text x="${x}" y="${H-10}" font-size="11" fill="currentColor" opacity="0.6" text-anchor="middle">${D}h</text>`;
+    out += `<text x="${xFor(D).toFixed(1)}" y="${H - 10}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="middle">${D}h</text>`;
   });
   periods.forEach((T, pIdx) => {
-    const pts = DURATIONS.map((D, idx) => {
-      const x = pad.l + (idx / (DURATIONS.length - 1)) * (W - pad.l - pad.r);
-      const inten = state.freq[D].quantiles[T] / D;
-      const y = (H - pad.b) - (inten / maxI) * (H - pad.t - pad.b);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
+    const pts = DURATIONS.map(D => `${xFor(D).toFixed(1)},${((H - pad.b) - ((state.freq[D].quantiles[T] / D) / maxI) * (H - pad.t - pad.b)).toFixed(1)}`).join(' ');
     out += `<polyline fill="none" stroke="${colors[pIdx]}" stroke-width="2.2" points="${pts}"/>`;
-    out += `<text x="${W-pad.r-6}" y="${pad.t + 14 + pIdx*15}" font-size="11" font-weight="600" fill="${colors[pIdx]}" text-anchor="end">${T}년 빈도</text>`;
+    out += `<text x="${W - pad.r - 6}" y="${pad.t + 12 + pIdx * 14}" font-size="10.5" font-weight="600" fill="${colors[pIdx]}" text-anchor="end">${T}년 빈도</text>`;
   });
-  out += `<text x="${pad.l+6}" y="${pad.t+10}" font-size="11" fill="currentColor" opacity="0.6">IDF 강우강도 (mm/hr)</text>`;
+  out += `<text x="${W - pad.r}" y="${H - 2}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">지속기간 (hr)</text>`;
+  out += `<text x="14" y="${pad.t - 4}" font-size="10" fill="currentColor" opacity="0.6">강우강도 (mm/hr)</text>`;
   svg.innerHTML = out;
 }
 
@@ -2210,7 +2949,8 @@ function exportCSV(kind) {
     csv = '연도,' + DURATIONS.map(d => `${d}h`).join(',') + '\n';
     for (const y of state.years) csv += `${y},` + DURATIONS.map(d => src[y][d].toFixed(2)).join(',') + '\n';
   } else if (kind === 'freq') {
-    csv = '지속기간,평균,표준편차,' + RETURN_PERIODS.map(t => `${t}년`).join(',') + '\n';
+    csv = '# 확률강우량(DDF, 단위 mm) — 역전 최소 보정(누적최대) 적용값. 보정 전 원본은 화면 "확률강우량 역전 검사" 표 참조\n';
+    csv += '지속기간,평균,표준편차,' + RETURN_PERIODS.map(t => `${t}년`).join(',') + '\n';
     if (state.freq10) csv += `10분(m10 실측),${state.freq10.mean.toFixed(2)},${state.freq10.std.toFixed(2)},` + RETURN_PERIODS.map(t => state.freq10.quantiles[t].toFixed(2)).join(',') + '\n';
     for (const D of DURATIONS) {
       const f = state.freq[D];
@@ -2220,17 +2960,18 @@ function exportCSV(kind) {
     const pDur = parseInt(document.getElementById('preview-dur').value, 10) || 6;
     const pRes = state.durationResults.find(r => r.D_hr === pDur);
     csv = '구간(10분),총우량(mm),유효우량(mm)\n';
-    pRes.incP.forEach((p, i) => { csv += `${i+1},${p.toFixed(3)},${pRes.incPe[i].toFixed(3)}\n`; });
+    pRes.incP.forEach((p, i) => { csv += `${i + 1},${p.toFixed(3)},${pRes.incPe[i].toFixed(3)}\n`; });
   } else if (kind === 'flood') {
-    csv = `지점,${document.getElementById('station-name').value}\n유역면적(km2),${state.A}\n유로연장(km),${document.getElementById('basin-L').value}\n고도차(m),${document.getElementById('basin-H').value}\nTc(hr),${state.Tc.toFixed(3)}\nK(hr),${state.K.toFixed(3)}\nCN,${state.CN.toFixed(1)}\n\n지속기간,면적강우(mm),유효우량(mm),첨두시간(hr),첨두홍수량(m3/s),임계여부\n`;
+    csv = `지점,${document.getElementById('station-name').value}\n유역면적(km2),${state.A}\n유로연장(km),${document.getElementById('basin-L').value}\n고도차(m),${document.getElementById('basin-H').value}\nTc(hr),${state.Tc.toFixed(3)}\nK(hr),${state.K.toFixed(3)}\nCN,${state.CN.toFixed(3)}\n적용 재현기간(년),${state.T}\n\n지속기간,면적강우(mm),유효우량(mm),첨두시간(hr),산정첨두홍수량(m3/s),임계여부\n`;
     for (const r of state.durationResults) {
-      csv += `${r.D_hr}시간,${r.totalRain_mm.toFixed(2)},${r.totalPe_mm.toFixed(2)},${r.Tp_hr.toFixed(2)},${r.Qp.toFixed(2)},${r.D_hr===state.critDur?'임계':''}\n`;
+      csv += `${r.D_hr}시간,${r.totalRain_mm.toFixed(2)},${r.totalPe_mm.toFixed(2)},${r.Tp_hr.toFixed(2)},${r.Qp.toFixed(2)},${r.D_hr === state.critDur ? '임계' : ''}\n`;
     }
   }
+  if (state.isSample) csv = '# [샘플 데이터 · 실제 90일 분량] 합성 30개년(연 3일·90일) 예제 — 실제 관측자료 아님\n' + csv;
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `홍수량산정_${kind}.csv`;
+  a.download = `홍수량산정_${kind}${state.isSample ? '_샘플' : ''}.csv`;
   a.click();
 }
 
@@ -2308,6 +3049,29 @@ document.getElementById('gof-dur').addEventListener('change', () => renderAll())
 document.getElementById('logpoly-deg').addEventListener('change', () => renderAll());
 document.getElementById('logpoly-range').addEventListener('change', () => renderAll());
 document.getElementById('logpoly-tmin').addEventListener('input', () => renderAll());
+
+// 1차 개선: 지속기간 표 보기 전환 · Excel(TSV) 복사 · 결측연도 제외 옵션 재파싱 (이벤트 위임)
+document.addEventListener('click', (e) => {
+  const dvBtn = e.target.closest('[data-durview]');
+  if (dvBtn) {
+    const m = dvBtn.dataset.durview;
+    state.durView.mode = (m === 'all' || m === 'range') ? m : 'main';
+    renderAll();
+    return;
+  }
+  const copyBtn = e.target.closest('.btn-copy-table');
+  if (copyBtn) { copyTableTSV(copyBtn.dataset.table); return; }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.classList.contains('dv-from')) { state.durView.from = Math.max(1, Math.min(72, Number(e.target.value) || 1)); renderAll(); return; }
+  if (e.target.classList.contains('dv-to')) { state.durView.to = Math.max(1, Math.min(72, Number(e.target.value) || 12)); renderAll(); return; }
+});
+['excl-missing-years', 'excl-incomplete-years'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', () => {
+    if (state.lastParse && !state.isSample) parseRawData(state.lastParse.text, state.lastParse.opts);
+  });
+});
 
 function renderRegionalCheckboxes() {
   const box = document.getElementById('regional-station-list');
@@ -2483,10 +3247,11 @@ document.getElementById('basin-area-6').addEventListener('input', (e) => {
 
 document.getElementById('btn-load-sample').addEventListener('click', () => {
   const sample = generateSampleCSV();
+  const progEl = document.getElementById('kma-progress'); if (progEl) { progEl.classList.add('hidden'); progEl.innerHTML = ''; }
   document.getElementById('data-format').value = 'wamis';
   document.getElementById('unit-scale').value = '1';
-  document.getElementById('station-name').value = '서울(샘플 30개년)';
-  parseRawData(sample);
+  document.getElementById('station-name').value = '샘플(합성 30개년 · 실제 90일 분량)';
+  parseRawData(sample, { isSample: true, label: '샘플(합성 30개년 · 실제 90일 분량)' });
 });
 
 document.getElementById('btn-kma-daily-ext').addEventListener('click', async () => {
@@ -2537,7 +3302,7 @@ document.getElementById('file-input').addEventListener('change', (e) => {
   reader.onload = (ev) => {
     const txt = ev.target.result;
     document.getElementById('station-name').value = file.name.replace(/\.[^.]+$/, '');
-    parseRawData(txt);
+    parseRawData(txt, { isSample: false, label: file.name });
   };
   reader.readAsText(file, 'utf-8');
 });
@@ -2568,11 +3333,28 @@ refreshCachedLabels();
 
 function applyCachedAMS(data, label) {
   const yrs = Object.keys(data.fixedAMS).map(Number).sort((a, b) => a - b);
+  state.isSample = false;
+  state.seriesQC = null;
+  state.lastParse = null;
   state.years = yrs;
   state.daysCount = data.daysCount || yrs.length;
   state.outliers = [];
   state.fixedAMS = {};
   state.fixedTimeAMS = {};
+  const endDtV = document.getElementById('kma-end-dt')?.value || '';
+  const startDtV = document.getElementById('kma-start-dt')?.value || '';
+  const partialNote = (endDtV && !endDtV.endsWith('12-31')) ? `${data.maxYear}년은 수집 종료일(${endDtV})까지 부분연도 — 포함` : ((startDtV && !startDtV.endsWith('01-01')) ? `${data.minYear}년은 수집 시작일(${startDtV}) 이후 부분연도 — 포함` : '-' );
+  state.dbQC = {
+    source: `기상청 ASOS 저장 DB · ${label}`,
+    periodText: `${data.minYear}~${data.maxYear}`,
+    analyzedYears: yrs.length + (data.excluded ? data.excluded.length : 0),
+    validYears: yrs.length,
+    presentDays: data.daysCount || 0,
+    excluded: (data.excluded || []).map(e => ({ year: e.year, reason: `관측일수 ${e.days}일·24h ${e.h24}mm (자리표시 연도)` })),
+    endNote: partialNote
+  };
+  state.excludedByMissing = [];
+  state.excludedIncomplete = [];
   for (const y of yrs) {
     const src = data.fixedAMS[String(y)];
     state.fixedAMS[y] = {};
@@ -2784,14 +3566,14 @@ document.getElementById('btn-kma-fetch').addEventListener('click', async () => {
   document.getElementById('data-format').value = 'wamis';
   document.getElementById('unit-scale').value = '1';
   document.getElementById('station-name').value = `${stnText}(${stnId}) ${y1}~${y2}`;
-  if (parseRawData(fullCSV)) {
+  if (parseRawData(fullCSV, { isSample: false, label: '기상청 ASOS API' })) {
     prog.innerHTML = `<strong>수집 완료</strong> · ${stnText}(${stnId}) ${y1}~${y2}년 총 <strong>${allLines.length - 1}일</strong> 시강우 자료를 받아 2~6단계 계산까지 마쳤습니다.`;
   }
 });
 
 // Initialize with 30-year sample immediately ready to inspect!
 const initSample = generateSampleCSV();
-parseRawData(initSample);
+parseRawData(initSample, { isSample: true, label: '샘플(합성 30개년 · 실제 90일 분량)' });
 </script>
 </body>
 </html>
