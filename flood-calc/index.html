@@ -594,6 +594,10 @@
       </div>
     </div>
 
+    <div class="formula-box" id="cluster-info" style="margin-top:-4px;">
+      <strong>2019.07 부록 &lt;표.3&gt; 관측소 군집 정보</strong> — 관측소를 선택하면 부록 615개 지점 목록에서 군집(1~26)·부록 지점코드·기관을 자동 표시합니다.
+    </div>
+
     <div class="row">
       <button class="btn btn-key" id="btn-kma-cached">저장된 데이터 즉시 불러오기 (0.1초)</button>
       <button class="btn" id="btn-kma-fetch">기상청 API 실시간 수집</button>
@@ -877,6 +881,17 @@
       <table id="tbl-idf-split"></table>
     </div>
 
+    <div class="sub-head" id="byeolcheom3-ref">별첨-3 공식 지역빈도 확률강우량(GEV ~2017년) · 강우강도식 참고 대조 <small>2019.07 부록 별첨-3 · 공개 재배포본 추출, 공식 원본 대조 권장</small>
+      <button class="btn btn-sm" id="btn-bc3-toggle" type="button" style="margin-left:8px;">접기</button>
+    </div>
+    <div id="bc3-body">
+      <div class="formula-box" id="bc3-note">현재 관측소를 불러오면 별첨-3 대조표가 표시됩니다.<br>※ 부록 수치는 2017년 자료 기준 참고용이며, 관측 기간(~2026년)·분포형(GEV vs Gumbel)이 다르므로 직접 대체하지 말고 대조·검토용으로 활용하세요.</div>
+      <div class="table-wrap" id="wrap-bc3-cmp"><table id="tbl-bc3-cmp"></table></div>
+      <div class="formula-box" id="bc3-na-note">-</div>
+      <div class="table-wrap" id="wrap-bc3-na"><table id="tbl-bc3-na"></table></div>
+      <div class="formula-box" id="bc3-prov"><strong>출처</strong> · 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 — 별첨-3(지역빈도 확률강우량·강우강도식)는 업로드된 부록 PDF에 수록되지 않아 공개 재배포된 별첨 HWP에서 추출한 값입니다. 원본 공식 파일과 대조 확인을 권장합니다.</div>
+    </div>
+
     <div class="nav-footer">
       <button class="btn" onclick="goStep(3)">← 3단계</button>
       <button class="btn btn-key" onclick="goStep(5)">5단계 · ARF · Huff 시간분포 →</button>
@@ -928,6 +943,42 @@
       </div>
     </div>
 
+    <div class="field-box" style="margin-bottom:12px;">
+      <span class="field-label">Huff 시간분포 적용 모드 (2019.07 부록 별첨-2 수정 Huff / 기존 일반 4분위)</span>
+      <div class="pill-group" id="huff-mode-group">
+        <button class="pill" data-huffmode="appendix" type="button">부록 26군집 수정 Huff (11점 PCHIP 단조 보간)</button>
+        <button class="pill active" data-huffmode="general" type="button">기존 일반 4분위 곡선</button>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field-box">
+        <span class="field-label">군집지역 (부록 &lt;표.3&gt; 지역구분 1~26)</span>
+        <select id="huff-cluster">
+          <option value="">— 미지정 (수동 선택) —</option>
+          <option value="1">군집 1</option><option value="2">군집 2</option><option value="3">군집 3</option><option value="4">군집 4</option><option value="5">군집 5</option><option value="6">군집 6</option><option value="7">군집 7</option><option value="8">군집 8</option><option value="9">군집 9</option><option value="10">군집 10</option><option value="11">군집 11</option><option value="12">군집 12</option><option value="13">군집 13</option><option value="14">군집 14</option><option value="15">군집 15</option><option value="16">군집 16</option><option value="17">군집 17</option><option value="18">군집 18</option><option value="19">군집 19</option><option value="20">군집 20</option><option value="21">군집 21</option><option value="22">군집 22</option><option value="23">군집 23</option><option value="24">군집 24</option><option value="25">군집 25</option><option value="26">군집 26</option>
+        </select>
+      </div>
+      <div class="field-box">
+        <span class="field-label">초과확률 (별첨-2 10~90%, 표준 50%)</span>
+        <select id="huff-exceed">
+          <option value="10">10%</option>
+          <option value="20">20%</option>
+          <option value="30">30%</option>
+          <option value="40">40%</option>
+          <option value="50" selected>50% (표준 기본)</option>
+          <option value="60">60%</option>
+          <option value="70">70%</option>
+          <option value="80">80%</option>
+          <option value="90">90%</option>
+        </select>
+      </div>
+      <div class="field-box">
+        <span class="field-label">현재 Huff 적용 상태</span>
+        <div id="huff-mode-info" style="font-size:12.5px;font-weight:600;padding-top:4px;">-</div>
+      </div>
+    </div>
+    <div class="formula-box" id="huff-prov-note"><strong>출처</strong> · 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 — 별첨-2 수정 Huff(26군집 × 4분위 × 9초과확률 = 936곡선)는 <strong>공식 11점 표의 PCHIP 단조 보간</strong>을 사용합니다(파생 다항식 계수 미사용). 표준 기본: <strong>3분위 · 초과확률 50%</strong>.</div>
+
     <div class="grid-3">
       <div class="field-box">
         <span class="field-label">유역면적 A (㎢) — 25.9㎢ 이상 시 ARF 적용</span>
@@ -978,8 +1029,8 @@
       <table id="tbl-huff"></table>
     </div>
 
-    <div class="sub-head">Huff 6종 보기 <small>4분위 일반 곡선 · 부록 26군집 수정 Huff 계수 미적용 · 미리보기 지속기간 <span id="huff-view-dur">6</span>시간</small></div>
-    <div class="formula-box">아래 6종 보기는 5단계 위쪽 <strong>미리보기 강우지속기간</strong>과 <strong>Huff 분위</strong> 선택에 즉시 연동됩니다. 모든 그래프에 제목·축·단위·범례·지점명을 표시하며, 무차원 누가곡선은 시작 0·종료 1·단조증가와 총우량 보존(Σ구간강우량 = 면적확률강우량)을 검증합니다. 현재 곡선은 4분위 일반 11점 곡선이며 <strong>[일반 4분위 · 부록 26군집 미적용]</strong>입니다(군집별 수정 Huff 회귀상수는 부록 별권 자료 필요 — 3차).</div>
+    <div class="sub-head">Huff 6종 보기 <small><span id="huff-mode-small">4분위 일반 곡선 · 부록 26군집 미적용</span> · 미리보기 지속기간 <span id="huff-view-dur">6</span>시간</small></div>
+    <div class="formula-box">아래 6종 보기는 5단계 위쪽 <strong>미리보기 강우지속기간</strong>·<strong>Huff 분위</strong>·<strong>적용 모드(부록 26군집 수정 Huff / 기존 일반 4분위)·군집·초과확률</strong> 선택에 즉시 연동됩니다. 모든 그래프에 제목·축·단위·범례·지점명을 표시하며, 무차원 누가곡선은 시작 0·종료 1·단조증가와 총우량 보존(Σ구간강우량 = 면적확률강우량)을 검증합니다. 부록 모드에서는 <strong>[2019.07 부록 별첨-2 · 군집 X · Y분위 · Z% · PCHIP 단조 보간]</strong>, 일반 모드에서는 <strong>[일반 4분위 · 부록 26군집 미적용]</strong> 배지로 표시됩니다.</div>
     <div class="pill-group" id="huff-view-tabs">
       <button class="pill active" data-huffview="1" type="button">① 무차원 누가곡선</button>
       <button class="pill" data-huffview="2" type="button">② 총우량 주상도</button>
@@ -1290,6 +1341,99 @@ const HUFF_CURVES = {
   4: [0, 0.03, 0.07, 0.12, 0.19, 0.28, 0.39, 0.54, 0.74, 0.91, 1.0]
 };
 
+// ══════════════════════════════════════════════════════════════════
+// 3차: 2019.07 부록 26군집 수정 Huff — 공식 11점 표 · Fritsch–Carlson PCHIP 단조 3차 보간
+// ══════════════════════════════════════════════════════════════════
+function pchipSlopes(xs, ys) {
+  const n = xs.length;
+  const h = new Array(n - 1), d = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) { h[i] = xs[i + 1] - xs[i]; d[i] = (ys[i + 1] - ys[i]) / h[i]; }
+  const m = new Array(n).fill(0);
+  if (n === 2) { m[0] = d[0]; m[1] = d[0]; return m; }
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] > 0) {
+      const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1];
+      m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+    } else {
+      m[i] = 0;
+    }
+  }
+  const endSlope = (h0, h1, d0, d1) => {
+    let s = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1);
+    if (s * d0 <= 0) s = 0;
+    else if (d0 * d1 <= 0 && Math.abs(s) > 3 * Math.abs(d0)) s = 3 * d0;
+    return s;
+  };
+  m[0] = endSlope(h[0], h[1], d[0], d[1]);
+  m[n - 1] = endSlope(h[n - 2], h[n - 3], d[n - 2], d[n - 3]);
+  return m;
+}
+function pchipBuild(points01) {
+  const n = points01.length;
+  const xs = points01.map((_, i) => i / (n - 1));
+  const slopes = pchipSlopes(xs, points01);
+  const evalAt = (x) => {
+    if (x <= xs[0]) return points01[0];
+    if (x >= xs[n - 1]) return points01[n - 1];
+    const idx = Math.min(n - 2, Math.floor(x * (n - 1)));
+    const h = xs[idx + 1] - xs[idx];
+    const t = (x - xs[idx]) / h;
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * points01[idx] + (t3 - 2 * t2 + t) * h * slopes[idx]
+         + (-2 * t3 + 3 * t2) * points01[idx + 1] + (t3 - t2) * h * slopes[idx + 1];
+  };
+  // 0→1 구간을 1/500 간격 501점으로 훑어 비감소(단조증가) 확인
+  let mono = true, prev = evalAt(0);
+  for (let k = 1; k <= 500; k++) { const v = evalAt(k / 500); if (v < prev - 1e-12) { mono = false; break; } prev = v; }
+  return { points: points01.slice(), xs, slopes, eval: evalAt, mono };
+}
+const HUFF_APPENDIX_CACHE = {};
+function generalHuffCurve(quartile) {
+  const c = HUFF_CURVES[quartile] || HUFF_CURVES[3];
+  // 기존 일반 4분위: 11점 사이 선형보간 (1·2차 회귀 기준값 보존 — 변경 금지)
+  const evalAt = (x) => {
+    const pct = Math.max(0, Math.min(10, x * 10));
+    const i0 = Math.floor(pct), i1 = Math.min(10, i0 + 1), frac = pct - i0;
+    return c[i0] * (1 - frac) + c[i1] * frac;
+  };
+  return { kind: 'general', quartile, points: c.slice(), eval: evalAt,
+    mono: c.every((v, i) => i === 0 || v >= c[i - 1] - 1e-12),
+    tag: '[일반 4분위 · 부록 26군집 미적용]' };
+}
+function appendixHuffCurve(quartile, cluster, exceed) {
+  const key = `${cluster}:${quartile}:${exceed}`;
+  if (HUFF_APPENDIX_CACHE[key]) return HUFF_APPENDIX_CACHE[key];
+  const huff = state.appendix && state.appendix.huff;
+  const cl = huff && huff.clusters ? huff.clusters[String(cluster)] : null;
+  const pctArr = cl && cl[String(quartile)] ? cl[String(quartile)][String(exceed)] : null;
+  if (!pctArr || pctArr.length !== 11) return null;
+  const pts = pctArr.map(v => v / 100);
+  const pc = pchipBuild(pts);
+  const curve = { kind: 'appendix', quartile, cluster, exceed, points: pts, officialPct: pctArr,
+    xs: pc.xs, slopes: pc.slopes, eval: pc.eval, mono: pc.mono,
+    tag: `[2019.07 부록 별첨-2 · 군집 ${cluster} · ${quartile}분위 · ${exceed}% · PCHIP 단조 보간]` };
+  HUFF_APPENDIX_CACHE[key] = curve;
+  return curve;
+}
+function activeHuffCurve(quartileNow) {
+  const q = quartileNow || state.quartile || 3;
+  if (state.huffMode === 'appendix' && state.huffCluster && state.appendix && state.appendix.huff) {
+    const c = appendixHuffCurve(q, state.huffCluster, state.huffExceed || 50);
+    if (c) return c;
+  }
+  return generalHuffCurve(q);
+}
+function setHuffMode(mode, doRender) {
+  state.huffMode = (mode === 'appendix') ? 'appendix' : 'general';
+  if (state.huffMode === 'appendix' && !state.huffCluster) {
+    const lite = state.appendix && state.appendix.lite;
+    const a = (lite && state.currentAsosCode) ? lite.asos[String(state.currentAsosCode)] : null;
+    state.huffCluster = (a && a.matched) ? a.cluster : 1;
+  }
+  computeStep5And6();
+  if (doRender !== false) renderAll();
+}
+
 let state = {
   step: 1,
   cfMode: 'reg',
@@ -1366,7 +1510,14 @@ let state = {
   TcAuto: null,
   KAuto: null,
   critFineActive: false,
-  critFine: null
+  critFine: null,
+  // ── 3차 부록 상태 (2019.07 부록 별첨 26군집·수정 Huff·별첨-3) ──
+  huffMode: 'general',   // 'general' = 기존 일반 4분위 | 'appendix' = 부록 26군집 수정 Huff(PCHIP)
+  huffCluster: null,     // 1~26 (부록 <표.3> 지역구분 번호)
+  huffExceed: 50,        // 별첨-2 초과확률 10~90%
+  currentAsosCode: null, // 현재 불러온 실측 ASOS 지점 코드(문자열). 샘플·업로드 자료는 null
+  bc3Open: true,         // 4단계 별첨-3 참고 대조 패널 펼침 상태
+  appendix: { lite: null, huff: null, ref: null, refPromise: null, fullGa: null, fullNa: null, fullPromise: null }
 };
 
 function generateSampleCSV() {
@@ -1462,6 +1613,11 @@ function looksCumulativeRow(row) {
 function parseRawData(text, opts) {
   opts = opts || {};
   const isSample = !!opts.isSample;
+  // 샘플·업로드 자료는 ASOS 지점 매핑이 없으므로 부록 Huff 자동 지정을 해제하고 기존 일반 4분위로 되돌린다
+  state.currentAsosCode = null;
+  state.huffMode = 'general';
+  state.huffCluster = null;
+  state.huffExceed = 50;
   const fmt = document.getElementById('data-format').value;
   const scale = parseFloat(document.getElementById('unit-scale').value) || 1;
   const seasonMode = (document.getElementById('season-mode')?.value) || 'all';
@@ -2158,14 +2314,14 @@ function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb,
   // dt 기본 10분(1/6 hr). dtHr 인자로 시간간격 민감도 검증(예: 5분=1/12) 가능
   const dt = (dtHr && dtHr > 0) ? dtHr : 1 / 6; // hr
   const nRain = Math.max(1, Math.round(D_hr / dt));
-  const curve = HUFF_CURVES[quartile];
+  const curveObj = activeHuffCurve(quartile);
 
   // Interpolate Huff cumulative rainfall
+  //  · 일반 4분위 모드: 기존 11점 선형보간 그대로 (1·2차 회귀 기준값 보존)
+  //  · 부록 26군집 모드: 공식 11점 표의 PCHIP 단조 3차 보간
   const cumP = [0];
   for (let i = 1; i <= nRain; i++) {
-    const pct = (i / nRain) * 10; // 0..10 index
-    const i0 = Math.floor(pct), i1 = Math.min(10, i0 + 1), frac = pct - i0;
-    const hVal = curve[i0] * (1 - frac) + curve[i1] * frac;
+    const hVal = curveObj.eval(i / nRain);
     cumP.push(totalRain_mm * hVal);
   }
 
@@ -2239,6 +2395,7 @@ function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb,
   return {
     D_hr, dt, totalRain_mm, totalPe_mm: cumPe[nRain],
     incP, incPe, Q, Qp, Tp_hr: TpIdx * dt,
+    huffKind: curveObj.kind, huffCluster: curveObj.cluster || null, huffExceed: curveObj.exceed || null,
     verify: {
       dtMin: dt * 60,
       uhVol, uhExpected, uhRatio: uhVol / uhExpected,
@@ -2614,6 +2771,210 @@ function renderDataQcNote() {
   el.innerHTML = parts.join('<br>');
 }
 
+
+// ══════════════════════════════════════════════════════════════════
+// 3차: 부록 <표.3> 군집 자동 지정 · 적용 모드 UI · 별첨-3 참고 대조
+// ══════════════════════════════════════════════════════════════════
+function appendixAsosInfo(code) {
+  const lite = state.appendix && state.appendix.lite;
+  if (!lite || !code) return null;
+  return lite.asos[String(code)] || null;
+}
+function applyStationAppendixMatch() {
+  const a = appendixAsosInfo(state.currentAsosCode);
+  if (a && a.matched) {
+    state.huffCluster = a.cluster;
+    state.huffMode = 'appendix';
+    state.huffExceed = 50;
+    const qsel = document.getElementById('huff-quartile');
+    if (qsel) qsel.value = '3';
+    ensureBc3Ref();
+    return true;
+  }
+  if (state.currentAsosCode) {
+    // 부록 615개 목록 미매칭(백령도·울릉도 등) → 일반 4분위 유지, 군집 수동 선택 가능
+    state.huffCluster = null;
+    state.huffMode = 'general';
+    state.huffExceed = 50;
+  }
+  return false;
+}
+function updateClusterInfo() {
+  const el = document.getElementById('cluster-info');
+  if (!el) return;
+  const header = '<strong>2019.07 부록 &lt;표.3&gt; 관측소 군집 정보</strong> · ';
+  const sel = document.getElementById('kma-station');
+  const code = sel ? sel.value : '';
+  const lite = state.appendix && state.appendix.lite;
+  if (!lite) { el.innerHTML = header + '부록 615개 지점 목록을 불러오는 중입니다.'; return; }
+  if (code === 'custom') {
+    el.innerHTML = header + '직접입력 지점 — 부록 615개 목록 자동 매칭 없음 · <span class="tag warn">미매칭 — 수동 선택 가능</span> (5단계에서 군집 1~26 직접 선택)';
+    return;
+  }
+  const a = lite.asos[String(code)];
+  if (!a) {
+    el.innerHTML = header + `ASOS ${escXml(code)} → 부록 615개 목록에서 <span class="tag warn">미매칭 — 수동 선택 가능</span> (5단계에서 군집 1~26 직접 선택)`;
+    return;
+  }
+  if (!a.matched) {
+    el.innerHTML = header + `ASOS <strong>${escXml(code)} ${escXml(a.name)}</strong> → <span class="tag warn">미매칭 — 수동 선택 가능</span> · 사유: ${escXml(a.reason || '-')}` + (a.note_candidate ? `<br><span style="font-size:11.5px;color:var(--quiet);">참고: ${escXml(a.note_candidate)}</span>` : '');
+    return;
+  }
+  const activeTxt = (state.currentAsosCode === String(code) && !state.isSample)
+    ? ` · <span class="verify-ok">현재 불러온 자료에 적용 중</span> (5단계 부록 수정 Huff ${state.huffMode === 'appendix' ? '자동 활성화' : '대기'})`
+    : ' · <span style="color:var(--quiet);">저장된 데이터를 불러오면 자동 적용</span>';
+  const org = (lite.bycode && lite.bycode[a.appendix_code]) ? lite.bycode[a.appendix_code][1] : '기상청';
+  el.innerHTML = header + `ASOS <strong>${escXml(code)} ${escXml(a.name)}</strong> → 부록 지점코드 <strong>${a.appendix_code}</strong> (${escXml(a.appendix_name)}) · <strong>군집 ${a.cluster}</strong> · ${escXml(org)} · 권역 ${escXml(a.basin)} · 관측 ${a.obs_years}년${a.match_type === 'probable_alias' ? ' · <span class="tag warn">유사명칭 잠정 매칭</span>' : ''}${activeTxt}`;
+}
+function syncHuffModeUI() {
+  const grp = document.getElementById('huff-mode-group');
+  if (!grp) return;
+  const mode = state.huffMode === 'appendix' ? 'appendix' : 'general';
+  grp.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.huffmode === mode));
+  const selC = document.getElementById('huff-cluster');
+  if (selC) selC.value = state.huffCluster ? String(state.huffCluster) : '';
+  const selE = document.getElementById('huff-exceed');
+  if (selE) selE.value = String(state.huffExceed || 50);
+  const qSel = document.getElementById('huff-quartile');
+  const qNow = qSel ? (parseInt(qSel.value, 10) || 3) : 3;
+  const info = document.getElementById('huff-mode-info');
+  const small = document.getElementById('huff-mode-small');
+  const a = appendixAsosInfo(state.currentAsosCode);
+  if (mode === 'appendix' && state.huffCluster && state.appendix.huff) {
+    const warn = (qNow !== 3) || ((state.huffExceed || 50) !== 50);
+    if (info) info.innerHTML = `2019.07 부록 별첨-2 수정 Huff · PCHIP 단조 보간` + (warn ? ' <span class="verify-bad">⚠ 표준(3분위·50%) 외</span>' : '') + `<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">${a && a.matched ? `ASOS ${escXml(state.currentAsosCode)} ${escXml(a.name)} 자동 매칭 → 군집 ${a.cluster}` : `군집 ${state.huffCluster} 수동 선택`}</span>`;
+    if (small) small.textContent = `2019.07 부록 별첨-2 수정 Huff · 군집 ${state.huffCluster} · ${qNow}분위 · 초과확률 ${state.huffExceed || 50}% · PCHIP 단조 보간`;
+  } else {
+    if (info) info.innerHTML = `기존 일반 4분위 곡선 (부록 26군집 미적용)` + (a && a.matched ? `<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">ASOS ${escXml(state.currentAsosCode)} ${escXml(a.name)} → 군집 ${a.cluster} 매칭 — 부록 모드로 전환하면 수정 Huff 적용</span>` : (state.currentAsosCode ? '<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">부록 미매칭 — 부록 모드에서 군집 1~26 수동 선택 가능</span>' : ''));
+    if (small) small.textContent = '4분위 일반 곡선 · 부록 26군집 미적용';
+  }
+}
+function ensureBc3Ref() {
+  if (state.appendix.ref) return Promise.resolve(state.appendix.ref);
+  if (!state.appendix.refPromise) {
+    state.appendix.refPromise = fetch('data/appendix_2019/byeolcheom3_asos_ref.json')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { state.appendix.ref = d || { error: true, stations: {} }; renderByeolcheom3(); return state.appendix.ref; })
+      .catch(() => { state.appendix.ref = { error: true, stations: {} }; renderByeolcheom3(); return state.appendix.ref; });
+  }
+  return state.appendix.refPromise;
+}
+function ensureBc3Full() {
+  if (state.appendix.fullGa && state.appendix.fullNa) return Promise.resolve();
+  if (!state.appendix.fullPromise) {
+    state.appendix.fullPromise = Promise.all([
+      fetch('data/appendix_2019/byeolcheom3_rainfall_probs_615.json').then(r => r.ok ? r.json() : null),
+      fetch('data/appendix_2019/byeolcheom3_intensity_coeffs_615.json').then(r => r.ok ? r.json() : null)
+    ]).then(([ga, na]) => {
+      state.appendix.fullGa = ga || { error: true, stations: {} };
+      state.appendix.fullNa = na || { error: true, stations: {} };
+      renderByeolcheom3();
+    }).catch(() => null);
+  }
+  return state.appendix.fullPromise;
+}
+function bc3StationData(acode) {
+  const ref = state.appendix.ref;
+  if (ref && ref.stations && ref.stations[acode]) return ref.stations[acode];
+  const ga = state.appendix.fullGa, na = state.appendix.fullNa;
+  if (ga && na && ga.stations && na.stations && ga.stations[acode] && na.stations[acode]) {
+    return { ga: ga.stations[acode], na: na.stations[acode] };
+  }
+  return null;
+}
+const BC3_DISCLAIMER = '※ 부록 수치는 2017년 자료 기준 참고용이며, 관측 기간(~2026년)·분포형(GEV vs Gumbel)이 다르므로 직접 대체하지 말고 대조·검토용으로 활용하세요.';
+function renderByeolcheom3() {
+  const body = document.getElementById('bc3-body');
+  if (!body) return;
+  body.classList.toggle('hidden', !state.bc3Open);
+  const btn = document.getElementById('btn-bc3-toggle');
+  if (btn) btn.textContent = state.bc3Open ? '접기' : '펼치기';
+  const noteEl = document.getElementById('bc3-note');
+  const cmpTbl = document.getElementById('tbl-bc3-cmp');
+  const naTbl = document.getElementById('tbl-bc3-na');
+  const naNote = document.getElementById('bc3-na-note');
+  const code = state.currentAsosCode;
+  const a = appendixAsosInfo(code);
+  const acode = (a && a.matched) ? a.appendix_code : null;
+  if (!acode) {
+    if (noteEl) noteEl.innerHTML = `<strong>별첨-3 공식 지역빈도 참고 대조</strong> · 현재 관측소는 부록 별첨-3(615지점)에 매칭되지 않았습니다(샘플/업로드 자료${code ? ' 또는 부록 미수록 지점' : ''}). 1단계에서 실측 ASOS 저장 DB를 불러오면 현재 분석값과 부록 별첨-3(GEV, ~2017년) 대조표·강우강도식 계수가 표시됩니다.<br>${BC3_DISCLAIMER}`;
+    if (cmpTbl) cmpTbl.innerHTML = '';
+    if (naTbl) naTbl.innerHTML = '';
+    if (naNote) naNote.textContent = '-';
+    return;
+  }
+  const st = bc3StationData(acode);
+  if (!st) {
+    const ref = state.appendix.ref;
+    if (!ref) { ensureBc3Ref(); }
+    else if (ref.error || (state.appendix.fullGa && state.appendix.fullGa.error)) {
+      if (noteEl) noteEl.innerHTML = `<strong>별첨-3 공식 지역빈도 참고 대조</strong> · 별첨-3 대조 데이터를 불러오지 못했습니다(로컬 파일/네트워크 확인 필요).<br>${BC3_DISCLAIMER}`;
+      return;
+    } else {
+      ensureBc3Full();
+    }
+    if (noteEl) noteEl.innerHTML = `<strong>별첨-3 공식 지역빈도 참고 대조</strong> · 지점 ${acode} 데이터를 불러오는 중입니다...<br>${BC3_DISCLAIMER}`;
+    return;
+  }
+  const ref = state.appendix.ref;
+  const meta = (ref && ref.meta) ? ref.meta : { compare_durations_hr: [1, 2, 3, 6, 12, 24, 48, 72], return_periods_yr: [2, 3, 5, 10, 20, 30, 50, 70, 80, 100, 200, 300, 500], durations_hr: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 36, 48, 60, 72] };
+  const durs = meta.compare_durations_hr;
+  const rps = meta.return_periods_yr;
+  const T = state.T || 50;
+  const Td = rps.includes(T) ? T : rps.reduce((p, c) => Math.abs(c - T) < Math.abs(p - T) ? c : p, 50);
+  const gRow = st.ga[String(Td)];
+  const stName = (a && (a.appendix_name || a.name)) || acode;
+  const curLabel = state.freqMode === 'regional'
+    ? `현재 분석값 — 지역빈도해석 L-모멘트 (${Td}년, mm)`
+    : `현재 분석값 — 지점 Gumbel ${state.gumbelMethod === 'mom' ? 'MOM' : 'PWM'} (${Td}년, mm)`;
+  let hc = `<thead><tr><th>지속기간</th><th>${curLabel}</th><th>부록 별첨-3 지역빈도 GEV ~2017년 (${Td}년, mm)</th><th>차이 (부록−현재, mm)</th><th>상대차 (부록−현재)/현재 (%)</th></tr></thead><tbody>`;
+  for (const D of durs) {
+    const di = meta.durations_hr.indexOf(D);
+    const cur = (state.freq && state.freq[D] && state.freq[D].quantiles && Number.isFinite(state.freq[D].quantiles[Td])) ? state.freq[D].quantiles[Td] : null;
+    const app = (gRow && di >= 0 && Number.isFinite(gRow[di])) ? gRow[di] : null;
+    const diff = (cur !== null && app !== null) ? app - cur : null;
+    const rel = (diff !== null && cur > 0) ? (diff / cur * 100) : null;
+    hc += `<tr><td>${D}시간</td><td>${cur !== null ? cur.toFixed(1) : '-'}</td><td>${app !== null ? app.toFixed(1) : '-'}</td><td>${diff !== null ? (diff >= 0 ? '+' : '') + diff.toFixed(1) : '-'}</td><td>${rel !== null ? (rel >= 0 ? '+' : '') + rel.toFixed(1) + '%' : '-'}</td></tr>`;
+  }
+  hc += '</tbody>';
+  if (cmpTbl) cmpTbl.innerHTML = hc;
+  const curDesc = state.freqMode === 'regional' ? '지역빈도해석 L-모멘트 확률강우량' : `지점빈도 Gumbel ${state.gumbelMethod === 'mom' ? 'MOM' : 'PWM'} 확률강우량`;
+  if (noteEl) noteEl.innerHTML = `<strong>별첨-3 공식 지역빈도 참고 대조</strong> · 지점 <strong>${acode} ${escXml(stName)}</strong>` + (a ? ` (ASOS ${code} · 군집 ${a.cluster} · ${escXml(a.basin)})` : '') + ` · 선택 재현기간 <strong>${Td}년</strong> · 현재 분석값은 이 툴의 <strong>${curDesc}</strong>(mm), 부록은 <strong>별첨-3 가. 지역빈도해석 확률강우량(GEV분포, ~2017년)</strong> 값입니다(ARF·Thiessen 미적용 지점값).<br>${BC3_DISCLAIMER}`;
+  if (naNote) naNote.innerHTML = `<strong>별첨-3 나. 지역빈도해석 확률강우강도식 (전대수다항식형, ~2017년)</strong> · <code>ln(I) = a + b·ln(t<sub>h</sub>) + c·(ln t<sub>h</sub>)² + d·(ln t<sub>h</sub>)³ + e·(ln t<sub>h</sub>)⁴ + f·(ln t<sub>h</sub>)⁵ + g·(ln t<sub>h</sub>)⁶</code> (I: mm/hr, t<sub>h</sub>: hr) · 적용범위 1시간 이상(1시간 미만은 General형 유도) · 선택 재현기간 <strong>${Td}년</strong> 행 강조`;
+  let hn = '<thead><tr><th>재현기간(년)</th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th></tr></thead><tbody>';
+  for (const rp of rps) {
+    const co = st.na[String(rp)];
+    if (!co) continue;
+    hn += `<tr class="${rp === Td ? 'highlight' : ''}"><td>${rp}${rp === Td ? ' ★' : ''}</td>` + co.map(v => `<td>${Number(v).toFixed(6)}</td>`).join('') + '</tr>';
+  }
+  hn += '</tbody>';
+  if (naTbl) naTbl.innerHTML = hn;
+}
+async function loadAppendixData() {
+  try {
+    const [r1, r2] = await Promise.all([
+      fetch('data/appendix_2019/clusters_stations_lite.json'),
+      fetch('data/appendix_2019/huff_26_clusters_11pt.json')
+    ]);
+    if (!r1.ok || !r2.ok) return;
+    state.appendix.lite = await r1.json();
+    state.appendix.huff = await r2.json();
+    const selC = document.getElementById('huff-cluster');
+    const cl = state.appendix.lite.clusters || {};
+    if (selC) {
+      for (const opt of selC.options) {
+        const k = opt.value;
+        if (k && cl[k]) opt.text = `군집 ${k} (${cl[k].station_count}지점 · ${Object.keys(cl[k].org_counts || {}).join('/')})`;
+      }
+    }
+    updateClusterInfo();
+    if (state.currentAsosCode && !state.isSample) {
+      applyStationAppendixMatch();
+      if (state.years.length) { computeStep5And6(); renderAll(); }
+    }
+  } catch (e) { /* file:// 등 fetch 불가 환경은 무시 */ }
+}
+
 function renderAll() {
   const modeFixed = state.extractMode !== 'sliding';
   const rawSrc = (state.rawForMode && Object.keys(state.rawForMode).length) ? state.rawForMode : state.fixedAMS;
@@ -2856,17 +3217,33 @@ function renderAll() {
   drawHyetograph(pRes);
 
   const quartileNow = parseInt(document.getElementById('huff-quartile').value, 10) || 3;
+  const hcNow = activeHuffCurve(quartileNow);
+  const exceedNow = state.huffExceed || 50;
   const qNote = document.getElementById('huff-quartile-note');
-  if (qNote) qNote.innerHTML = quartileNow === 3
-    ? '<strong>Huff 분위</strong> · 표준지침 2.3(3) 기본 <strong>3분위 · 50% 분위</strong> 적용 중 · 현재 곡선: <span class="tag">일반 4분위 · 부록 26군집 미적용</span> (4분위 일반 11점 곡선 — 군집별 수정 Huff 회귀상수는 부록 별권 자료 필요)'
-    : `<strong>⚠ 표준지침 기본과 다른 조건</strong> · 지침 2.3(3)은 3분위 50%를 채택합니다. 현재 <strong>${quartileNow}분위</strong> 선택 — 표준 조건과 다른 참고용 비교입니다. · 현재 곡선: <span class="tag">일반 4분위 · 부록 26군집 미적용</span>`;
+  if (qNote) {
+    if (hcNow.kind === 'appendix') {
+      const warnQ = quartileNow !== 3;
+      const warnE = exceedNow !== 50;
+      const diffTxt = (warnQ || warnE)
+        ? `<br><span class="verify-bad">⚠ 표준지침 기본(3분위 · 초과확률 50%)과 다른 조건</span> — 현재 ${warnQ ? `<strong>${quartileNow}분위</strong>` : ''}${warnQ && warnE ? ' · ' : ''}${warnE ? `<strong>초과확률 ${exceedNow}%</strong>` : ''} 선택(표준 조건과 다른 참고용 비교).`
+        : ' — 표준지침 2.3(3) 기본 조건(3분위 · 초과확률 50%)과 일치합니다.';
+      qNote.innerHTML =
+        `<strong>Huff 시간분포 — 2019.07 부록 별첨-2 수정 Huff 적용 중</strong> · 군집 <strong>${hcNow.cluster}</strong> · <strong>${quartileNow}분위</strong> · 초과확률 <strong>${exceedNow}%</strong> · 현재 곡선: <span class="tag">${escXml(hcNow.tag)}</span>` + diffTxt +
+        `<br><span style="color:var(--quiet);font-size:11.5px;">출처: 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 · 공식 11점 표(0~100%)를 Fritsch–Carlson PCHIP 단조 3차 보간(파생 다항식 계수 미사용)</span>`;
+    } else if (quartileNow === 3) {
+      qNote.innerHTML = '<strong>Huff 분위</strong> · 표준지침 2.3(3) 기본 <strong>3분위 · 50% 분위</strong> 적용 중 · 현재 곡선: <span class="tag">일반 4분위 · 부록 26군집 미적용</span> (4분위 일반 11점 곡선 — 부록 26군집 수정 Huff는 모드 선택 또는 실측 ASOS DB 로드 시 자동 적용)';
+    } else {
+      qNote.innerHTML = `<strong>⚠ 표준지침 기본과 다른 조건</strong> · 지침 2.3(3)은 3분위 50%를 채택합니다. 현재 <strong>${quartileNow}분위</strong> 선택 — 표준 조건과 다른 참고용 비교입니다. · 현재 곡선: <span class="tag">일반 4분위 · 부록 26군집 미적용</span>`;
+    }
+  }
   const sumP = pRes.incP.reduce((a, b) => a + b, 0);
-  const curveQ = HUFF_CURVES[quartileNow];
-  const curveMono = curveQ.every((v, i) => i === 0 || v >= curveQ[i - 1] - 1e-12);
-  const curveEnds = Math.abs(curveQ[0]) < 1e-12 && Math.abs(curveQ[10] - 1) < 1e-12;
+  const curveQ = hcNow.points;
+  const curveLast = curveQ[curveQ.length - 1];
+  const curveMono = hcNow.mono;
+  const curveEnds = Math.abs(curveQ[0]) < 1e-12 && Math.abs(curveLast - 1) < 1e-12;
   const huffDiff = sumP - pRes.totalRain_mm;
   const huffEl = document.getElementById('huff-verify');
-  if (huffEl) huffEl.innerHTML = `<strong>Huff 시간분포 검증</strong> · 총우량 보존: Σ구간강우량 = <strong>${sumP.toFixed(3)}mm</strong> vs 면적확률강우량 <strong>${pRes.totalRain_mm.toFixed(3)}mm</strong> → 오차 ${Math.abs(huffDiff) < 1e-9 ? '0' : huffDiff.toExponential(2)} ${Math.abs(huffDiff) < 1e-6 ? '<span class="verify-ok">✓ 일치</span>' : '<span class="verify-bad">✗ 불일치</span>'} · 무차원 누가곡선 시작값 ${curveQ[0]} · 종료값 ${curveQ[10]} ${curveEnds ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 단조증가 ${curveMono ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm + 손실 ${(pRes.totalRain_mm - pRes.totalPe_mm).toFixed(1)}mm = 총우량 ${pRes.totalRain_mm.toFixed(1)}mm`;
+  if (huffEl) huffEl.innerHTML = `<strong>Huff 시간분포 검증</strong>${hcNow.kind === 'appendix' ? ` (2019.07 부록 별첨-2 · 군집 ${hcNow.cluster} · ${quartileNow}분위 · ${exceedNow}% · PCHIP 단조 보간)` : ''} · 총우량 보존: Σ구간강우량 = <strong>${sumP.toFixed(3)}mm</strong> vs 면적확률강우량 <strong>${pRes.totalRain_mm.toFixed(3)}mm</strong> → 오차 ${Math.abs(huffDiff) < 1e-9 ? '0' : huffDiff.toExponential(2)} ${Math.abs(huffDiff) < 1e-6 ? '<span class="verify-ok">✓ 일치</span>' : '<span class="verify-bad">✗ 불일치</span>'} · 무차원 누가곡선 시작값 ${curveQ[0]} · 종료값 ${curveLast} ${curveEnds ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 단조증가 ${curveMono ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'}${hcNow.kind === 'appendix' ? ` (PCHIP 501점 샘플링 비감소 ✓ · 공식 11점 = ${hcNow.officialPct.join(', ')}%)` : ''} · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm + 손실 ${(pRes.totalRain_mm - pRes.totalPe_mm).toFixed(1)}mm = 총우량 ${pRes.totalRain_mm.toFixed(1)}mm`;
 
   let h5 = '<thead><tr><th>구간(Δt)</th><th>총우량(mm)</th><th>유효우량(mm)</th><th>손실우량(mm)</th></tr></thead><tbody>';
   pRes.incP.slice(0, 24).forEach((p, i) => {
@@ -2928,6 +3305,9 @@ function renderAll() {
   }
   renderRouting(critRes);
   renderCalcStamp();
+  syncHuffModeUI();
+  updateClusterInfo();
+  renderByeolcheom3();
 }
 
 function renderRouting(critRes) {
@@ -3634,10 +4014,13 @@ function renderHuffViews(pRes, quartileNow) {
   const sumP = incP.reduce((a, b) => a + b, 0);
   const cum = [0];
   for (let i = 0; i < n; i++) cum.push(cum[i] + incP[i]);
-  const curve = HUFF_CURVES[quartileNow];
+  const hc = activeHuffCurve(quartileNow);
+  const curve = hc.points;
+  const curveLast = curve[curve.length - 1];
   const durTxt = fmtDurHr(D_hr);
-  const titleBase = `${quartileNow}분위 · ${durTxt} · ${stn}`;
-  const tag = '[일반 4분위 · 부록 26군집 미적용]';
+  const modeTxt = hc.kind === 'appendix' ? ` · 군집 ${hc.cluster} · 초과확률 ${hc.exceed}%` : '';
+  const titleBase = `${quartileNow}분위${modeTxt} · ${durTxt} · ${stn}`;
+  const tag = hc.tag;
   const durEl = document.getElementById('huff-view-dur');
   if (durEl) durEl.textContent = durTxt;
 
@@ -3653,14 +4036,15 @@ function renderHuffViews(pRes, quartileNow) {
   svgLineChart('svg-huff-curve', {
     xs: xs1, ys: curve, xMin: 0, xMax: 100, yMax: 1, yDp: 2, markers: true, color: '#38BDF8',
     title: `① 무차원 누가곡선 · ${titleBase}`,
-    subtitle: `${tag} · 시작 ${curve[0]} → 종료 ${curve[10]} · 단조증가 ${curve.every((v, i) => i === 0 || v >= curve[i - 1] - 1e-12) ? '✓' : '✗'}`,
+    subtitle: `${tag} · 시작 ${curve[0]} → 종료 ${curveLast} · 단조증가 ${hc.mono ? '✓' : '✗'}${hc.kind === 'appendix' ? ' (PCHIP 11점 표 보간)' : ''}`,
     xLabel: '시간비율 t/T (%)', yLabel: '누가강우비율 (P/Ptotal)', legend: '무차원 누가곡선 (0~1)',
     xTicks: [0, 20, 40, 60, 80, 100].map(x => ({ x, label: `${x}%` }))
   });
   let h1 = '<thead><tr><th>시간비율 t/T (%)</th><th>누가강우비율 (0~1)</th><th>비고</th></tr></thead><tbody>';
   curve.forEach((v, i) => {
-    const note = i === 0 ? '시작값 0' : (i === 10 ? '종료값 1' : (v >= curve[i - 1] - 1e-12 ? '단조 ✓' : '✗ 감소'));
-    h1 += `<tr><td>${i * 10}%</td><td>${v.toFixed(3)}</td><td>${note}</td></tr>`;
+    const isEnd = i === curve.length - 1;
+    const note = i === 0 ? '시작값 0' : (isEnd ? '종료값 1' : (v >= curve[i - 1] - 1e-12 ? '단조 ✓' : '✗ 감소'));
+    h1 += `<tr><td>${i * 10}%</td><td>${v.toFixed(3)}</td><td>${note}${hc.kind === 'appendix' ? ' (공식 11점 표)' : ''}</td></tr>`;
   });
   h1 += '</tbody>';
   document.getElementById('tbl-huff-curve').innerHTML = h1;
@@ -4457,6 +4841,7 @@ document.getElementById('btn-regional-load').addEventListener('click', async () 
     const base = valid[0];
     document.getElementById('station-name').value = `${base.name} 외 ${valid.length - 1}개소 (지역빈도)`;
     state.regionalSource = valid;
+    state.currentAsosCode = String(base.stnId);
     applyCachedAMS(base.data, `${base.name} 외 ${valid.length - 1}개소`);
     computeStep3And4();
     computeStep5And6();
@@ -4474,6 +4859,27 @@ document.getElementById('basin-area-6').addEventListener('input', (e) => {
   document.getElementById('basin-area').value = e.target.value;
   computeStep5And6();
   renderAll();
+});
+
+document.getElementById('huff-mode-group').addEventListener('click', (e) => {
+  const btn = e.target.closest('.pill[data-huffmode]');
+  if (!btn) return;
+  setHuffMode(btn.dataset.huffmode);
+});
+document.getElementById('huff-cluster').addEventListener('change', (e) => {
+  const v = parseInt(e.target.value, 10);
+  state.huffCluster = Number.isFinite(v) ? v : null;
+  state.huffMode = state.huffCluster ? 'appendix' : 'general';
+  computeStep5And6(); renderAll();
+});
+document.getElementById('huff-exceed').addEventListener('change', (e) => {
+  state.huffExceed = parseInt(e.target.value, 10) || 50;
+  if (state.huffMode !== 'appendix') state.huffMode = 'appendix';
+  computeStep5And6(); renderAll();
+});
+document.getElementById('btn-bc3-toggle').addEventListener('click', () => {
+  state.bc3Open = !state.bc3Open;
+  renderByeolcheom3();
 });
 
 ['target-period', 'huff-quartile', 'preview-dur', 'basin-area', 'arf-basin', 'manual-arf', 'basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'amc-mode', 'basin-qb', 'rch-L', 'rch-n', 'rch-R', 'rch-S', 'rch-X', 'rch-cv'].forEach(id => {
@@ -4570,6 +4976,7 @@ function refreshCachedLabels() {
 refreshCachedLabels();
 
 function applyCachedAMS(data, label) {
+  applyStationAppendixMatch();
   const yrs = Object.keys(data.fixedAMS).map(Number).sort((a, b) => a - b);
   state.isSample = false;
   state.seriesQC = null;
@@ -4643,6 +5050,7 @@ document.getElementById('btn-kma-cached').addEventListener('click', async () => 
       return;
     }
     document.getElementById('station-name').value = `${stnText}(${stnId}) ${data.minYear}~${data.maxYear}`;
+    state.currentAsosCode = String(stnId);
     applyCachedAMS(data, `${stnText}(${stnId})`);
     prog.innerHTML = `<strong>즉시 로드 완료</strong> · ${stnText}(${stnId}) ${data.minYear}~${data.maxYear} 데이터를 0.1초 만에 불러와 2~7단계 계산을 마쳤습니다.`;
   } catch (err) {
@@ -4659,6 +5067,7 @@ document.getElementById('kma-api-key').addEventListener('change', (e) => {
 
 document.getElementById('kma-station').addEventListener('change', (e) => {
   document.getElementById('kma-station-custom').classList.toggle('hidden', e.target.value !== 'custom');
+  updateClusterInfo();
 });
 
 
@@ -4705,6 +5114,7 @@ async function fetchCachedStation(stnId, startDt, endDt, season) {
   return { ok: true, stnId, minYear: Math.min(...yrs), maxYear: Math.max(...yrs), daysCount, daysByYear, excluded, fixedAMS, fixedTimeAMS, fixedMissing, dailyExt };
 }
 loadStaticStations();
+loadAppendixData();
 
 document.getElementById('btn-kma-fetch').addEventListener('click', async () => {
   if (location.protocol.startsWith('http') && !location.hostname.includes('127.0.0.1') && !location.hostname.includes('localhost')) {
