@@ -387,6 +387,14 @@
   .sub-head { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--text); }
   .sub-head small { font-weight: 500; color: var(--quiet); font-size: 12px; margin-left: 6px; }
   tr.corrected td { color: var(--amber) !important; }
+  /* ── 4차: 프로젝트 바·슬림 배지 ── */
+  details.proj-bar { background: var(--card); border-radius: 16px; padding: 10px 14px; }
+  details.proj-bar summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text); list-style: none; display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 28px; }
+  details.proj-bar summary::-webkit-details-marker { display: none; }
+  details.proj-bar summary .proj-slim { font-weight: 500; color: var(--quiet); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 65%; }
+  details.proj-bar[open] summary { margin-bottom: 10px; }
+  .status-ok { color: var(--green); font-weight: 700; }
+  .status-bad { color: var(--red); font-weight: 700; }
 </style>
 <link rel="stylesheet" href="/assets/studio-dark.css?v=20261228d">
 </head>
@@ -429,6 +437,22 @@
     </div>
   </div>
 
+  <details class="proj-bar" id="proj-info-bar">
+    <summary>📋 프로젝트 기본정보 <span class="proj-slim" id="proj-summary-text">프로젝트명·하천명·작성자 미입력 (눌러서 입력)</span></summary>
+    <div class="grid-3">
+      <div class="field-box"><span class="field-label">프로젝트명</span><input type="text" id="proj-name" placeholder="예: ○○천 홍수량 산정"></div>
+      <div class="field-box"><span class="field-label">하천명</span><input type="text" id="proj-river" placeholder="예: ○○천"></div>
+      <div class="field-box"><span class="field-label">작성자</span><input type="text" id="proj-author" placeholder="작성자/부서"></div>
+      <div class="field-box" style="grid-column:1/-1;"><span class="field-label">메모</span><input type="text" id="proj-memo" placeholder="사업명·검토 사항 등"></div>
+    </div>
+  </details>
+
+  <div class="sample-banner hidden" id="proj-restore-banner" style="background:rgba(96,165,250,.12);border-color:rgba(96,165,250,.5);color:var(--text);">
+    💾 <span id="proj-restore-text">이전에 저장한 프로젝트가 있습니다.</span>
+    <button class="btn btn-sm btn-key" id="btn-proj-restore-banner" type="button" style="margin-left:6px;">저장본 불러오기</button>
+    <button class="btn btn-sm" id="btn-proj-restore-close" type="button">닫기</button>
+  </div>
+
   <div class="sample-banner hidden" id="sample-banner" data-sample-only>
     ⚠ <strong>[샘플 데이터 · 실제 90일 분량]</strong> — 합성 30개년(1995~2024, 연 3일 · 총 90일 · 2,160시간)으로 만든 예제입니다. 실제 장기 관측자료가 아니므로 <strong>설계에 사용하지 마세요.</strong> 실제 계산은 1단계에서 기상청 ASOS·WAMIS·CSV 실측자료를 불러와 주세요.
   </div>
@@ -441,6 +465,7 @@
     <button class="step-chip" data-step="5"><span class="dot"></span>5. ARF·Huff 분포</button>
     <button class="step-chip" data-step="6"><span class="dot"></span>6. CN·Clark 홍수량</button>
     <button class="step-chip" data-step="7"><span class="dot"></span>7. 하도추적</button>
+    <button class="step-chip" data-step="8"><span class="dot"></span>8. 종합 결과·산출서</button>
   </div>
 
   <!-- STEP 1 -->
@@ -1151,6 +1176,29 @@
       </div>
     </div>
 
+    <div class="field-box">
+      <span class="field-label">Clark 시간-면적곡선 (t/Tc → 누적면적비 At/A · 지침 4.3.1 나(2))</span>
+      <div class="pill-group" id="timearea-mode-group">
+        <button class="pill active" data-tamode="clark" type="button">합성 시간-면적곡선(Clark)</button>
+        <button class="pill" data-tamode="user" type="button">사용자 입력(CSV/표 붙여넣기)</button>
+      </div>
+      <div id="timearea-user-box" class="hidden" style="margin-top:8px;">
+        <span class="field-label">t/Tc, 누적면적비 (한 줄에 하나 · 시작 0,0 · 종료 1,1 · 단조증가)</span>
+        <textarea id="timearea-input" spellcheck="false">0,0
+0.1,0.02
+0.2,0.08
+0.3,0.18
+0.4,0.32
+0.5,0.50
+0.6,0.68
+0.7,0.82
+0.8,0.92
+0.9,0.98
+1,1</textarea>
+      </div>
+      <div class="mini-note" id="timearea-status" style="padding-top:4px;">합성 시간-면적곡선(Clark) 적용 중 — t/Tc ≤ 0.5: 1.414·(t/Tc)^1.5, &gt; 0.5: 1 − 1.414·(1−t/Tc)^1.5</div>
+    </div>
+
     <div class="formula-box" id="basin-shape">-</div>
     <div class="formula-box" id="clark-params">-</div>
     <div class="formula-box verify-box hidden" id="crit-fine-summary"></div>
@@ -1178,6 +1226,19 @@
     <div class="formula-box mini-note" id="cn-schema-note">
       <strong>CN 자동산정 툴(<a href="/cn-calc/">/cn-calc/</a>) 결과 호환 스키마</strong> · ① CSV: <code>유역별_요약</code> 시트의 <code>소유역명, 유역면적(㎢), 면적가중_CN_II</code> 열(또는 <code>교차상세_내역</code> 시트의 <code>소유역명, 면적(㎡), CN_II</code> 열을 소유역별로 면적가중 합산) · ② JSON: <code>[{"소유역명":"본류A","유역면적(㎢)":12.4,"면적가중_CN_II":74.2}]</code> 형식 또는 <code>{"basins":[...]}</code> · 영문 키(<code>name, area_km2, cn2</code>)도 지원합니다. 엑셀(.xlsx)은 해당 시트를 CSV(UTF-8)로 저장한 뒤 불러오세요.
     </div>
+
+    <div class="sub-head">소유역 분할 · 합류 수문곡선 합성 <small>지침 4.3(2) 대유역(A ≥ 250㎢) · 소유역별 Clark 단위도 + 지체시간 → 합류 합성</small></div>
+    <div class="formula-box">소유역별 <strong>면적·L·H·α·CN-II·기저유량 Qb·지체시간(hr)</strong>을 입력하고 <strong>합류 수문곡선 합성 실행</strong>을 누르면, 각 소유역의 1~72시간 임계지속기간을 독립 산정해 Clark 수문곡선을 만든 뒤 지체시간만큼 이동해 시간별로 합산합니다(합류점 합성). 합성 결과는 참고용으로 표시되며, <strong>단일 유역 결과로 원복</strong>하면 6단계 임계지속기간 표와 상단 Qp(단일 유역) 기준으로 돌아갑니다.</div>
+    <div class="table-wrap" id="wrap-subbasin"><table id="tbl-subbasin"></table></div>
+    <div class="row">
+      <button class="btn btn-sm" id="btn-subbasin-add" type="button">+ 소유역 추가</button>
+      <button class="btn btn-sm btn-key" id="btn-subbasin-run" type="button">합류 수문곡선 합성 실행</button>
+      <button class="btn btn-sm" id="btn-subbasin-reset" type="button">단일 유역 결과로 원복</button>
+      <span class="mini-note" id="subbasin-area-note">-</span>
+    </div>
+    <div class="formula-box verify-box" id="subbasin-summary">소유역을 입력하고 [합류 수문곡선 합성 실행]을 눌러 주세요.</div>
+    <div class="chart-box hidden" id="subbasin-chart-box"><svg id="svg-subbasin" viewBox="0 0 640 240"></svg></div>
+    <div class="table-wrap hidden" id="wrap-subbasin-result"><table id="tbl-subbasin-result"></table></div>
 
     <div class="nav-footer">
       <button class="btn" onclick="goStep(5)">← 5단계</button>
@@ -1223,8 +1284,83 @@
       <svg id="svg-routing" viewBox="0 0 640 210"></svg>
     </div>
 
+    <div class="sub-head">전 지속기간(1~72h) 하도추적 · 하류 임계지속기간 재산정 <small>지침 4.3.2 · 임계지속기간 수문곡선뿐 아니라 1~72시간 전 지속기간 수문곡선을 일괄 추적</small></div>
+    <div class="row">
+      <button class="btn btn-sm btn-key" id="btn-routing-all" type="button">전 지속기간(1~72h) 일괄 하도추적 실행</button>
+      <span class="mini-note" id="routing-all-status">대기 — 버튼을 누르면 72개 수문곡선을 일괄 추적합니다.</span>
+    </div>
+    <div class="formula-box verify-box" id="routing-all-summary">전 지속기간 일괄 하도추적 미실행 — 기존 단일 임계지속기간 추적 결과는 위에 그대로 표시됩니다.</div>
+    <div class="table-wrap" id="wrap-routing-all"><table id="tbl-routing-all"></table></div>
+
     <div class="nav-footer">
       <button class="btn" onclick="goStep(6)">← 6단계</button>
+      <button class="btn btn-key" onclick="goStep(8)">8단계 · 종합 결과·산출서 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 8 -->
+  <section class="card hidden" id="panel-8">
+    <div class="row" style="justify-content:space-between;">
+      <h2>8단계 · 종합 결과 · 통합 산출서 <span class="tag warn hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
+    </div>
+    <p class="sub">프로젝트 요약·다중 재현기간 표·다중 산정지점 표·저장 및 내보내기(JSON / Excel 통합 산출서 / CSV)를 한 화면에 모아 실무 제출 직전 최종 점검을 합니다.</p>
+
+    <div class="sub-head">① 프로젝트 요약 <small>최종 점검</small></div>
+    <div class="formula-box verify-box" id="final-summary">-</div>
+
+    <div class="sub-head">② 다중 재현기간 일괄 계산표 <small>재현기간별 독립 임계지속기간 · 면적강우 · 유효우량 · 첨두시간 · 산정 첨두홍수량 Qp</small></div>
+    <div class="row">
+      <div class="field-box" style="flex:1;min-width:220px;">
+        <span class="field-label">추가 재현기간 T (년 · 쉼표 구분 · 예: 25, 150)</span>
+        <input type="text" id="multi-t-extra" value="">
+      </div>
+      <button class="btn btn-sm btn-key" id="btn-multi-run" type="button">다중 재현기간 일괄 계산</button>
+      <span class="mini-note" id="multi-period-status">8단계를 열면 자동 계산됩니다.</span>
+    </div>
+    <div class="table-wrap" id="wrap-multi-period"><table id="tbl-multi-period"></table></div>
+    <div class="formula-box" id="multi-period-note">-</div>
+
+    <div class="sub-head">③ 다중 산정지점 관리 <small>현재 계산 상태 스냅샷 · 불러오기 · 복제 · 삭제 · CSV 가져오기/내보내기</small></div>
+    <div class="row">
+      <div class="field-box" style="flex:1;min-width:200px;">
+        <span class="field-label">신규 산정지점명</span>
+        <input type="text" id="point-name" placeholder="예: ○○천 하류 (B지점)">
+      </div>
+      <button class="btn btn-sm btn-key" id="btn-point-add" type="button">현재 상태를 산정지점으로 추가</button>
+      <button class="btn btn-sm" id="btn-points-csv" type="button">산정지점 CSV 내보내기</button>
+      <label class="btn btn-sm file-label">산정지점 CSV 가져오기<input type="file" id="points-csv-file" accept=".csv,.txt"></label>
+    </div>
+    <div class="formula-box" id="points-status">-</div>
+    <div class="table-wrap" id="wrap-multi-points"><table id="tbl-multi-points"></table></div>
+
+    <div class="sub-head">④ 저장 · 내보내기 · 불러오기 <small>localStorage 저장/복원 · 프로젝트 JSON · Excel(.xlsx) 통합 산출서 · CSV</small></div>
+    <div class="row">
+      <button class="btn btn-sm btn-key" id="btn-proj-save" type="button">프로젝트 저장 (localStorage)</button>
+      <button class="btn btn-sm" id="btn-proj-restore" type="button">저장본 불러오기</button>
+      <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="autosave-toggle" style="width:auto;"> 자동저장</label>
+      <button class="btn btn-sm" id="btn-proj-json-export" type="button">프로젝트 JSON 내보내기</button>
+      <label class="btn btn-sm file-label">프로젝트 JSON 불러오기<input type="file" id="proj-json-file" accept=".json,application/json"></label>
+      <button class="btn btn-sm btn-key" id="btn-xlsx-export" type="button">Excel(.xlsx) 통합 산출서 내보내기</button>
+    </div>
+    <div class="row">
+      <button class="btn btn-sm" onclick="exportCSV('fixed')">CSV · 2단계 고정시간</button>
+      <button class="btn btn-sm" onclick="exportCSV('sliding')">CSV · 3단계 임의시간</button>
+      <button class="btn btn-sm" onclick="exportCSV('freq')">CSV · 4단계 DDF</button>
+      <button class="btn btn-sm" onclick="exportCSV('huff')">CSV · 5단계 Huff</button>
+      <button class="btn btn-sm" onclick="exportCSV('flood')">CSV · 6단계 최종 산출표</button>
+    </div>
+    <div class="formula-box" id="proj-io-status">저장·불러오기 상태 메시지가 여기에 표시됩니다. (자동저장은 기본 OFF — 켜면 입력 변경 시 localStorage에 자동 저장합니다)</div>
+
+    <div class="sub-head">⑤ 기존 도구 연동 <small>CN 자동산정 · 지형·단면 분석 · 횡단면 수리계산 · 3D 하천 뷰어</small></div>
+    <div class="formula-box" id="bridge-links">-</div>
+    <div class="row">
+      <button class="btn btn-sm" id="btn-bridge-refresh" type="button">요약 JSON 갱신</button>
+      <button class="btn btn-sm btn-key" id="btn-bridge-copy" type="button">요약 JSON 복사</button>
+    </div>
+    <textarea id="bridge-json" rows="6" readonly spellcheck="false" style="min-height:130px;font-family:ui-monospace,monospace;"></textarea>
+
+    <div class="nav-footer">
+      <button class="btn" onclick="goStep(7)">← 7단계</button>
       <button class="btn" onclick="goStep(1)">처음으로</button>
     </div>
   </section>
@@ -1257,6 +1393,7 @@
   <p>국토지리정보원·환경부·Autodesk의 공식 서비스가 아닙니다. 문의: <a href="mailto:penncom3@naver.com">penncom3@naver.com</a></p>
 </footer>
 
+<script src="vendor/xlsx.full.min.js"></script>
 <script>
 const DURATIONS = Array.from({ length: 72 }, (_, i) => i + 1);
 const TICK_DURATIONS = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36, 48, 72];
@@ -1517,7 +1654,25 @@ let state = {
   huffExceed: 50,        // 별첨-2 초과확률 10~90%
   currentAsosCode: null, // 현재 불러온 실측 ASOS 지점 코드(문자열). 샘플·업로드 자료는 null
   bc3Open: true,         // 4단계 별첨-3 참고 대조 패널 펼침 상태
-  appendix: { lite: null, huff: null, ref: null, refPromise: null, fullGa: null, fullNa: null, fullPromise: null }
+  appendix: { lite: null, huff: null, ref: null, refPromise: null, fullGa: null, fullNa: null, fullPromise: null },
+  // ── 3차 후반 · 4차 완결 상태 (2026-12-30) ──
+  projCreatedAt: null,   // 프로젝트 최초 생성 시각(ISO)
+  timeAreaMode: 'clark', // 'clark' = 합성 시간-면적곡선 | 'user' = 사용자 입력(CSV/표)
+  timeAreaParse: null,   // 사용자 입력 시간-면적곡선 검증 결과 { ok, error, points }
+  subbasins: {
+    rows: [
+      { id: 1, name: '소유역 A', A: 20, L: 8.0, H: 180, alpha: 1.45, cn2: 72, qb: 1.2, lag: 0 },
+      { id: 2, name: '소유역 B', A: 15, L: 6.5, H: 150, alpha: 1.45, cn2: 74, qb: 0.9, lag: 0.5 },
+      { id: 3, name: '소유역 C', A: 7.5, L: 5.0, H: 120, alpha: 1.45, cn2: 76, qb: 0.4, lag: 1.0 }
+    ],
+    nextId: 4, active: false, result: null
+  },
+  routingAllActive: false,
+  routingAll: null,
+  multiPeriod: { sig: null, rows: null, Tlist: null, ms: 0 },
+  multiPoints: { list: [], nextId: 1 },
+  autosave: false,
+  lastSavedAt: null
 };
 
 function generateSampleCSV() {
@@ -2336,10 +2491,13 @@ function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb,
   }
 
   // Clark Synthetic Time-Area Curve: At/A (지침 4.3.1 나(2) p.45)
+  // · 사용자 입력 시간-면적곡선 모드(유효 검증 통과 시)에서는 입력 곡선을 선형보간해 사용
+  const userTAPts = getActiveTimeAreaPoints();
   const timeArea = (t) => {
     if (t <= 0) return 0;
     if (t >= Tc) return 1;
     const r = t / Tc;
+    if (userTAPts) return evalUserTimeArea(userTAPts, r);
     if (r <= 0.5) return 1.414 * Math.pow(r, 1.5);
     return 1 - 1.414 * Math.pow(1 - r, 1.5);
   };
@@ -2396,6 +2554,7 @@ function computeClarkForDuration(D_hr, totalRain_mm, quartile, A, Tc, K, CN, Qb,
     D_hr, dt, totalRain_mm, totalPe_mm: cumPe[nRain],
     incP, incPe, Q, Qp, Tp_hr: TpIdx * dt,
     huffKind: curveObj.kind, huffCluster: curveObj.cluster || null, huffExceed: curveObj.exceed || null,
+    timeAreaKind: userTAPts ? 'user' : 'clark',
     verify: {
       dtMin: dt * 60,
       uhVol, uhExpected, uhRatio: uhVol / uhExpected,
@@ -3304,25 +3463,41 @@ function renderAll() {
     rNote.innerHTML = `<strong>표준지침 적용</strong> · 유역면적 ${state.A}㎢는 250㎢ 미만이므로 지침 4.1(1)의 <strong>Clark 합성단위도법(서경대 공식)</strong> 적용 대상입니다. (지침에 4㎢ 기준은 없으며, 합리식은 지침 규정이 아닌 실무 참고입니다.)`;
   }
   renderRouting(critRes);
+  renderRoutingAll();
   renderCalcStamp();
   syncHuffModeUI();
   updateClusterInfo();
   renderByeolcheom3();
+  renderProjectBar();
+  renderTimeAreaUI();
+  renderSubbasinDerived();
+  renderFinalSummary();
+  if (state.step === 8) {
+    ensureMultiPeriod();
+    renderMultiPeriodTable();
+    renderMultiPointsTable();
+    renderBridgeBox();
+  }
+  maybeAutosave();
 }
 
-function renderRouting(critRes) {
-  if (!critRes || !critRes.Q) return;
+function getRoutingParams() {
   const Lch = Math.max(0.1, parseFloat(document.getElementById('rch-L').value) || 8.0);
   const n = Math.max(0.01, parseFloat(document.getElementById('rch-n').value) || 0.035);
   const R = Math.max(0.1, parseFloat(document.getElementById('rch-R').value) || 2.5);
   const S = Math.max(0.0001, parseFloat(document.getElementById('rch-S').value) || 0.0025);
   const X = Math.min(0.49, Math.max(0, parseFloat(document.getElementById('rch-X').value) || 0.2));
   const cv = Math.max(1.0, parseFloat(document.getElementById('rch-cv').value) || 1.67);
+  return { Lch, n, R, S, X, cv };
+}
 
+// Muskingum 하도추적 공통 함수 — 단일 임계지속기간 추적과 전 지속기간(1~72h) 일괄 추적에서 공용
+function muskingumRoute(inflowQ, P, dt) {
+  dt = dt || (1 / 6); // 기본 10분(hr)
+  const { Lch, n, R, S, X, cv } = P;
   const V = (1 / n) * Math.pow(R, 2 / 3) * Math.sqrt(S);
   const c = cv * V;
   const K_tot = (Lch * 1000) / (c * 3600); // hr
-  const dt = 1 / 6; // 10 min
   const nSub = Math.max(1, Math.ceil(K_tot / (2 * dt)));
   const Ksub = K_tot / nSub;
   const denom = 2 * Ksub * (1 - X) + dt;
@@ -3331,8 +3506,8 @@ function renderRouting(critRes) {
   const C2 = (2 * Ksub * (1 - X) - dt) / denom;
 
   // 감수부 연장: 상류 유입이 기저유량 수준으로 돌아온 뒤에도 2K+2h를 더 추적해 유입·유출 용적을 닫는다
-  const inQ = [...critRes.Q];
-  const tailV = critRes.Q[critRes.Q.length - 1];
+  const inQ = [...inflowQ];
+  const tailV = inflowQ[inflowQ.length - 1];
   const extraSteps = Math.ceil((2 * K_tot) / dt) + 12;
   for (let i = 0; i < extraSteps; i++) inQ.push(tailV);
   let curQ = [...inQ];
@@ -3350,6 +3525,16 @@ function renderRouting(critRes) {
   let qpOut = 0, idxOut = 0;
   curQ.forEach((q, i) => { if (q > qpOut) { qpOut = q; idxOut = i; } });
   const tpOut = idxOut * dt;
+  return { V, c, K_tot, dt, nSub, Ksub, C0, C1, C2, inQ, outQ: curQ, qpOut, tpOut, clamped };
+}
+
+function renderRouting(critRes) {
+  if (!critRes || !critRes.Q) return;
+  const P = getRoutingParams();
+  const { Lch, n, R, S, X, cv } = P;
+  const dt = 1 / 6; // 10 min
+  const rt = muskingumRoute(critRes.Q, P, dt);
+  const { V, c, K_tot, nSub, Ksub, C0, C1, C2, inQ, outQ: curQ, qpOut, tpOut, clamped } = rt;
   const redPct = critRes.Qp > 0 ? ((critRes.Qp - qpOut) / critRes.Qp) * 100 : 0;
 
   document.getElementById('routing-summary').innerHTML =
@@ -3364,7 +3549,7 @@ function renderRouting(critRes) {
   const stabKX = 2 * Ksub * X <= dt + 1e-12;
   const stabK1X = dt <= 2 * Ksub * (1 - X) + 1e-12;
   const coeffSum = C0 + C1 + C2;
-  state.routingVerify = { inVol, outVol, diffPct, clamped, C0, C1, C2, coeffSum, stabKX, stabK1X, nSub, Ksub, dt, tpOut, redPct, delayHr: tpOut - critRes.Tp_hr, QpIn: critRes.Qp, QpOut: qpOut };
+  state.routingVerify = { inVol, outVol, diffPct, clamped, C0, C1, C2, coeffSum, stabKX, stabK1X, nSub, Ksub, dt, tpOut, redPct, delayHr: tpOut - critRes.Tp_hr, QpIn: critRes.Qp, QpOut: qpOut, V, c, K_tot };
   const rv = document.getElementById('routing-verify');
   if (rv) {
     const ok = (cond) => cond ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>';
@@ -3372,7 +3557,7 @@ function renderRouting(critRes) {
       `<strong>하도추적 질량보존 검증</strong> · 유입 유출용적 ΣQ·Δt·3600 = <strong>${inVol.toLocaleString('ko-KR', { maximumFractionDigits: 0 })} m³</strong> → 하류 추적 유출용적 <strong>${outVol.toLocaleString('ko-KR', { maximumFractionDigits: 0 })} m³</strong> (차이 ${diffPct.toFixed(4)}% — 초기 O₀=I₀·종단 경계 잔차) ${ok(Math.abs(diffPct) <= 0.05)}<br>` +
       `Muskingum 계수 <code>C0=${C0.toFixed(4)} · C1=${C1.toFixed(4)} · C2=${C2.toFixed(4)}</code> 합 = ${coeffSum.toFixed(6)} ${ok(Math.abs(coeffSum - 1) < 1e-6)} · 음수 클램프 <strong>${clamped}건</strong> ${ok(clamped === 0)}<br>` +
       `수치안정 조건 <code>2KX ≤ Δt ≤ 2K(1−X)</code>: 2KX=${(2 * Ksub * X).toFixed(4)} ≤ Δt=${dt.toFixed(4)} ≤ 2K(1−X)=${(2 * Ksub * (1 - X)).toFixed(4)} ${ok(stabKX && stabK1X)} (K_sub=${Ksub.toFixed(4)}hr · NSTPS=${nSub})<br>` +
-      `<span class="mini-note">지침 4.3.2 나 p.47 · Muskingum X=0.2 기본 · 현재는 임계지속기간 수문곡선 1개만 추적(모든 지속기간 추적·소유역 합류는 3차 범위)</span>`;
+      `<span class="mini-note">지침 4.3.2 나 p.47 · Muskingum X=0.2 기본 · 아래 [전 지속기간(1~72h) 일괄 하도추적]으로 72개 지속기간 수문곡선을 일괄 추적하고 하류 임계지속기간을 재산정할 수 있습니다(소유역 합류 합성은 6단계).</span>`;
   }
 
   const svg = document.getElementById('svg-routing');
@@ -3536,8 +3721,17 @@ function goStep(s) {
     btn.classList.toggle('active', bs === s);
     if (bs < s) btn.classList.add('done');
   });
-  for (let i = 1; i <= 7; i++) {
-    document.getElementById(`panel-${i}`).classList.toggle('hidden', i !== s);
+  for (let i = 1; i <= 8; i++) {
+    const p = document.getElementById(`panel-${i}`);
+    if (p) p.classList.toggle('hidden', i !== s);
+  }
+  if (s === 8) {
+    ensureMultiPeriod();
+    renderMultiPeriodTable();
+    renderMultiPointsTable();
+    renderBridgeBox();
+    renderFinalSummary();
+    renderFinalPanelMeta();
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -5218,6 +5412,1559 @@ document.getElementById('btn-kma-fetch').addEventListener('click', async () => {
     prog.innerHTML = `<strong>수집 완료</strong> · ${stnText}(${stnId}) ${y1}~${y2}년 총 <strong>${allLines.length - 1}일</strong> 시강우 자료를 받아 2~6단계 계산까지 마쳤습니다.`;
   }
 });
+
+// ═══════════════════════════════════════════════════════════════════
+// 3차 후반 · 4차 완결 (2026-12-30)
+//  ① 전 지속기간 하도추적·하류 임계지속기간 재산정  ② 소유역 분할·합류 합성
+//  ③ 사용자 입력 시간-면적곡선  ④ 다중 재현기간·다중 산정지점·도구 연동 브리지
+//  ⑤ 프로젝트 저장·JSON·localStorage 자동저장·Excel(.xlsx) 통합 산출서·8단계 종합 결과
+// ═══════════════════════════════════════════════════════════════════
+const FLOOD_STORAGE_KEY = 'riverstudio_flood_v4';
+const FLOOD_SCHEMA_VERSION = 4;
+const PROJ_INPUT_IDS = [
+  'proj-name', 'proj-river', 'proj-author', 'proj-memo',
+  'station-name', 'kma-station', 'kma-station-custom', 'kma-start-dt', 'kma-end-dt', 'season-mode',
+  'data-format', 'unit-scale', 'excl-missing-years', 'excl-incomplete-years',
+  'target-period', 'huff-quartile', 'preview-dur', 'huff-cluster', 'huff-exceed',
+  'basin-area', 'basin-area-6', 'arf-basin', 'manual-arf', 'basin-L', 'basin-H', 'basin-alpha', 'basin-cn2',
+  'amc-mode', 'basin-qb', 'clark-dt', 'tc-direct-toggle', 'tc-direct', 'k-direct', 'tc-direct-memo',
+  'rch-L', 'rch-n', 'rch-R', 'rch-S', 'rch-X', 'rch-cv',
+  'gof-dur', 'logpoly-range', 'logpoly-deg', 'logpoly-tmin', 'idf-custom-tmin',
+  'timearea-input', 'multi-t-extra'
+];
+
+function deepClone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+function ragaRound(v, d) { const p = Math.pow(10, d === undefined ? 2 : d); return Math.round(Number(v) * p) / p; }
+
+// ── 프로젝트 기본정보 바 ───────────────────────────────────────────
+function renderProjectBar() {
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const proj = { name: g('proj-name'), river: g('proj-river'), author: g('proj-author'), memo: g('proj-memo') };
+  state.project = proj;
+  const el = document.getElementById('proj-summary-text');
+  if (!el) return;
+  const parts = [proj.name, proj.river, proj.author ? `작성 ${proj.author}` : ''].filter(Boolean);
+  el.textContent = parts.length ? parts.join(' · ') + (proj.memo ? ` — ${proj.memo}` : '') : '프로젝트명·하천명·작성자 미입력 (눌러서 입력)';
+}
+
+// ── 사용자 입력 시간-면적곡선 (6단계) ─────────────────────────────
+let _taCacheText = null, _taCacheParsed = null;
+
+function parseTimeAreaCurve(text) {
+  const raw = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+  const lines = raw.split(/\r?\n/);
+  const pts = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+    const parts = line.split(/[,\t;]+|\s+/).filter(s => s !== '');
+    const nums = parts.map(p => Number(p));
+    if (!nums.every(v => Number.isFinite(v))) {
+      if (pts.length === 0 && i < 5) continue; // 헤더 행은 허용
+      return { ok: false, error: `${i + 1}행에 숫자가 아닌 값이 있습니다(‘${line.slice(0, 24)}’)`, points: null };
+    }
+    if (nums.length < 2) return { ok: false, error: `${i + 1}행: t/Tc와 누적면적비 2개 값이 필요합니다`, points: null };
+    pts.push({ t: nums[0], a: nums[1] });
+  }
+  if (pts.length < 2) return { ok: false, error: '최소 2개 이상의 (t/Tc, 누적면적비) 점이 필요합니다', points: null };
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (!(p.t >= 0 && p.t <= 1)) return { ok: false, error: `${i + 1}번째 점: t/Tc=${p.t}는 0~1 범위여야 합니다`, points: null };
+    if (!(p.a >= 0 && p.a <= 1)) return { ok: false, error: `${i + 1}번째 점: 누적면적비=${p.a}는 0~1 범위여야 합니다`, points: null };
+    if (i > 0) {
+      const q = pts[i - 1];
+      if (!(p.t > q.t + 1e-12)) return { ok: false, error: `t/Tc가 단조증가가 아닙니다 (${q.t} → ${p.t})`, points: null };
+      if (p.a < q.a - 1e-12) return { ok: false, error: `누적면적비가 단조증가가 아닙니다 (${q.a} → ${p.a})`, points: null };
+    }
+  }
+  if (Math.abs(pts[0].t) > 1e-6 || Math.abs(pts[0].a) > 1e-6) return { ok: false, error: '시작점은 (0, 0)이어야 합니다', points: null };
+  const last = pts[pts.length - 1];
+  if (Math.abs(last.t - 1) > 1e-6 || Math.abs(last.a - 1) > 1e-6) return { ok: false, error: '종료점은 (1, 1)이어야 합니다', points: null };
+  return { ok: true, error: null, points: pts };
+}
+
+function parseTimeAreaCurveCached(text) {
+  if (_taCacheText === text && _taCacheParsed) return _taCacheParsed;
+  _taCacheText = text;
+  _taCacheParsed = parseTimeAreaCurve(text);
+  return _taCacheParsed;
+}
+
+function evalUserTimeArea(pts, r) {
+  if (!pts || !pts.length) return 0;
+  if (r <= pts[0].t) return pts[0].a;
+  const last = pts[pts.length - 1];
+  if (r >= last.t) return last.a;
+  for (let i = 1; i < pts.length; i++) {
+    if (r <= pts[i].t) {
+      const p0 = pts[i - 1], p1 = pts[i];
+      const f = (r - p0.t) / Math.max(1e-12, p1.t - p0.t);
+      return p0.a + (p1.a - p0.a) * Math.max(0, Math.min(1, f));
+    }
+  }
+  return last.a;
+}
+
+function getActiveTimeAreaPoints() {
+  if (state.timeAreaMode !== 'user') return null;
+  const el = document.getElementById('timearea-input');
+  const txt = el ? el.value : '';
+  const parsed = parseTimeAreaCurveCached(txt);
+  state.timeAreaParse = parsed;
+  return parsed.ok ? parsed.points : null;
+}
+
+function renderTimeAreaUI() {
+  const grp = document.getElementById('timearea-mode-group');
+  if (!grp) return;
+  grp.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.tamode === state.timeAreaMode));
+  const box = document.getElementById('timearea-user-box');
+  if (box) box.classList.toggle('hidden', state.timeAreaMode !== 'user');
+  const st = document.getElementById('timearea-status');
+  if (!st) return;
+  if (state.timeAreaMode !== 'user') {
+    state.timeAreaParse = null;
+    st.innerHTML = '합성 시간-면적곡선(Clark) 적용 중 — t/Tc ≤ 0.5: <code>1.414·(t/Tc)<sup>1.5</sup></code>, &gt; 0.5: <code>1 − 1.414·(1−t/Tc)<sup>1.5</sup></code> (지침 4.3.1 나(2))';
+    return;
+  }
+  const el = document.getElementById('timearea-input');
+  const parsed = parseTimeAreaCurveCached(el ? el.value : '');
+  state.timeAreaParse = parsed;
+  if (parsed.ok) {
+    st.innerHTML = `<span class="verify-ok">✓ 사용자 입력 시간-면적곡선 적용 중</span> · ${parsed.points.length}점 · 시작 (0,0) ✓ · 종료 (1,1) ✓ · t/Tc·누적면적비 단조증가 ✓ · 선형보간 → Clark 합성곱 즉시 재계산`;
+  } else {
+    st.innerHTML = `<span class="verify-bad">⚠ 사용자 입력 시간-면적곡선 오류</span> — ${escXml(parsed.error)} · 검증 통과 전까지 합성 시간-면적곡선(Clark)으로 계산합니다.`;
+  }
+}
+
+// ── 소유역 분할 · 합류 합성 (6단계) ────────────────────────────────
+function subbasinRowsSig() { return state.subbasins.rows.map(r => r.id).join(','); }
+
+function renderSubbasinTable(force) {
+  const tbl = document.getElementById('tbl-subbasin');
+  if (!tbl) return;
+  const sig = subbasinRowsSig();
+  if (!force && tbl.dataset.sig === sig) return;
+  tbl.dataset.sig = sig;
+  let h = '<thead><tr><th>소유역명</th><th>면적(㎢)</th><th>L(km)</th><th>H(m)</th><th>α</th><th>CN-II</th><th>Qb(㎥/s)</th><th>지체시간(hr)</th><th>조작</th></tr></thead><tbody>';
+  for (const r of state.subbasins.rows) {
+    const v = x => (x === null || x === undefined || x === '') ? '' : x;
+    h += `<tr data-sb-row="${r.id}">
+      <td><input type="text" class="sb-name" data-sb-id="${r.id}" value="${escAttr(r.name ?? '')}" style="min-width:90px;"></td>
+      <td><input type="number" class="sb-A" data-sb-id="${r.id}" step="0.1" min="0" value="${v(r.A)}" style="width:72px;"></td>
+      <td><input type="number" class="sb-L" data-sb-id="${r.id}" step="0.1" min="0" value="${v(r.L)}" style="width:68px;"></td>
+      <td><input type="number" class="sb-H" data-sb-id="${r.id}" step="1" min="0" value="${v(r.H)}" style="width:68px;"></td>
+      <td><input type="number" class="sb-alpha" data-sb-id="${r.id}" step="0.05" min="0" value="${v(r.alpha)}" style="width:64px;"></td>
+      <td><input type="number" class="sb-cn2" data-sb-id="${r.id}" step="0.5" min="30" max="98" value="${v(r.cn2)}" style="width:64px;"></td>
+      <td><input type="number" class="sb-qb" data-sb-id="${r.id}" step="0.1" min="0" value="${v(r.qb)}" style="width:68px;"></td>
+      <td><input type="number" class="sb-lag" data-sb-id="${r.id}" step="0.1" min="0" value="${v(r.lag)}" style="width:68px;"></td>
+      <td><button type="button" class="btn btn-sm sb-dup" data-sb-id="${r.id}">복제</button> <button type="button" class="btn btn-sm sb-del" data-sb-id="${r.id}">삭제</button></td>
+    </tr>`;
+  }
+  h += '</tbody>';
+  tbl.innerHTML = h;
+}
+
+function renderSubbasinDerived() {
+  renderSubbasinTable(false);
+  const rows = state.subbasins.rows;
+  const sumA = rows.reduce((a, r) => { const v = Number(r.A); return a + (Number.isFinite(v) && v > 0 ? v : 0); }, 0);
+  const mainA = Math.max(0.1, parseFloat(document.getElementById('basin-area-6')?.value) || 0);
+  const note = document.getElementById('subbasin-area-note');
+  if (note) {
+    const diff = sumA - mainA;
+    note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 ${mainA.toFixed(2)} ㎢ ` + (Math.abs(diff) < 0.01 ? '<span class="verify-ok">✓ 일치</span>' : `<span class="verify-bad">⚠ 차이 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} ㎢</span>`);
+  }
+  renderSubbasinResult();
+}
+
+function runSubbasinSynthesis() {
+  if (!state.years.length || !state.freq || !state.freq[1]) return;
+  const T = state.T || parseInt(document.getElementById('target-period').value, 10) || 50;
+  const quartile = state.quartile || parseInt(document.getElementById('huff-quartile').value, 10) || 3;
+  const dtMinSel = state.dtMin || parseInt(document.getElementById('clark-dt')?.value, 10) || 10;
+  const dtHr = dtMinSel / 60;
+  const amc = document.getElementById('amc-mode').value;
+  const thi = thiessenFactor(T);
+  const factor = thi.active ? thi.factor : 1;
+  const t0 = performance.now();
+  const valid = [], errs = [];
+  for (const r of state.subbasins.rows) {
+    const A = Number(r.A), L = Number(r.L), H = Number(r.H), alpha = Number(r.alpha), cn2 = Number(r.cn2), qb = Number(r.qb) || 0, lag = Number(r.lag) || 0;
+    if (!(A > 0 && L > 0 && H > 0 && alpha > 0 && cn2 >= 30 && cn2 <= 98)) { errs.push(r.name || `행 ${r.id}`); continue; }
+    const Tc = 0.214 * L * Math.pow(H, -0.144);
+    const K = alpha * Math.pow(A / (L * L), 0.02) * Tc;
+    const CN = amc === '3' ? (23 * cn2) / (10 + 0.13 * cn2) : cn2;
+    let best = null;
+    for (const D of DURATIONS) {
+      const arf = getARF(A, D, T);
+      const pt = state.freq[D].quantiles[T] * factor;
+      const areaRain = pt * arf;
+      const res = computeClarkForDuration(D, areaRain, quartile, A, Tc, K, CN, qb, dtHr);
+      if (!best || res.Qp > best.Qp) best = { D, Qp: res.Qp, Tp_hr: res.Tp_hr, res, areaRain, ptRain: pt, arf, totalPe: res.totalPe_mm };
+    }
+    valid.push({ id: r.id, name: (r.name || '').trim() || `소유역 ${valid.length + 1}`, A, L, H, alpha, cn2, qb, lag, Tc, K, CN, critDur: best.D, Qp: best.Qp, Tp_hr: best.Tp_hr, Q: best.res.Q, totalRain: best.areaRain, totalPe: best.totalPe });
+  }
+  if (!valid.length) {
+    state.subbasins.active = false;
+    state.subbasins.result = null;
+    renderSubbasinResult();
+    return;
+  }
+  const sumQb = valid.reduce((a, r) => a + r.qb, 0);
+  const maxSteps = Math.max(...valid.map(r => r.Q.length + Math.max(0, Math.round((r.lag || 0) / dtHr))));
+  const Qc = new Array(maxSteps).fill(sumQb);
+  for (const r of valid) {
+    const off = Math.max(0, Math.round((r.lag || 0) / dtHr));
+    for (let i = 0; i < r.Q.length; i++) {
+      const idx = i + off;
+      if (idx >= Qc.length) Qc.push(sumQb);
+      Qc[idx] += (r.Q[i] - r.qb);
+    }
+  }
+  for (let i = 0; i < Qc.length; i++) if (Qc[i] < 0) Qc[i] = 0;
+  let qp = 0, idx = 0;
+  Qc.forEach((q, i) => { if (q > qp) { qp = q; idx = i; } });
+  state.subbasins.result = {
+    T, quartile, dtMin: dtMinSel, dtHr, sumQb, Q: Qc, Qp: qp, Tp_hr: idx * dtHr, rows: valid,
+    totalArea: valid.reduce((a, r) => a + r.A, 0), errors: errs, elapsedMs: performance.now() - t0
+  };
+  state.subbasins.active = true;
+  renderSubbasinResult();
+  renderFinalSummary();
+  if (state.step === 8) renderBridgeBox();
+}
+
+function renderSubbasinResult() {
+  const sumEl = document.getElementById('subbasin-summary');
+  const chartBox = document.getElementById('subbasin-chart-box');
+  const wrap = document.getElementById('wrap-subbasin-result');
+  const tbl = document.getElementById('tbl-subbasin-result');
+  const svg = document.getElementById('svg-subbasin');
+  if (!sumEl) return;
+  const res = state.subbasins.result;
+  if (!state.subbasins.active || !res) {
+    if (chartBox) chartBox.classList.add('hidden');
+    if (wrap) wrap.classList.add('hidden');
+    if (tbl) tbl.innerHTML = '';
+    sumEl.innerHTML = `단일 유역 결과 사용 중 — 6단계 임계지속기간 표와 상단 Qp(단일 유역) 기준입니다. 소유역을 입력하고 <strong>[합류 수문곡선 합성 실행]</strong>을 누르면 합류 합성 결과가 여기에 표시됩니다.`;
+    return;
+  }
+  if (chartBox) chartBox.classList.remove('hidden');
+  if (wrap) wrap.classList.remove('hidden');
+  const single = `단일 유역 6단계: 임계 ${state.critDur}시간 · Qp ${state.critQp.toFixed(1)} ㎥/s`;
+  sumEl.innerHTML = `<strong>소유역 합류 합성 결과</strong> (재현기간 ${res.T}년 · ${res.rows.length}개 소유역 · 총면적 <strong>${res.totalArea.toFixed(2)} ㎢</strong> · Δt ${res.dtMin}분 · ${res.elapsedMs.toFixed(0)} ms)<br>` +
+    res.rows.map(r => `· ${escXml(r.name)}: A=${r.A}㎢ · Tc=${r.Tc.toFixed(3)}hr · K=${r.K.toFixed(3)}hr · 임계 ${r.critDur}h → Qp <strong>${r.Qp.toFixed(1)}</strong> (Tp ${r.Tp_hr.toFixed(1)}hr · 지체 ${r.lag}hr)`).join('<br>') +
+    `<br><strong>합류 합산</strong>: Qp = <strong>${res.Qp.toFixed(1)} ㎥/s</strong> · Tp = ${res.Tp_hr.toFixed(1)} hr · Σ기저유량 Qb = ${res.sumQb.toFixed(2)} ㎥/s · ${single}` +
+    (res.errors.length ? `<br><span class="verify-bad">⚠ 입력 부족으로 제외된 소유역: ${res.errors.map(escXml).join(', ')}</span>` : '');
+  let h = '<thead><tr><th>소유역</th><th>면적(㎢)</th><th>Tc(hr)</th><th>K(hr)</th><th>CN(III)</th><th>임계지속기간(hr)</th><th>Qp(㎥/s)</th><th>Tp(hr)</th><th>지체시간(hr)</th></tr></thead><tbody>';
+  for (const r of res.rows) {
+    h += `<tr><td>${escXml(r.name)}</td><td>${r.A.toFixed(2)}</td><td>${r.Tc.toFixed(3)}</td><td>${r.K.toFixed(3)}</td><td>${r.CN.toFixed(2)}</td><td>${r.critDur}</td><td>${r.Qp.toFixed(1)}</td><td>${r.Tp_hr.toFixed(1)}</td><td>${r.lag}</td></tr>`;
+  }
+  h += `<tr class="highlight"><td>합산 (합류)</td><td>${res.totalArea.toFixed(2)}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${res.Qp.toFixed(1)}</td><td>${res.Tp_hr.toFixed(1)}</td><td>ΣQb ${res.sumQb.toFixed(2)}</td></tr>`;
+  h += '</tbody>';
+  if (tbl) tbl.innerHTML = h;
+  if (svg) {
+    const W = 640, H = 240, pad = { l: 50, r: 18, t: 26, b: 30 };
+    const Q = res.Q;
+    const maxQ = Math.max(...Q, 1);
+    const pts = Q.map((q, i) => {
+      const x = pad.l + (i / Math.max(1, Q.length - 1)) * (W - pad.l - pad.r);
+      const y = (H - pad.b) - (q / maxQ) * (H - pad.t - pad.b);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    let out = `<polygon points="${pad.l},${H - pad.b} ${pts} ${W - pad.r},${H - pad.b}" fill="#34D399" opacity="0.16"/>`;
+    out += `<polyline fill="none" stroke="#34D399" stroke-width="2.5" points="${pts}"/>`;
+    out += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="currentColor" stroke-opacity="0.2"/>`;
+    out += `<text x="${pad.l + 4}" y="16" font-size="12" font-weight="700" fill="currentColor">소유역 합류 합성 수문곡선 · 합산 Qp = ${res.Qp.toFixed(1)} ㎥/s (Tp ${res.Tp_hr.toFixed(1)}hr) · 총면적 ${res.totalArea.toFixed(2)}㎢ · ${res.rows.length}개 소유역</text>`;
+    out += `<text x="${W - pad.r}" y="${H - 6}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">시간 (hr, Δt=${res.dtMin}분) · 유량 (㎥/s)</text>`;
+    svg.innerHTML = out;
+  }
+}
+
+// ── 전 지속기간(1~72h) 하도추적 · 하류 임계지속기간 재산정 (7단계) ──
+function renderRoutingAll() {
+  const sumEl = document.getElementById('routing-all-summary');
+  const stEl = document.getElementById('routing-all-status');
+  const tbl = document.getElementById('tbl-routing-all');
+  if (!sumEl || !tbl || !stEl) return;
+  if (!state.routingAllActive || !state.durationResults || !state.durationResults.length) {
+    state.routingAll = null;
+    sumEl.innerHTML = '전 지속기간 일괄 하도추적 미실행 — 기존 단일 임계지속기간 추적 결과는 위에 그대로 표시됩니다.';
+    stEl.textContent = '대기 — 버튼을 누르면 72개 수문곡선을 일괄 추적합니다.';
+    tbl.innerHTML = '';
+    return;
+  }
+  const P = getRoutingParams();
+  const dt = 1 / 6;
+  const t0 = performance.now();
+  let meta = null;
+  const rows = state.durationResults.map(r => {
+    const rt = muskingumRoute(r.Q, P, dt);
+    if (!meta) meta = rt;
+    return {
+      D: r.D_hr, QpIn: r.Qp, TpIn: r.Tp_hr, QpOut: rt.qpOut, TpOut: rt.tpOut,
+      redPct: r.Qp > 0 ? (r.Qp - rt.qpOut) / r.Qp * 100 : 0, delayHr: rt.tpOut - r.Tp_hr
+    };
+  });
+  let upCrit = rows[0], downCrit = rows[0];
+  for (const row of rows) {
+    if (row.QpIn > upCrit.QpIn) upCrit = row;
+    if (row.QpOut > downCrit.QpOut) downCrit = row;
+  }
+  state.routingAll = { rows, upCrit, downCrit, P, dt, ms: performance.now() - t0, meta };
+  stEl.textContent = `완료 — 72개 지속기간 일괄 추적 (${state.routingAll.ms.toFixed(0)} ms) · 상류 임계 ${upCrit.D}h → 하류 임계 ${downCrit.D}h`;
+  sumEl.innerHTML = `<strong>전 지속기간 하도추적 · 하류 임계지속기간 재산정</strong><br>` +
+    `상류 임계지속기간 <strong>${upCrit.D}시간</strong>(상류 Qp ${upCrit.QpIn.toFixed(1)}) → 하류 추적 Qp <strong>${upCrit.QpOut.toFixed(1)} ㎥/s</strong> (저감 ${upCrit.redPct.toFixed(1)}% · 지연 +${upCrit.delayHr.toFixed(1)}hr)<br>` +
+    `하류 기준 임계지속기간 <strong>${downCrit.D}시간</strong>: 하류 Qp <strong>${downCrit.QpOut.toFixed(1)} ㎥/s</strong> (상류 Qp ${downCrit.QpIn.toFixed(1)} → 저감 ${downCrit.redPct.toFixed(1)}% · 지연 +${downCrit.delayHr.toFixed(1)}hr · Tp ${downCrit.TpOut.toFixed(1)}hr) — 상류 임계 ${upCrit.D}h ${downCrit.D === upCrit.D ? '유지' : `→ 하류 임계 <strong>${downCrit.D}h</strong>로 변경`}<br>` +
+    `<span class="mini-note">Manning V=${meta.V.toFixed(2)}m/s · c=${meta.c.toFixed(2)}m/s · K_tot=${meta.K_tot.toFixed(2)}hr (${meta.nSub}구간) · X=${P.X} · Muskingum 계수 C0=${meta.C0.toFixed(4)} C1=${meta.C1.toFixed(4)} C2=${meta.C2.toFixed(4)} — 72개 지속기간 전부 추적(표에서 ★하류 임계 강조)</span>`;
+  let h = '<thead><tr><th>지속기간</th><th>상류 Qp (㎥/s)</th><th>하류 Qp (㎥/s)</th><th>저감률 (%)</th><th>지연시간 (hr)</th><th>비고</th></tr></thead><tbody>';
+  for (const row of rows) {
+    const isDown = row.D === downCrit.D;
+    const isUp = row.D === upCrit.D;
+    const note = [isDown ? '★하류 임계' : '', isUp ? '상류 임계' : ''].filter(Boolean).join(' · ');
+    h += `<tr class="${isDown ? 'highlight' : ''}"><td>${row.D}시간</td><td>${row.QpIn.toFixed(1)}</td><td>${row.QpOut.toFixed(1)}</td><td>${row.redPct.toFixed(1)}</td><td>${row.delayHr.toFixed(1)}</td><td style="text-align:left;white-space:normal;">${note}</td></tr>`;
+  }
+  h += '</tbody>';
+  tbl.innerHTML = h;
+}
+
+// ── 다중 재현기간 일괄 계산표 ─────────────────────────────────────
+function parseExtraPeriods() {
+  const el = document.getElementById('multi-t-extra');
+  const raw = el ? el.value : '';
+  const out = [];
+  for (const tok of raw.split(/[,\s;]+/)) {
+    if (!tok) continue;
+    const v = Number(tok);
+    if (Number.isFinite(v) && v > 1 && v <= 1000 && !RETURN_PERIODS.includes(v) && !out.includes(v)) out.push(Math.round(v * 100) / 100);
+  }
+  return out.slice(0, 8);
+}
+
+function quantilesForT(T) {
+  const arr = {};
+  if (RETURN_PERIODS.includes(T) && state.freq[1] && state.freq[1].quantiles && state.freq[1].quantiles[T] !== undefined) {
+    for (const D of DURATIONS) arr[D] = state.freq[D].quantiles[T];
+    return { arr, standard: true };
+  }
+  let running = -Infinity;
+  if (state.freq10 && state.freq10.gof && state.freq10.gof[state.dist] && state.freq10.gof[state.dist].fit) {
+    running = Math.max(0, state.freq10.gof[state.dist].fit.inv(1 - 1 / T));
+  }
+  for (const D of DURATIONS) {
+    const fit = state.gof[D] && state.gof[D][state.dist] ? state.gof[D][state.dist].fit : null;
+    const raw = fit ? Math.max(0, fit.inv(1 - 1 / T)) : 0;
+    running = Math.max(running, raw);
+    arr[D] = running;
+  }
+  return { arr, standard: false };
+}
+
+function computePeriodSummary(T) {
+  const qs = quantilesForT(T);
+  const thi = thiessenFactor(T);
+  const factor = thi.active ? thi.factor : 1;
+  const A = state.A, Tc = state.Tc, K = state.K, CN = state.CN, Qb = state.Qb;
+  const quartile = state.quartile || 3;
+  const dtHr = (state.dtMin || 10) / 60;
+  let best = null;
+  for (const D of DURATIONS) {
+    const arf = getARF(A, D, T);
+    const pt = qs.arr[D] * factor;
+    const areaRain = pt * arf;
+    const res = computeClarkForDuration(D, areaRain, quartile, A, Tc, K, CN, Qb, dtHr);
+    if (!best || res.Qp > best.Qp) {
+      best = { D, Qp: res.Qp, Tp_hr: res.Tp_hr, totalRain_mm: res.totalRain_mm, totalPe_mm: res.totalPe_mm, ptRain: pt, arf, ptQuantile: qs.arr[D] };
+    }
+  }
+  return { T, standard: qs.standard, critDur: best.D, areaRain: best.totalRain_mm, totalPe: best.totalPe_mm, Tp: best.Tp_hr, Qp: best.Qp, ptRain: best.ptRain, ptQuantile: best.ptQuantile, arf: best.arf };
+}
+
+function multiPeriodSig() {
+  const g = id => { const el = document.getElementById(id); if (!el) return ''; return el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; };
+  const vals = ['basin-area-6', 'basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'amc-mode', 'basin-qb', 'arf-basin', 'manual-arf',
+    'huff-quartile', 'clark-dt', 'target-period', 'multi-t-extra', 'huff-cluster', 'huff-exceed', 'tc-direct', 'k-direct',
+    'tc-direct-toggle', 'thi-apply', 'timearea-input', 'preview-dur'].map(g);
+  const thiRows = state.thiessen.rows.map(r => [r.area, r.share, r.shareManual, r.precip].join('|')).join(';');
+  return [state.dataVersion, state.dist, state.gumbelMethod, state.freqMode, state.extractMode, state.cfMode, state.huffMode,
+    state.timeAreaMode, state.tcDirectOn ? 1 : 0, state.thiessen.apply ? 1 : 0, thiRows, ...vals].join('§');
+}
+
+function ensureMultiPeriod(force) {
+  const sig = multiPeriodSig();
+  if (!force && state.multiPeriod.sig === sig && state.multiPeriod.rows) return state.multiPeriod;
+  if (!state.freq || !state.freq[1] || !state.years.length) return state.multiPeriod;
+  const t0 = performance.now();
+  const extra = parseExtraPeriods();
+  const Tlist = [...RETURN_PERIODS, ...extra].sort((a, b) => a - b);
+  const rows = Tlist.map(T => computePeriodSummary(T));
+  state.multiPeriod = { sig, rows, Tlist, ms: performance.now() - t0 };
+  return state.multiPeriod;
+}
+
+const DIST_LABEL_KO = { gumbel: 'Gumbel', gev: 'GEV', ln2: 'Log-Normal', lp3: 'Log-Pearson III' };
+
+function renderMultiPeriodTable() {
+  const tbl = document.getElementById('tbl-multi-period');
+  if (!tbl) return;
+  const st = document.getElementById('multi-period-status');
+  const note = document.getElementById('multi-period-note');
+  const mp = state.multiPeriod;
+  if (!mp.rows) { tbl.innerHTML = ''; return; }
+  let h = '<thead><tr><th>재현기간 T(년)</th><th>독립 임계지속기간(hr)</th><th>면적강우(mm)</th><th>유효우량(mm)</th><th>첨두시간(hr)</th><th>산정 첨두홍수량 Qp(㎥/s)</th><th>비고</th></tr></thead><tbody>';
+  for (const r of mp.rows) {
+    const cur = r.T === state.T;
+    h += `<tr class="${cur ? 'highlight' : ''}"><td>${r.T}년${r.standard ? '' : ' <span class="tag">사용자</span>'}${cur ? ' ★현재' : ''}</td><td>${r.critDur}</td><td>${r.areaRain.toFixed(1)}</td><td>${r.totalPe.toFixed(1)}</td><td>${r.Tp.toFixed(1)}</td><td>${r.Qp.toFixed(1)}</td><td style="text-align:left;white-space:normal;min-width:100px;">${r.standard ? (state.freqMode === 'regional' ? '지역빈도 GEV 성장곡선' : `지점빈도 ${DIST_LABEL_KO[state.dist] || state.dist}`) : '사용자 지정 T — 적합분포 직접 산출'}</td></tr>`;
+  }
+  h += '</tbody>';
+  tbl.innerHTML = h;
+  if (st) st.textContent = `계산 완료 · ${mp.rows.length}개 재현기간 · ${mp.ms.toFixed(0)} ms · Tc ${state.Tc.toFixed(3)}hr · K ${state.K.toFixed(3)}hr · CN ${state.CN.toFixed(2)} · Δt ${state.dtMin}분`;
+  if (note) {
+    const arfSel = document.getElementById('arf-basin');
+    const arfTxt = arfSel && arfSel.selectedIndex >= 0 ? arfSel.options[arfSel.selectedIndex].text : '';
+    note.innerHTML = `<strong>다중 재현기간 일괄 계산</strong> — 재현기간마다 1~72시간 임계지속기간을 독립 탐색합니다(지침 4.3(3)). 표준 재현기간(${RETURN_PERIODS.join('·')}년)은 4단계 확률강우량 표를 사용하고, 사용자 지정 T는 현재 적용 분포형(${escXml(DIST_LABEL_KO[state.dist] || state.dist)}${state.freqMode === 'regional' ? ' · 지역빈도는 표준 재현기간만 지원 → 지점분포 적합 사용' : ''})의 적합분포에서 산출해 지속기간 연속성(누적최대)을 적용했습니다. Huff ${state.quartile}분위 · 유역면적 ${state.A}㎢ · ARF ${escXml(arfTxt.replace(/\s+/g, ' ').trim())}${state.timeAreaMode === 'user' ? ' · 시간-면적곡선 사용자 입력' : ''}`;
+  }
+}
+
+// ── 프로젝트 스냅샷 · localStorage · JSON ──────────────────────────
+function collectProjectSnapshot() {
+  const inputs = {};
+  for (const id of PROJ_INPUT_IDS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    inputs[id] = el.type === 'checkbox' ? !!el.checked : el.value;
+  }
+  const data = {
+    isSample: !!state.isSample,
+    kind: state.isSample ? 'sample' : (state.lastParse ? 'upload' : (state.currentAsosCode ? 'cached' : 'unknown')),
+    label: state.seriesQC ? state.seriesQC.source : (state.dbQC ? state.dbQC.source : null),
+    stationId: state.currentAsosCode || null,
+    rawText: (!state.isSample && state.lastParse && state.lastParse.text && state.lastParse.text.length <= 4000000) ? state.lastParse.text : null
+  };
+  return {
+    app: 'riverstudio-flood-calc',
+    schemaVersion: FLOOD_SCHEMA_VERSION,
+    createdAt: state.projCreatedAt || (state.projCreatedAt = new Date().toISOString()),
+    savedAt: new Date().toISOString(),
+    inputs,
+    modes: {
+      cfMode: state.cfMode, freqMode: state.freqMode, dist: state.dist, gumbelMethod: state.gumbelMethod,
+      preferM60: !!state.preferM60, extractMode: state.extractMode, huffMode: state.huffMode,
+      huffCluster: state.huffCluster, huffExceed: state.huffExceed, huffView: state.huffView,
+      durView: deepClone(state.durView), timeAreaMode: state.timeAreaMode,
+      critFineActive: !!state.critFineActive, routingAllActive: !!state.routingAllActive,
+      autosave: !!state.autosave, currentAsosCode: state.currentAsosCode || null,
+      tcDirectOn: !!state.tcDirectOn
+    },
+    thiessen: deepClone(state.thiessen),
+    cnRows: deepClone(state.cnRows), cnNextId: state.cnNextId,
+    cnApplied: state.cnApplied ? { value: state.cnApplied.value } : null,
+    subbasins: { rows: deepClone(state.subbasins.rows), nextId: state.subbasins.nextId, active: !!state.subbasins.active },
+    multiPoints: deepClone(state.multiPoints),
+    data
+  };
+}
+
+function setPillActive(selector, attr, val) {
+  document.querySelectorAll(selector).forEach(b => b.classList.toggle('active', b.getAttribute(attr) === String(val)));
+}
+
+function syncPillUI() {
+  setPillActive('#cf-mode-group .pill', 'data-cf', state.cfMode);
+  setPillActive('#freq-mode-group .pill', 'data-fmode', state.freqMode);
+  setPillActive('#dist-group .pill', 'data-dist', state.dist);
+  setPillActive('#gumbel-method-group .pill', 'data-gumbel', state.gumbelMethod);
+  setPillActive('#m60-pref-group .pill', 'data-m60', state.preferM60 ? 'obs' : 'cf');
+  setPillActive('#extract-mode-group .pill', 'data-extract', state.extractMode);
+  setPillActive('#timearea-mode-group .pill', 'data-tamode', state.timeAreaMode);
+  setPillActive('#huff-mode-group .pill', 'data-huffmode', state.huffMode === 'appendix' ? 'appendix' : 'general');
+  setPillActive('#huff-view-tabs .pill', 'data-huffview', state.huffView);
+  const rb = document.getElementById('regional-box'); if (rb) rb.classList.toggle('hidden', state.freqMode !== 'regional');
+  if (state.freqMode === 'regional') { try { renderRegionalCheckboxes(); } catch (e) {} }
+  const thiChk = document.getElementById('thi-apply'); if (thiChk) thiChk.checked = !!(state.thiessen && state.thiessen.apply);
+  document.querySelectorAll('.durview-btn').forEach(b => b.classList.toggle('active', b.dataset.durview === (state.durView || {}).mode));
+  document.querySelectorAll('.huff-view').forEach((el, i) => el.classList.toggle('hidden', i + 1 !== state.huffView));
+  const hcSel = document.getElementById('huff-cluster'); if (hcSel) hcSel.value = state.huffCluster ? String(state.huffCluster) : '';
+  const heSel = document.getElementById('huff-exceed'); if (heSel) heSel.value = String(state.huffExceed || 50);
+  const autoEl = document.getElementById('autosave-toggle'); if (autoEl) autoEl.checked = !!state.autosave;
+}
+
+function applyProjectSnapshot(snap, opts) {
+  opts = opts || {};
+  if (!snap || typeof snap !== 'object') throw new Error('스냅샷이 비어 있습니다.');
+  const warnings = [];
+  const inputs = snap.inputs || {};
+  for (const id of Object.keys(inputs)) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!inputs[id];
+    else el.value = inputs[id];
+  }
+  // 구버전(v1~3) 스냅샷에서 basin-area와 basin-area-6 한쪽만 있을 때 동기화
+  if (inputs['basin-area'] !== undefined && inputs['basin-area-6'] === undefined) {
+    const e6 = document.getElementById('basin-area-6'); if (e6) e6.value = inputs['basin-area'];
+  } else if (inputs['basin-area-6'] !== undefined && inputs['basin-area'] === undefined) {
+    const eA = document.getElementById('basin-area'); if (eA) eA.value = inputs['basin-area-6'];
+  }
+  const m = snap.modes || {};
+  state.cfMode = m.cfMode === 'table' ? 'table' : 'reg';
+  state.freqMode = m.freqMode === 'regional' ? 'regional' : 'point';
+  state.dist = ['gumbel', 'gev', 'ln2', 'lp3'].includes(m.dist) ? m.dist : 'gumbel';
+  state.gumbelMethod = m.gumbelMethod === 'mom' ? 'mom' : 'pwm';
+  state.preferM60 = m.preferM60 !== false;
+  state.extractMode = m.extractMode === 'sliding' ? 'sliding' : 'fixed';
+  state.huffExceed = Number(m.huffExceed) || 50;
+  state.huffView = Number(m.huffView) || 1;
+  state.durView = (m.durView && typeof m.durView === 'object')
+    ? { mode: m.durView.mode || 'main', from: Math.max(1, Number(m.durView.from) || 1), to: Math.max(1, Number(m.durView.to) || 12) }
+    : { mode: 'main', from: 1, to: 12 };
+  state.timeAreaMode = m.timeAreaMode === 'user' ? 'user' : 'clark';
+  state.critFineActive = !!m.critFineActive;
+  state.routingAllActive = !!m.routingAllActive;
+  state.autosave = !!m.autosave;
+  // 구조 복원
+  if (snap.thiessen && Array.isArray(snap.thiessen.rows)) {
+    state.thiessen = {
+      rows: deepClone(snap.thiessen.rows),
+      nextId: Number(snap.thiessen.nextId) || (snap.thiessen.rows.reduce((mx, r) => Math.max(mx, Number(r.id) || 0), 0) + 1),
+      apply: !!snap.thiessen.apply
+    };
+  }
+  if (Array.isArray(snap.cnRows)) {
+    state.cnRows = deepClone(snap.cnRows);
+    state.cnNextId = Number(snap.cnNextId) || (state.cnRows.reduce((mx, r) => Math.max(mx, Number(r.id) || 0), 0) + 1);
+  }
+  state.cnApplied = snap.cnApplied && Number.isFinite(Number(snap.cnApplied.value)) ? { value: Number(snap.cnApplied.value) } : null;
+  if (snap.subbasins && Array.isArray(snap.subbasins.rows)) {
+    state.subbasins = {
+      rows: deepClone(snap.subbasins.rows),
+      nextId: Number(snap.subbasins.nextId) || (snap.subbasins.rows.reduce((mx, r) => Math.max(mx, Number(r.id) || 0), 0) + 1),
+      active: false, result: null
+    };
+  }
+  if (snap.multiPoints && Array.isArray(snap.multiPoints.list) && !opts.keepPoints) {
+    state.multiPoints = { list: deepClone(snap.multiPoints.list), nextId: Number(snap.multiPoints.nextId) || (snap.multiPoints.list.length + 1) };
+  }
+  syncPillUI();
+  // 데이터 복원
+  const d = snap.data || {};
+  let dataNote = '';
+  if (d.isSample) {
+    parseRawData(generateSampleCSV(), { isSample: true, label: d.label || '샘플(합성 30개년 · 실제 90일 분량)' });
+  } else if (d.rawText) {
+    parseRawData(d.rawText, { isSample: false, label: d.label || '불러온 파일' });
+  } else if (state.years.length) {
+    dataNote = ' 저장 JSON에 시강우 원자료가 없어 현재 자료를 유지했습니다.';
+    computeStep3And4();
+  } else {
+    dataNote = ' 저장 JSON에 시강우 원자료가 없습니다.';
+  }
+  // parseRawData가 Huff 설정을 초기화하므로 데이터 로드 후 다시 적용
+  state.huffMode = m.huffMode === 'appendix' ? 'appendix' : 'general';
+  state.huffCluster = (m.huffCluster === null || m.huffCluster === undefined || m.huffCluster === '') ? null : Number(m.huffCluster);
+  state.huffExceed = Number(m.huffExceed) || 50;
+  state.currentAsosCode = m.currentAsosCode ? String(m.currentAsosCode) : null;
+  if (state.timeAreaMode === 'user') {
+    const el = document.getElementById('timearea-input');
+    const parsed = parseTimeAreaCurveCached(el ? el.value : '');
+    if (!parsed.ok) warnings.push('시간-면적곡선 오류로 Clark 곡선을 사용합니다.');
+  }
+  syncPillUI();
+  renderThiessenTable(true);
+  renderCnTable(true);
+  renderSubbasinTable(true);
+  computeStep5And6();
+  renderAll();
+  renderSubbasinResult();
+  return { ok: true, warnings, dataNote };
+}
+
+function migrateProject(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('프로젝트 JSON은 객체 형식이어야 합니다.');
+  if (obj.app !== 'riverstudio-flood-calc' && obj.schemaVersion === undefined) {
+    throw new Error('River Studio 홍수량 산정 프로젝트 JSON이 아닙니다(app/schemaVersion 없음).');
+  }
+  const v = Number(obj.schemaVersion);
+  if (!Number.isFinite(v) || v < 1) throw new Error('스키마 버전(schemaVersion)이 없거나 올바르지 않습니다.');
+  if (v > FLOOD_SCHEMA_VERSION) throw new Error(`더 새로운 스키마(v${v})로 저장된 프로젝트입니다. 이 도구(최신 v${FLOOD_SCHEMA_VERSION})에서는 열 수 없습니다.`);
+  if (obj.createdAt && Number.isNaN(Date.parse(obj.createdAt))) throw new Error('생성 시각(createdAt) 형식이 올바르지 않습니다(ISO 8601 필요).');
+  if (obj.savedAt && Number.isNaN(Date.parse(obj.savedAt))) throw new Error('저장 시각(savedAt) 형식이 올바르지 않습니다(ISO 8601 필요).');
+  const out = deepClone(obj);
+  if (v < FLOOD_SCHEMA_VERSION) {
+    out.inputs = out.inputs && typeof out.inputs === 'object' ? out.inputs : {};
+    out.modes = out.modes && typeof out.modes === 'object' ? out.modes : {};
+    out.migratedFrom = v;
+  }
+  out.schemaVersion = FLOOD_SCHEMA_VERSION;
+  out.inputs = out.inputs && typeof out.inputs === 'object' ? out.inputs : {};
+  out.modes = out.modes && typeof out.modes === 'object' ? out.modes : {};
+  out.data = out.data && typeof out.data === 'object' ? out.data : {};
+  return out;
+}
+
+function setProjStatus(html) { const el = document.getElementById('proj-io-status'); if (el) el.innerHTML = html; }
+
+function saveProjectLocal(silent) {
+  try {
+    const snap = collectProjectSnapshot();
+    localStorage.setItem(FLOOD_STORAGE_KEY, JSON.stringify(snap));
+    state.lastSavedAt = snap.savedAt;
+    setProjStatus(`<span class="status-ok">✓ 프로젝트 저장 완료</span> — localStorage <code>${FLOOD_STORAGE_KEY}</code> · ${new Date(snap.savedAt).toLocaleString('ko-KR')} · 스키마 v${snap.schemaVersion}${silent ? ' (자동저장)' : ''}`);
+    return true;
+  } catch (err) {
+    setProjStatus(`<span class="status-bad">⚠ localStorage 저장 실패</span> — ${escXml(err.message)}`);
+    return false;
+  }
+}
+
+function loadSavedProjectRaw() {
+  try {
+    const raw = localStorage.getItem(FLOOD_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+
+function restoreProjectLocal() {
+  const raw = loadSavedProjectRaw();
+  if (!raw) { setProjStatus('<span class="status-bad">⚠ 저장된 프로젝트가 없습니다.</span>'); return false; }
+  try {
+    const snap = migrateProject(raw);
+    const res = applyProjectSnapshot(snap);
+    setProjStatus(`<span class="status-ok">✓ 저장본 불러오기 완료</span> — 저장 시각 ${snap.savedAt ? new Date(snap.savedAt).toLocaleString('ko-KR') : '-'} · 스키마 v${snap.schemaVersion}${res.dataNote || ''}${res.warnings.length ? ' · ' + res.warnings.join(' ') : ''}`);
+    const banner = document.getElementById('proj-restore-banner'); if (banner) banner.classList.add('hidden');
+    return true;
+  } catch (err) {
+    setProjStatus(`<span class="status-bad">⚠ 저장본 불러오기 실패</span> — ${escXml(err.message)}`);
+    return false;
+  }
+}
+
+function exportProjectJSON() {
+  try {
+    const snap = collectProjectSnapshot();
+    if (snap.data && snap.data.rawText && snap.data.rawText.length > 4000000) snap.data.rawText = null;
+    const text = JSON.stringify(snap, null, 2);
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8;' });
+    const a = document.createElement('a');
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${pad2n(now.getMonth() + 1)}${pad2n(now.getDate())}_${pad2n(now.getHours())}${pad2n(now.getMinutes())}`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `홍수량프로젝트${state.isSample ? '_샘플' : ''}_${stamp}.json`;
+    a.click();
+    setProjStatus(`<span class="status-ok">✓ 프로젝트 JSON 내보내기 완료</span> — 스키마 v${snap.schemaVersion} · ${(text.length / 1024).toFixed(1)}KB · 다중 지점 ${state.multiPoints.list.length}개·소유역 ${state.subbasins.rows.length}개·Thiessen ${state.thiessen.rows.length}행 포함`);
+    return true;
+  } catch (err) {
+    setProjStatus(`<span class="status-bad">⚠ JSON 내보내기 실패</span> — ${escXml(err.message)}`);
+    return false;
+  }
+}
+
+let _autosaveTimer = null;
+function maybeAutosave() {
+  if (!state.autosave) return;
+  clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(() => { if (state.autosave) saveProjectLocal(true); }, 700);
+}
+
+function checkSavedProjectBanner() {
+  const raw = loadSavedProjectRaw();
+  const banner = document.getElementById('proj-restore-banner');
+  if (!banner) return;
+  if (!raw) { banner.classList.add('hidden'); return; }
+  let when = '', name = '', ver = '';
+  try {
+    when = raw.savedAt ? new Date(raw.savedAt).toLocaleString('ko-KR') : '';
+    name = (raw.inputs && raw.inputs['proj-name']) || '';
+    ver = raw.schemaVersion ? `v${raw.schemaVersion}` : '';
+  } catch (e) {}
+  const txt = document.getElementById('proj-restore-text');
+  if (txt) txt.textContent = `이전에 저장한 프로젝트가 있습니다 (${when || '시각 미상'}${name ? ' · ' + name : ''}${ver ? ' · 스키마 ' + ver : ''}) — 자동으로 불러오지 않았습니다. [저장본 불러오기]를 누르면 복원됩니다.`;
+  banner.classList.remove('hidden');
+}
+
+// ── 다중 산정지점 ──────────────────────────────────────────────────
+let _pointsMsg = null;
+function setPointsStatus(html) { _pointsMsg = html; const el = document.getElementById('points-status'); if (el) el.innerHTML = html; }
+
+function currentPointSummary() {
+  const mp = (state.multiPeriod && state.multiPeriod.rows) ? state.multiPeriod : ensureMultiPeriod();
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  return {
+    station: g('station-name'), A: state.A, Tc: state.Tc, K: state.K, CN: state.CN, T: state.T,
+    L: parseFloat(g('basin-L')), H: parseFloat(g('basin-H')), alpha: parseFloat(g('basin-alpha')), cn2: parseFloat(g('basin-cn2')), qb: state.Qb,
+    critDur: state.critDur, Qp: state.critQp, isSample: !!state.isSample,
+    rows: (mp.rows || []).map(r => ({ T: r.T, standard: r.standard, critDur: r.critDur, areaRain: r.areaRain, totalPe: r.totalPe, Tp: r.Tp, Qp: r.Qp }))
+  };
+}
+
+function renderMultiPointsTable() {
+  const tbl = document.getElementById('tbl-multi-points');
+  if (!tbl) return;
+  const st = document.getElementById('points-status');
+  const list = state.multiPoints.list;
+  if (st) st.innerHTML = _pointsMsg || `등록된 산정지점 <strong>${list.length}개</strong> — [현재 상태를 산정지점으로 추가]로 현재 입력·계산 결과를 스냅샷으로 저장합니다. 불러오기·복제·삭제·CSV 가져오기/내보내기 지원.`;
+  let h = '<thead><tr><th>지점명</th><th>유역면적(㎢)</th><th>Tc(hr)</th><th>K(hr)</th><th>CN</th>';
+  for (const T of RETURN_PERIODS) h += `<th>${T}년 Qp (임계h)</th>`;
+  h += '<th>조작</th></tr></thead><tbody>';
+  if (!list.length) {
+    h += `<tr><td colspan="${5 + RETURN_PERIODS.length + 1}" style="text-align:center;color:var(--quiet);">등록된 산정지점이 없습니다 — 현재 화면을 지점으로 추가하면 전체 지점 × 재현기간 종합 비교표가 만들어집니다.</td></tr>`;
+  }
+  for (const pt of list) {
+    const s = pt.summary || {};
+    h += `<tr data-pt-id="${pt.id}"><td>${escXml(pt.name)}${s.isSample ? ' <span class="tag warn">샘플</span>' : ''}</td><td>${Number(s.A).toFixed(2)}</td><td>${Number(s.Tc).toFixed(3)}</td><td>${Number(s.K).toFixed(3)}</td><td>${Number(s.CN).toFixed(2)}</td>`;
+    for (const T of RETURN_PERIODS) {
+      const r = (s.rows || []).find(x => x.T === T);
+      h += `<td>${r && Number.isFinite(Number(r.Qp)) ? `${Number(r.Qp).toFixed(1)} (${r.critDur}h)` : '-'}</td>`;
+    }
+    h += `<td><button type="button" class="btn btn-sm pt-load" data-pt-id="${pt.id}">불러오기</button> <button type="button" class="btn btn-sm pt-dup" data-pt-id="${pt.id}">복제</button> <button type="button" class="btn btn-sm pt-del" data-pt-id="${pt.id}">삭제</button></td></tr>`;
+  }
+  h += '</tbody>';
+  tbl.innerHTML = h;
+}
+
+function addCurrentPoint(name) {
+  const mp = ensureMultiPeriod();
+  if (!mp.rows) return null;
+  const nm = (name || '').trim() || `지점 ${state.multiPoints.list.length + 1}`;
+  const snapshot = collectProjectSnapshot();
+  snapshot.multiPoints = null; // 지점 스냅샷은 다중 지점 목록을 덮어쓰지 않는다(불러오기 시 현재 목록 유지)
+  const summary = currentPointSummary();
+  const pt = { id: state.multiPoints.nextId++, name: nm, createdAt: new Date().toISOString(), snapshot, summary };
+  state.multiPoints.list.push(pt);
+  setPointsStatus(`<span class="status-ok">✓ 산정지점 추가 완료</span> — ‘${escXml(nm)}’ (임계 ${state.critDur}h · Qp ${state.critQp.toFixed(1)} ㎥/s · 현재 ${state.multiPoints.list.length}개 지점)`);
+  renderMultiPointsTable();
+  return pt;
+}
+
+function loadPoint(pt) {
+  try {
+    const snap = migrateProject(pt.snapshot);
+    _pointsMsg = `<span class="status-ok">✓ 산정지점 불러오기 완료</span> — ‘${escXml(pt.name)}’`;
+    const res = applyProjectSnapshot(snap, { keepPoints: true });
+    _pointsMsg += `${res.dataNote || ''}${res.warnings.length ? ' · ' + res.warnings.join(' ') : ''}`;
+    renderMultiPointsTable();
+  } catch (err) {
+    setPointsStatus(`<span class="status-bad">⚠ 산정지점 불러오기 실패</span> — ${escXml(err.message)}`);
+  }
+}
+
+function exportPointsCSV() {
+  const list = state.multiPoints.list;
+  if (!list.length) { setPointsStatus('<span class="status-bad">⚠ 내보낼 산정지점이 없습니다 — 먼저 [현재 상태를 산정지점으로 추가]를 눌러 주세요.</span>'); return false; }
+  const head = ['지점명', '유역면적(㎢)', 'Tc(hr)', 'K(hr)', 'CN', '유로연장(km)', '고도차(m)', 'alpha', 'CN-II', 'Qb', '지정재현기간(년)', '데이터구분'];
+  for (const T of RETURN_PERIODS) { head.push(`${T}년_임계지속기간(hr)`); head.push(`${T}년_Qp(㎥/s)`); }
+  let csv = head.join(',') + '\n';
+  for (const pt of list) {
+    const s = pt.summary || {};
+    const row = [pt.name, s.A, s.Tc, s.K, s.CN, s.L, s.H, s.alpha, s.cn2, s.qb, s.T, s.isSample ? '샘플' : '실측'];
+    for (const T of RETURN_PERIODS) {
+      const r = (s.rows || []).find(x => x.T === T);
+      row.push(r ? r.critDur : '', r && Number.isFinite(Number(r.Qp)) ? Number(r.Qp).toFixed(2) : '');
+    }
+    csv += row.map(v => {
+      const t = (v === null || v === undefined || Number.isNaN(v)) ? '' : String(v);
+      return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    }).join(',') + '\n';
+  }
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `홍수량산정_산정지점_비교표${state.isSample ? '_샘플' : ''}.csv`;
+  a.click();
+  setPointsStatus(`<span class="status-ok">✓ 산정지점 CSV 내보내기 완료</span> — ${list.length}개 지점 · 전체 지점 × ${RETURN_PERIODS.length}개 재현기간`);
+  renderMultiPointsTable();
+  return true;
+}
+
+function importPointsCSV(text, filename) {
+  const rows = parseCsvRows(text);
+  if (!rows.length) throw new Error('빈 CSV 파일입니다.');
+  const header = rows[0].map(s => s.trim());
+  const hasHeader = header.some(x => /지점명|name/i.test(x));
+  const dataRows = hasHeader ? rows.slice(1) : rows;
+  const idx = (re, fallback) => { const i = header.findIndex(x => re.test(x)); return i >= 0 ? i : fallback; };
+  const iName = idx(/지점명|name/i, 0), iA = idx(/유역면적/i, 1), iTc = idx(/Tc/i, 2), iK = idx(/K\(/i, 3), iCN = idx(/^CN$|CN\(/i, 4);
+  const iL = idx(/유로연장/i, 5), iH = idx(/고도차/i, 6), iAlpha = idx(/alpha|α/i, 7), iCn2 = idx(/CN-II/i, 8), iQb = idx(/Qb/i, 9);
+  const iT = idx(/지정재현기간/i, 10), iKind = idx(/데이터구분/i, 11);
+  const added = [];
+  for (const r of dataRows) {
+    if (!r.length || r.every(c => !String(c).trim())) continue;
+    const name = String(r[iName] || '').trim() || `지점 ${state.multiPoints.nextId}`;
+    const A = parseNumericCell(r[iA]), Tc = parseNumericCell(r[iTc]), K = parseNumericCell(r[iK]), CN = parseNumericCell(r[iCN]);
+    if (!(A > 0) || !(Tc > 0) || !(K > 0)) throw new Error(`‘${name}’ 행: 유역면적·Tc·K 값이 필요합니다.`);
+    const prRows = [];
+    for (const T of RETURN_PERIODS) {
+      const wantD = `${T}년_임계지속기간(hr)`, wantQ = `${T}년_Qp(㎥/s)`;
+      const iD = header.findIndex(x => x.replace(/\s/g, '') === wantD);
+      const iQ = header.findIndex(x => x.replace(/\s/g, '') === wantQ);
+      const d = iD >= 0 ? parseNumericCell(r[iD]) : null;
+      const q = iQ >= 0 ? parseNumericCell(r[iQ]) : null;
+      if (d !== null && q !== null) prRows.push({ T, standard: true, critDur: d, Qp: q, areaRain: null, totalPe: null, Tp: null });
+    }
+    const Tg = parseNumericCell(r[iT]) || 50;
+    const curRow = prRows.find(x => x.T === Tg) || prRows[0] || {};
+    const summary = {
+      station: name, A, Tc, K, CN: CN || 0, L: parseNumericCell(r[iL]), H: parseNumericCell(r[iH]), alpha: parseNumericCell(r[iAlpha]),
+      cn2: parseNumericCell(r[iCn2]), qb: parseNumericCell(r[iQb]) || 0, T: Tg, isSample: /샘플/.test(String(r[iKind] || '')),
+      critDur: curRow.critDur || null, Qp: curRow.Qp || null, rows: prRows
+    };
+    const snapshot = {
+      app: 'riverstudio-flood-calc', schemaVersion: FLOOD_SCHEMA_VERSION,
+      createdAt: new Date().toISOString(), savedAt: new Date().toISOString(),
+      inputs: {
+        'station-name': name, 'basin-area': A, 'basin-area-6': A, 'basin-L': summary.L ?? '', 'basin-H': summary.H ?? '',
+        'basin-alpha': summary.alpha ?? '', 'basin-cn2': summary.cn2 ?? '', 'basin-qb': summary.qb ?? '', 'target-period': String(Tg)
+      },
+      modes: { cfMode: 'reg', freqMode: 'point', dist: 'gumbel', extractMode: 'fixed', huffMode: 'general', timeAreaMode: 'clark' },
+      data: { isSample: !!summary.isSample }
+    };
+    state.multiPoints.list.push({ id: state.multiPoints.nextId++, name, createdAt: new Date().toISOString(), snapshot, summary });
+    added.push(name);
+  }
+  if (!added.length) throw new Error('가져올 수 있는 유효한 지점 행이 없습니다.');
+  setPointsStatus(`<span class="status-ok">✓ 산정지점 CSV 가져오기 완료</span> — ${escXml(filename || 'CSV')} · ${added.length}개 지점 추가 (총 ${state.multiPoints.list.length}개)`);
+  renderMultiPointsTable();
+  return added.length;
+}
+
+// ── 종합 결과 요약 · 도구 연동 브리지 ──────────────────────────────
+function renderFinalSummary() {
+  const el = document.getElementById('final-summary');
+  if (!el) return;
+  if (!state.years || !state.years.length) { el.textContent = '자료를 불러오면 종합 결과가 표시됩니다.'; return; }
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const pRes = state.durationResults ? state.durationResults.find(r => r.D_hr === state.critDur) : null;
+  const proj = [g('proj-name') && `프로젝트 ${escXml(g('proj-name'))}`, g('proj-river') && `하천 ${escXml(g('proj-river'))}`, g('proj-author') && `작성 ${escXml(g('proj-author'))}`].filter(Boolean).join(' · ') || '프로젝트 기본정보 미입력';
+  const taTxt = state.timeAreaMode === 'user'
+    ? (state.timeAreaParse && state.timeAreaParse.ok ? '사용자 입력' : '사용자 입력(오류→Clark 대체)')
+    : '합성 Clark';
+  el.innerHTML =
+    `<strong>프로젝트 요약</strong> — ${proj}${g('proj-memo') ? ' · 메모: ' + escXml(g('proj-memo')) : ''}<br>` +
+    `① 자료: <strong>${escXml(g('station-name') || '-')}</strong> · ${state.years.length}개년 / ${state.daysCount}일 · ${state.isSample ? '<span class="verify-bad">샘플 데이터(합성 30개년·90일) — 설계 사용 금지</span>' : '실측/업로드 자료'} · 출처 ${escXml(state.seriesQC ? state.seriesQC.source : (state.dbQC ? state.dbQC.source : '-'))}<br>` +
+    `② 빈도해석: ${state.freqMode === 'regional' ? '지역빈도(L-모멘트)' : '지점빈도'} · 분포형 ${escXml(state.dist)}${state.dist === 'gumbel' ? ` (${state.gumbelMethod === 'mom' ? 'MOM' : 'PWM'})` : ''} · 추출 ${state.extractMode === 'fixed' ? '호환(회사 엑셀·고정시간)' : '표준(연속 이동합계)'} · 재현기간 <strong>${state.T}년</strong><br>` +
+    `③ 유역·유출: A=${state.A}㎢ · L=${escXml(g('basin-L'))}km · H=${escXml(g('basin-H'))}m · α=${escXml(g('basin-alpha'))} → Tc=${state.Tc.toFixed(3)}hr · K=${state.K.toFixed(3)}hr · CN(적용)=${state.CN.toFixed(3)} · Qb=${state.Qb}㎥/s · Δt=${state.dtMin}분 · 시간-면적곡선 ${taTxt}<br>` +
+    `④ 결과: 임계지속기간 <strong>${state.critDur}시간</strong> → <strong>산정 첨두홍수량 Qp = ${state.critQp.toFixed(1)} ㎥/s</strong>` +
+    (pRes ? ` (면적강우 ${pRes.totalRain_mm.toFixed(1)}mm · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm · Tp ${pRes.Tp_hr.toFixed(1)}hr)` : '') +
+    (state.routingVerify ? `<br>⑤ 하도추적: 하류 Qp <strong>${state.routingVerify.QpOut.toFixed(1)} ㎥/s</strong> (저감 ${state.routingVerify.redPct.toFixed(1)}% · 지연 +${state.routingVerify.delayHr.toFixed(1)}hr)` : '') +
+    (state.routingAll ? ` · 전 지속기간 하류 임계 <strong>${state.routingAll.downCrit.D}시간</strong> (Qp ${state.routingAll.downCrit.QpOut.toFixed(1)})` : '') +
+    (state.subbasins.active && state.subbasins.result ? `<br>⑥ 소유역 합류 합성: ${state.subbasins.result.rows.length}개 소유역 · 총면적 ${state.subbasins.result.totalArea.toFixed(2)}㎢ · 합산 Qp <strong>${state.subbasins.result.Qp.toFixed(1)} ㎥/s</strong> (Tp ${state.subbasins.result.Tp_hr.toFixed(1)}hr)` : '') +
+    `<br><span class="mini-note">⚠ <span class="tag warn">HEC-HMS: 미검증</span> · 부록 수치: 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 · 최종 계획홍수량은 하천설계기준·사업별 기준으로 별도 결정</span>`;
+}
+
+function renderFinalPanelMeta() {
+  // 8단계 진입 시 다중 재현기간·다중 지점·브리지를 최신 상태로 갱신
+  renderMultiPointsTable();
+  renderBridgeBox();
+}
+
+function buildBridgeSummary() {
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const pDur = parseInt(g('preview-dur'), 10) || 6;
+  const pRes = state.durationResults ? state.durationResults.find(r => r.D_hr === pDur) : null;
+  const mp = (state.multiPeriod && state.multiPeriod.rows) || [];
+  return {
+    app: 'riverstudio-flood-calc',
+    schemaVersion: FLOOD_SCHEMA_VERSION,
+    generatedAt: new Date().toISOString(),
+    project: { name: g('proj-name'), river: g('proj-river'), author: g('proj-author'), memo: g('proj-memo'), station: g('station-name') },
+    data: { isSample: !!state.isSample, years: state.years.length, days: state.daysCount, source: state.seriesQC ? state.seriesQC.source : (state.dbQC ? state.dbQC.source : null) },
+    basin: { A: state.A, L: parseFloat(g('basin-L')), H: parseFloat(g('basin-H')), alpha: parseFloat(g('basin-alpha')), CN_II: parseFloat(g('basin-cn2')), CN_used: state.CN, Qb: state.Qb, Tc_hr: state.Tc, K_hr: state.K, dtMin: state.dtMin },
+    design: { T: state.T, quartile: state.quartile, huffMode: state.huffMode, huffCluster: state.huffCluster, huffExceed: state.huffExceed, arfBasin: g('arf-basin'), arfPreview: pRes ? pRes.arf : null, areaRainPreview_mm: pRes ? pRes.totalRain_mm : null, effectiveRainPreview_mm: pRes ? pRes.totalPe_mm : null },
+    result: {
+      critDur_hr: state.critDur, Qp_m3s: state.critQp,
+      routing: state.routingVerify ? { QpOut: state.routingVerify.QpOut, delayHr: state.routingVerify.delayHr, redPct: state.routingVerify.redPct } : null,
+      routingAllDownCrit: state.routingAll ? { upCrit: state.routingAll.upCrit.D, downCrit: state.routingAll.downCrit.D, QpOut: state.routingAll.downCrit.QpOut } : null,
+      subbasin: state.subbasins.active && state.subbasins.result ? { count: state.subbasins.result.rows.length, totalArea: state.subbasins.result.totalArea, Qp_m3s: state.subbasins.result.Qp, Tp_hr: state.subbasins.result.Tp_hr } : null
+    },
+    multiPeriod: mp.map(r => ({ T: r.T, critDur: r.critDur, areaRain: ragaRound(r.areaRain, 2), totalPe: ragaRound(r.totalPe, 2), Tp: ragaRound(r.Tp, 2), Qp: ragaRound(r.Qp, 2) })),
+    notes: ['HEC-HMS: 미검증', '2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장', state.isSample ? '샘플 데이터 · 실제 90일 분량 — 설계 사용 금지' : null].filter(Boolean)
+  };
+}
+
+function renderBridgeBox() {
+  const el = document.getElementById('bridge-links');
+  if (el) {
+    const A = state.A, L = document.getElementById('basin-L')?.value || '', H = document.getElementById('basin-H')?.value || '';
+    const Qp = state.critQp ? state.critQp.toFixed(1) : '', T = state.T || 50;
+    el.innerHTML = `<strong>River Studio 기존 도구 연동</strong> — 아래 링크는 현재 계산값을 쿼리로 전달합니다.<br>` +
+      `· <a href="/cn-calc/" style="color:var(--blue);font-weight:600;">CN 자동 산정(/cn-calc/)</a> — 결과 CSV·JSON을 6단계 [CN 자동산정 툴 결과 불러오기]로 반영<br>` +
+      `· <a href="/topo-calc/?from=flood-calc&A=${encodeURIComponent(A)}&L=${encodeURIComponent(L)}&H=${encodeURIComponent(H)}" style="color:var(--blue);font-weight:600;">지형·단면 분석(/topo-calc/)</a> — 유역면적·L·H 전달: <code>?from=flood-calc&amp;A=${escXml(A)}&amp;L=${escXml(L)}&amp;H=${escXml(H)}</code><br>` +
+      `· <a href="/section-calc/?from=flood-calc&Qp=${encodeURIComponent(Qp)}&T=${encodeURIComponent(T)}" style="color:var(--blue);font-weight:600;">횡단면 수리계산(/section-calc/)</a> — 산정 첨두홍수량 전달: <code>?from=flood-calc&amp;Qp=${escXml(Qp)}&amp;T=${escXml(T)}</code><br>` +
+      `· <a href="/river-3d/" style="color:var(--blue);font-weight:600;">3D 하천 뷰어(/river-3d/)</a> — 수위·침수 검토`;
+  }
+  const ta = document.getElementById('bridge-json');
+  if (ta) ta.value = JSON.stringify(buildBridgeSummary(), null, 2);
+}
+
+// ── Excel(.xlsx) 통합 산출서 ───────────────────────────────────────
+function xlsxNowISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2n(d.getMonth() + 1)}-${pad2n(d.getDate())} ${pad2n(d.getHours())}:${pad2n(d.getMinutes())}:${pad2n(d.getSeconds())}`;
+}
+function addSheetFromAoa(wb, name, aoa) {
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  XLSX.utils.book_append_sheet(wb, ws, name);
+  return ws;
+}
+function xf(ws, addr, formula, cached) {
+  const f = String(formula).replace(/^=/, '');
+  ws[addr] = { t: 'n', f, v: Number.isFinite(Number(cached)) ? Number(cached) : 0 };
+  const r = XLSX.utils.decode_range(ws['!ref'] || 'A1');
+  const c = XLSX.utils.decode_cell(addr);
+  if (c.r > r.e.r) r.e.r = c.r;
+  if (c.c > r.e.c) r.e.c = c.c;
+  ws['!ref'] = XLSX.utils.encode_range(r);
+}
+function domTableAoA(tblId) {
+  const tbl = document.getElementById(tblId);
+  if (!tbl) return [];
+  const out = [];
+  const head = tbl.querySelector('thead tr');
+  if (head) out.push([...head.children].map(th => th.textContent.replace(/\s+/g, ' ').trim()));
+  tbl.querySelectorAll('tbody tr').forEach(tr => {
+    const tds = [...tr.children];
+    if (tds.length === 1 && tds[0].colSpan > 1) return;
+    out.push(tds.map(td => td.textContent.replace(/\s+/g, ' ').trim()));
+  });
+  return out;
+}
+
+function exportXLSX() {
+  if (typeof XLSX === 'undefined') {
+    setProjStatus('<span class="status-bad">⚠ Excel 라이브러리(XLSX)를 불러오지 못했습니다 — 오프라인 번들(vendor/xlsx.full.min.js)을 확인해 주세요.</span>');
+    return false;
+  }
+  try {
+    if (!state.years || !state.years.length || !state.freq || !state.freq[1]) throw new Error('산출서를 만들 계산 결과가 없습니다. 먼저 자료를 불러와 주세요.');
+    ensureMultiPeriod();
+    const wb = XLSX.utils.book_new();
+    const g = id => (document.getElementById(id)?.value || '').trim();
+    const sampleTxt = state.isSample ? '샘플 데이터 · 실제 90일 분량 (합성 30개년·90일 — 설계 사용 금지)' : '실측/업로드 자료';
+    const nowIso = new Date().toISOString();
+    const distLbl = `${DIST_LABEL_KO[state.dist] || state.dist}${state.dist === 'gumbel' ? (state.gumbelMethod === 'mom' ? ' (MOM)' : ' (PWM)') : ''}`;
+    const srcLbl = state.seriesQC ? state.seriesQC.source : (state.dbQC ? state.dbQC.source : '-');
+
+    // ── 01_요약_기본정보 ──
+    const s1 = [];
+    s1.push(['River Studio 홍수량 산정 통합 산출서']);
+    s1.push(['생성 시각(KST)', xlsxNowISO()]);
+    s1.push(['프로젝트명', g('proj-name') || '-']);
+    s1.push(['하천명', g('proj-river') || '-']);
+    s1.push(['작성자', g('proj-author') || '-']);
+    s1.push(['메모', g('proj-memo') || '-']);
+    s1.push(['산정지점', g('station-name') || '-']);
+    s1.push(['자료 구분', sampleTxt]);
+    s1.push(['자료 출처', srcLbl || '-']);
+    s1.push(['자료 연수 / 관측일', `${state.years.length}개년 / ${state.daysCount}일`]);
+    s1.push(['적용 표준지침', '환경부 홍수량 산정 표준지침(2019.7)']);
+    s1.push(['부록 출처', '2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장']);
+    s1.push(['HEC-HMS 검증', '미검증 — 동일 조건 HEC-HMS 비교 결과 미입력 (검증 완료로 표시하지 않음)']);
+    s1.push(['빈도해석', `${state.freqMode === 'regional' ? '지역빈도(L-모멘트)' : '지점빈도'} · ${distLbl} · ${state.extractMode === 'fixed' ? '호환(회사 엑셀·고정시간)' : '표준(연속 이동합계)'}`]);
+    s1.push(['적용 재현기간(년)', state.T]);
+    s1.push(['임계지속기간(hr)', state.critDur]);
+    s1.push(['산정 첨두홍수량 Qp(㎥/s)', ragaRound(state.critQp, 3)]);
+    s1.push(['유역면적 A(㎢)', state.A]);
+    s1.push(['Tc(hr)', ragaRound(state.Tc, 4)]);
+    s1.push(['K(hr)', ragaRound(state.K, 4)]);
+    s1.push(['CN(적용)', ragaRound(state.CN, 4)]);
+    s1.push(['기저유량 Qb(㎥/s)', state.Qb]);
+    s1.push(['계산 시간간격 Δt(분)', state.dtMin]);
+    s1.push(['시간-면적곡선', state.timeAreaMode === 'user' ? (state.timeAreaParse && state.timeAreaParse.ok ? '사용자 입력' : '사용자 입력(오류→Clark 대체)') : '합성 시간-면적곡선(Clark)']);
+    s1.push(['프로젝트 생성 시각', state.projCreatedAt || '-']);
+    s1.push([]);
+    s1.push(['다중 재현기간 종합표 (재현기간별 독립 임계지속기간)']);
+    s1.push(['재현기간(년)', '임계지속기간(hr)', '면적강우(mm)', '유효우량(mm)', '첨두시간(hr)', '산정 첨두홍수량 Qp(㎥/s)', '비고']);
+    const mpStart = s1.length; // 0-index of first data row
+    for (const r of (state.multiPeriod.rows || [])) {
+      s1.push([r.T, r.critDur, ragaRound(r.areaRain, 2), ragaRound(r.totalPe, 2), ragaRound(r.Tp, 3), ragaRound(r.Qp, 3), r.standard ? (state.freqMode === 'regional' ? '지역빈도 GEV 성장곡선' : `지점빈도 ${distLbl}`) : '사용자 지정 T — 적합분포 직접 산출']);
+    }
+    const mpEnd = s1.length - 1;
+    s1.push([]);
+    s1.push(['검산: 최대 Qp (=MAX)', '', '', '', '', '']);
+    const maxRow1 = s1.length; // excel row number (since 0-index +1)
+    s1.push(['검산: 임계 재현기간 (=INDEX/MATCH)', '', '', '', '', '']);
+    const critT1Row = s1.length;
+    const ws1 = addSheetFromAoa(wb, '01_요약_기본정보', s1);
+    const mpBest = (state.multiPeriod.rows || []).reduce((a, b) => (b.Qp > a.Qp ? b : a), state.multiPeriod.rows[0]);
+    xf(ws1, `F${maxRow1}`, `MAX(F${mpStart + 1}:F${mpEnd + 1})`, mpBest ? mpBest.Qp : 0);
+    xf(ws1, `F${critT1Row}`, `INDEX(A${mpStart + 1}:A${mpEnd + 1},MATCH(MAX(F${mpStart + 1}:F${mpEnd + 1}),F${mpStart + 1}:F${mpEnd + 1},0))`, mpBest ? mpBest.T : 0);
+
+    // ── 02_강우검증_전처리 ──
+    const s2 = [];
+    s2.push(['강우자료 전처리 · 검증 요약표 (지침 2.1.1 나(3)(4) · 다(1)~(4) p.8~9)']);
+    s2.push(['생성 시각(KST)', xlsxNowISO()]);
+    s2.push(['자료 구분', sampleTxt]);
+    s2.push([]);
+    const qcStart = s2.length;
+    const qcRows = domTableAoA('tbl-qc-summary');
+    qcRows.forEach(r => s2.push(r));
+    const qcLen = qcRows.length - 1;
+    s2.push([]);
+    s2.push(['검산: 요약 행 수 (=COUNTA)', '']);
+    const qcCntRow = s2.length;
+    const ws2 = addSheetFromAoa(wb, '02_강우검증_전처리', s2);
+    if (qcLen > 0) xf(ws2, `B${qcCntRow}`, `COUNTA(A${qcStart + 2}:A${qcStart + 1 + qcLen})`, qcLen);
+
+    // ── 03_고정_임의시간강우 ──
+    const s3 = [];
+    s3.push(['고정시간 → 임의시간 강우량 환산 · CF 표 2.1 및 1~72시간 지속기간 요약']);
+    s3.push(['생성 시각(KST)', xlsxNowISO()]);
+    s3.push([]);
+    s3.push(['[표 2.1] 고정시간-임의시간 환산계수 (지침 2.1.1 다(4): 48시간 초과 CF=1.000)']);
+    s3.push(['지속기간(hr)', 'CF(표 2.1)', 'CF(회귀식)', '적용 CF(현재 모드)', '비고']);
+    for (const D of Object.keys(CF_TABLE).map(Number).sort((a, b) => a - b)) {
+      const reg = 0.1346 * Math.pow(D, -1.4170) + 1.0014;
+      s3.push([D, CF_TABLE[D], ragaRound(reg, 4), ragaRound(getCF(D), 4), (D === 1 && state.m60Source === 'obs') ? 'm60 실측 우선 — CF 미적용' : (state.cfMode === 'table' ? '표 2.1 값' : '회귀식 값')]);
+    }
+    s3.push(['49~72', 1.0, 1.0, 1.0, '48시간 초과 — 환산계수 미적용(1.000)']);
+    s3.push([]);
+    s3.push(['[1~72시간 지속기간별 연최대 계열 요약 (임의시간 환산 후)]']);
+    s3.push(['지속기간(hr)', '적용 CF', '연최대 평균(mm)', '표준편차(mm)', '최소(mm)', '최대(mm)']);
+    const durStart3 = s3.length; // 0-index of first data row
+    for (const D of DURATIONS) {
+      const f = state.freq[D];
+      const vals = state.years.map(y => state.slidingAMS[y][D]);
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      s3.push([D, ragaRound(getCF(D), 4), ragaRound(f.mean, 2), ragaRound(f.std, 2), ragaRound(mn, 2), ragaRound(mx, 2)]);
+    }
+    const durEnd3 = s3.length - 1;
+    s3.push([]);
+    s3.push(['검산: 최대 연최대(mm) (=MAX)', '', '', '', '', '']);
+    const maxDurRow3 = s3.length;
+    s3.push(['검산: 평균 최대(mm) (=MAX)', '', '', '', '', '']);
+    const maxMeanRow3 = s3.length;
+    const ws3 = addSheetFromAoa(wb, '03_고정_임의시간강우', s3);
+    let maxSliding = 0;
+    for (const D of DURATIONS) for (const y of state.years) maxSliding = Math.max(maxSliding, state.slidingAMS[y][D]);
+    xf(ws3, `F${maxDurRow3}`, `MAX(F${durStart3 + 1}:F${durEnd3 + 1})`, maxSliding);
+    xf(ws3, `F${maxMeanRow3}`, `MAX(C${durStart3 + 1}:C${durEnd3 + 1})`, Math.max(...DURATIONS.map(D => state.freq[D].mean)));
+
+    // ── 04_확률강우량_IDF ──
+    const s4 = [];
+    s4.push(['확률강우량(DDF · mm) · 확률강우강도(IDF · mm/hr) · 강우강도식 · 별첨-3 대조']);
+    s4.push(['생성 시각(KST)', xlsxNowISO()]);
+    s4.push(['분포형', distLbl]);
+    s4.push(['출처', '지침 2.2.1~2.2.3 / 부록 별첨-3(지역빈도 확률강우량·강우강도식) · 공개 재배포본 추출, 공식 원본 대조 권장']);
+    s4.push([]);
+    s4.push(['① 확률강우량 DDF (적용값 — 역전 최소 보정 후, 단위 mm)']);
+    s4.push(['지속기간(hr)', ...RETURN_PERIODS.map(t => `${t}년`)]);
+    if (state.freq10) s4.push(['10분(m10 실측)', ...RETURN_PERIODS.map(t => ragaRound(state.freq10.quantiles[t], 2))]);
+    for (const D of DURATIONS) s4.push([D, ...RETURN_PERIODS.map(t => ragaRound(state.freq[D].quantiles[t], 2))]);
+    s4.push([]);
+    s4.push(['② 확률강우량 역전 검사 — 원본 vs 보정(누적최대) 내역']);
+    s4.push(['재현기간(년)', '지속기간(hr)', '이전 지속기간', '원본(mm)', '보정(mm)', '차이(mm)']);
+    const invDur = (state.inversions && state.inversions.dur) || [];
+    invDur.slice(0, 600).forEach(c => s4.push([c.T, c.D, String(c.prevLabel || ''), ragaRound(c.raw, 3), ragaRound(c.corrected, 3), ragaRound(c.delta, 3)]));
+    if (!invDur.length) s4.push(['역전 없음', '', '', '', '', '']);
+    const invT = (state.inversions && state.inversions.tPeriod) || [];
+    invT.slice(0, 200).forEach(c => s4.push([c.T, String(c.D || ''), `이전 T ${c.prevT}년`, ragaRound(c.raw, 3), ragaRound(c.corrected, 3), ragaRound(c.delta, 3)]));
+    s4.push([]);
+    s4.push(['③ 확률강우강도 IDF (단위 mm/hr)']);
+    s4.push(['지속기간(hr)', ...RETURN_PERIODS.map(t => `${t}년`)]);
+    if (state.freq10) s4.push(['10분(m10 실측)', ...RETURN_PERIODS.map(t => ragaRound(state.freq10.quantiles[t] * 6, 2))]);
+    for (const D of DURATIONS) s4.push([D, ...RETURN_PERIODS.map(t => ragaRound(state.freq[D].quantiles[t] / D, 3))]);
+    s4.push([]);
+    s4.push(['④ 전대수 다항식 IDF 회귀식 계수 (ln I = a + b·ln t_h + c·(ln t_h)^2 + ...)']);
+    const lpDeg = parseInt(g('logpoly-deg'), 10) || 6;
+    const coefNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    s4.push(['재현기간(년)', ...coefNames.slice(0, lpDeg + 1), 'R²']);
+    for (const T of RETURN_PERIODS) {
+      const fit = state.logPoly && state.logPoly[T];
+      if (!fit) continue;
+      const coefs = fit.coeffs.slice(0, lpDeg + 1).map(c => ragaRound(c, 6));
+      while (coefs.length < lpDeg + 1) coefs.push(0);
+      s4.push([T, ...coefs, ragaRound(fit.r2, 6)]);
+    }
+    s4.push([]);
+    s4.push(['⑤ General형 강우강도식 I(t)=a/(t^n+b) vs 전대수 다항식 비교 (강우강도 mm/hr 기준)']);
+    s4.push(['재현기간(년)', 'General a', 'General n', 'General b', 'General R²', 'General RMSE', 'General 최대상대오차(%)', '전대수 R²', '전대수 RMSE', '전대수 최대상대오차(%)']);
+    for (const T of RETURN_PERIODS) {
+      const m = state.idfModels && state.idfModels[T];
+      if (!m) continue;
+      s4.push([T, ragaRound(m.gen.a, 6), ragaRound(m.gen.n, 4), ragaRound(m.gen.b, 6), ragaRound(m.genM.r2, 6), ragaRound(m.genM.rmse, 4), ragaRound(m.genM.maxRelPct, 3), ragaRound(m.lpM.r2, 6), ragaRound(m.lpM.rmse, 4), ragaRound(m.lpM.maxRelPct, 3)]);
+    }
+    s4.push([]);
+    s4.push(['⑥ 별첨-3 공식 지역빈도 확률강우량(GEV ~2017년) 참고 대조 — 공개 재배포본 추출, 공식 원본 대조 권장']);
+    const bc3 = domTableAoA('tbl-bc3-cmp');
+    if (bc3.length) bc3.forEach(r => s4.push(r)); else s4.push(['(현재 관측소에 대한 별첨-3 대조 자료 없음)']);
+    const bc3na = domTableAoA('tbl-bc3-na');
+    if (bc3na.length) { s4.push([]); bc3na.forEach(r => s4.push(r)); }
+    addSheetFromAoa(wb, '04_확률강우량_IDF', s4);
+
+    // ── 05_Thiessen_ARF_Huff ──
+    const s5 = [];
+    s5.push(['Thiessen 가중평균 · ARF 전후 비교 · Huff 시간분포']);
+    s5.push(['생성 시각(KST)', xlsxNowISO()]);
+    s5.push([]);
+    s5.push(['① Thiessen 가중평균 계산기 (지침 2.3.1(3)(4) p.16~17)']);
+    s5.push(['관측소명', '지배면적(㎢)', '면적비·가중치(%)', '확률강우량(mm)']);
+    const thStart5 = s5.length + 1; // excel row of first thiessen row
+    for (const r of state.thiessen.rows) s5.push([r.name || '', (r.area === null || r.area === undefined || r.area === '') ? '' : Number(r.area), ragaRound(Number(r.share) || 0, 4), (r.precip === null || r.precip === undefined || r.precip === '') ? '' : Number(r.precip)]);
+    const thEnd5 = s5.length; // excel row of last thiessen row
+    s5.push(['합계', ragaRound(thiessenResult().sumArea, 2), '', '']);
+    const thSumRow = s5.length;
+    s5.push([]);
+    const _thRes = thiessenResult();
+    s5.push(['가중치 합 (수식 =SUM)', '', '', '']);
+    const thChkRow = s5.length;
+    s5.push(['검증', _thRes.shareOk ? `가중치 합 ${_thRes.sumShare.toFixed(2)}% ✓ (100.00% 일치)` : `⚠ 가중치 합 ${_thRes.sumShare.toFixed(2)}% — 100% 대비 ${(_thRes.sumShare - 100).toFixed(2)}%p 오차`, '', '']);
+    s5.push(['가중평균 P̄ (mm)', _thRes.weightedP !== null ? ragaRound(_thRes.weightedP, 3) : '-', '적용 토글', state.thiessen.apply ? `ON (k=${(state.thiessenFactor || 1).toFixed(4)})` : 'OFF']);
+    s5.push([]);
+    s5.push([`② ARF 적용 전·후 비교표 (재현기간 ${state.T}년 · A=${state.A}㎢ · ${g('arf-basin')} 권역)`]);
+    s5.push(['지속기간(hr)', '지점강우(mm)', 'ARF', '면적강우(mm)', '저감률(%)', '비고']);
+    for (const D of MAIN_DURATIONS) {
+      const pt0 = state.freq[D].quantiles[state.T];
+      const ai = arfInfo(state.A, D, state.T);
+      const area = pt0 * ai.value;
+      s5.push([D, ragaRound(pt0, 2), ragaRound(ai.value, 4), ragaRound(area, 2), ragaRound(pt0 > 0 ? (1 - area / pt0) * 100 : 0, 2),
+        ai.mode === 'manual' ? '직접입력 ARF' : ai.mode === 'small' ? 'A<25.9㎢ → 1.000' : ai.mode === 'interp' ? `보간(${ai.lo}h·${ai.hi}h)` : `표 2.2 (${ai.region})`]);
+    }
+    s5.push([]);
+    const pDur5 = parseInt(g('preview-dur'), 10) || 6;
+    const pRes5 = state.durationResults.find(r => r.D_hr === pDur5) || state.durationResults[0];
+    const qNow5 = parseInt(g('huff-quartile'), 10) || 3;
+    const hc5 = activeHuffCurve(qNow5);
+    s5.push([`③ Huff 무차원 누가곡선 11점 (${hc5.tag || ''} · ${qNow5}분위 · 미리보기 ${pDur5}시간)`]);
+    s5.push(['경과시간 비(%)', 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    s5.push(['누적비(0~1)', ...hc5.points.map(v => ragaRound(v, 4))]);
+    if (hc5.officialPct) s5.push(['공식 11점 표(%)', ...hc5.officialPct]);
+    s5.push(['검증', `시작 ${hc5.points[0]} · 종료 ${hc5.points[hc5.points.length - 1]} · 단조증가 ${hc5.mono ? '✓' : '✗'}`, '', '', '', '', '', '', '', '', '', '']);
+    s5.push([]);
+    s5.push(['면적확률강우량 (미리보기, mm)', ragaRound(pRes5.totalRain_mm, 4), '']);
+    const huffTotalRow5 = s5.length;
+    s5.push([`④ Huff 6종 수치 — 미리보기 ${pDur5}시간 · 면적강우 ${ragaRound(pRes5.totalRain_mm, 3)}mm · 유효우량 ${ragaRound(pRes5.totalPe_mm, 3)}mm`]);
+    s5.push(['구간', '누적시간(분)', '구간강우량(mm)', '누적강우량(mm)', '구간강우강도(mm/hr)', '구간강우비율(%)', '유효우량(mm)', '손실(mm)']);
+    const huffStart5 = s5.length + 1;
+    let cum5 = 0, peCum5 = 0;
+    const dtMin5 = Math.round(pRes5.dt * 60);
+    pRes5.incP.forEach((p, i) => {
+      cum5 += p; peCum5 += pRes5.incPe[i];
+      s5.push([i + 1, (i + 1) * dtMin5, ragaRound(p, 4), ragaRound(cum5, 4), ragaRound(p * 60 / dtMin5, 3), ragaRound(pRes5.totalRain_mm > 0 ? p / pRes5.totalRain_mm * 100 : 0, 3), ragaRound(pRes5.incPe[i], 4), ragaRound(p - pRes5.incPe[i], 4)]);
+    });
+    const huffEnd5 = s5.length;
+    s5.push(['합계 (수식 =SUM)', '', '', '', '', '', '', '']);
+    const huffSumRow5 = s5.length;
+    s5.push(['검산: 총우량 보존 차이 (Σ구간강우량 − 면적강우, mm)', '', '', '', '', '', '', '']);
+    const huffDiffRow5 = s5.length;
+    const ws5 = addSheetFromAoa(wb, '05_Thiessen_ARF_Huff', s5);
+    xf(ws5, `C${thChkRow}`, `SUM(C${thStart5}:C${thEnd5})`, _thRes.sumShare);
+    xf(ws5, `C${huffSumRow5}`, `SUM(C${huffStart5}:C${huffEnd5})`, pRes5.incP.reduce((a, b) => a + b, 0));
+    xf(ws5, `C${huffDiffRow5}`, `C${huffSumRow5}-B${huffTotalRow5}`, pRes5.incP.reduce((a, b) => a + b, 0) - pRes5.totalRain_mm);
+
+    // ── 06_CN_Clark_임계 ──
+    const s6 = [];
+    s6.push(['NRCS CN 유효우량 · Clark 단위도 · 임계지속기간 (서경대 공식)']);
+    s6.push(['생성 시각(KST)', xlsxNowISO()]);
+    s6.push([]);
+    s6.push(['① 유역특성 및 서경대 공식 매개변수']);
+    s6.push(['항목', '값', '단위/비고']);
+    s6.push(['유역면적 A', state.A, '㎢']);
+    s6.push(['유로연장 L', parseFloat(g('basin-L')), 'km']);
+    s6.push(['고도차 H', parseFloat(g('basin-H')), 'm']);
+    s6.push(['저류상수 계수 α', parseFloat(g('basin-alpha')), '일반 1.45 · 산지 1.20 · 평지 1.70']);
+    s6.push(['Tc (자동 공식)', ragaRound(state.TcAuto, 4), 'hr · 0.214·L·H^-0.144']);
+    s6.push(['K (자동 공식)', ragaRound(state.KAuto, 4), 'hr · α·(A/L²)^0.02·Tc']);
+    s6.push(['Tc (적용)', ragaRound(state.Tc, 4), 'hr' + (state.tcDirectOn ? ' (검정값 직접입력)' : '')]);
+    s6.push(['K (적용)', ragaRound(state.K, 4), 'hr' + (state.tcDirectOn ? ' (검정값 직접입력)' : '')]);
+    s6.push(['Tc·K 출처', state.tcDirectOn ? `검정 Tc·K 직접입력${g('tc-direct-memo') ? ' — ' + g('tc-direct-memo') : ' (근거 메모 없음)'}` : '서경대 공식 자동 계산', '']);
+    s6.push(['기저유량 Qb', state.Qb, '㎥/s']);
+    s6.push(['AMC 조건', g('amc-mode') === '3' ? 'AMC-III 자동환산' : 'AMC-II 그대로', '']);
+    s6.push(['계산 시간간격 Δt', state.dtMin, '분']);
+    s6.push(['시간-면적곡선', state.timeAreaMode === 'user' ? (state.timeAreaParse && state.timeAreaParse.ok ? '사용자 입력' : '사용자 입력(오류→Clark 대체)') : '합성 시간-면적곡선(Clark)', '']);
+    s6.push([]);
+    s6.push(['② 면적가중 CN-II 계산기 (지침 3.2 표 3.1)']);
+    s6.push(['소유역명', '토양군', '면적(㎢)', 'CN-II']);
+    const cnStart6 = s6.length + 1;
+    for (const r of state.cnRows) s6.push([r.name || '', r.hsg || '', (r.area === null || r.area === undefined || r.area === '') ? 0 : Number(r.area), (r.cn2 === null || r.cn2 === undefined || r.cn2 === '') ? 0 : Number(r.cn2)]);
+    const cnEnd6 = s6.length;
+    s6.push(['면적가중 CN-II (수식)', '', '', '']);
+    const cnWRow6 = s6.length;
+    s6.push(['CN-II 입력값', parseFloat(g('basin-cn2')), '', '']);
+    const cnIIRow6 = s6.length;
+    s6.push(['CN-III (수식)', '', '', '']);
+    const cnIIIRow6 = s6.length;
+    s6.push(['CN 적용값 (모델)', ragaRound(state.CN, 4), '', '']);
+    const cnUsedRow6 = s6.length;
+    s6.push(['S = 25400/CN − 254 (수식, mm)', '', '', '']);
+    const sRow6 = s6.length;
+    s6.push(['Ia = 0.2·S (수식, mm)', '', '', '']);
+    const iaRow6 = s6.length;
+    s6.push([]);
+    s6.push([`③ 지속기간별 Clark 단위도 결과 (1~72시간 · 현행 ${state.T}년 · Huff ${state.quartile}분위)`]);
+    s6.push(['지속기간(hr)', '면적강우(mm)', '유효우량(mm)', '첨두시간(hr)', '산정 첨두홍수량 Qp(㎥/s)', '임계']);
+    const durStart6 = s6.length + 1;
+    for (const r of state.durationResults) s6.push([r.D_hr, ragaRound(r.totalRain_mm, 3), ragaRound(r.totalPe_mm, 3), ragaRound(r.Tp_hr, 3), ragaRound(r.Qp, 3), r.D_hr === state.critDur ? '★임계' : '']);
+    const durEnd6 = s6.length;
+    s6.push([]);
+    s6.push(['④ 엑셀 수식 검산']);
+    s6.push(['검산 항목', '수식 결과', '기준값']);
+    s6.push(['최대 Qp (=MAX)', '', ragaRound(state.critQp, 3)]);
+    const fxMax6 = s6.length;
+    s6.push(['임계지속기간 (=INDEX/MATCH MAX)', '', state.critDur]);
+    const fxCrit6 = s6.length;
+    s6.push(['Qp 합계 (=SUM)', '', '']);
+    const fxSumQ6 = s6.length;
+    s6.push(['면적강우 합 (=SUM, mm)', '', '']);
+    const fxSumR6 = s6.length;
+    s6.push(['유효우량 합 (=SUM, mm)', '', '']);
+    const fxSumPe6 = s6.length;
+    s6.push(['최대 Qp − 기준값 (수식)', '', 0]);
+    const fxDiff6 = s6.length;
+    const ws6final = addSheetFromAoa(wb, '06_CN_Clark_임계', s6);
+    if (cnEnd6 >= cnStart6) xf(ws6final, `D${cnWRow6}`, `IF(SUM(C${cnStart6}:C${cnEnd6})>0,SUMPRODUCT(C${cnStart6}:C${cnEnd6},D${cnStart6}:D${cnEnd6})/SUM(C${cnStart6}:C${cnEnd6}),0)`, cnWeightedResult().weightedCN || 0);
+    xf(ws6final, `B${cnIIIRow6}`, `23*B${cnIIRow6}/(10+0.13*B${cnIIRow6})`, g('amc-mode') === '3' ? (23 * parseFloat(g('basin-cn2'))) / (10 + 0.13 * parseFloat(g('basin-cn2'))) : parseFloat(g('basin-cn2')));
+    xf(ws6final, `B${sRow6}`, `25400/B${cnUsedRow6}-254`, 25400 / state.CN - 254);
+    xf(ws6final, `B${iaRow6}`, `0.2*B${sRow6}`, 0.2 * (25400 / state.CN - 254));
+    xf(ws6final, `B${fxMax6}`, `MAX(E${durStart6}:E${durEnd6})`, state.critQp);
+    xf(ws6final, `B${fxCrit6}`, `INDEX(A${durStart6}:A${durEnd6},MATCH(MAX(E${durStart6}:E${durEnd6}),E${durStart6}:E${durEnd6},0))`, state.critDur);
+    xf(ws6final, `B${fxSumQ6}`, `SUM(E${durStart6}:E${durEnd6})`, state.durationResults.reduce((a, r) => a + r.Qp, 0));
+    xf(ws6final, `B${fxSumR6}`, `SUM(B${durStart6}:B${durEnd6})`, state.durationResults.reduce((a, r) => a + r.totalRain_mm, 0));
+    xf(ws6final, `B${fxSumPe6}`, `SUM(C${durStart6}:C${durEnd6})`, state.durationResults.reduce((a, r) => a + r.totalPe_mm, 0));
+    xf(ws6final, `B${fxDiff6}`, `B${fxMax6}-C${fxMax6}`, state.critQp - state.critQp);
+
+    // ── 07_하도추적_소유역 ──
+    const s7 = [];
+    let _raFormula = null;
+    s7.push(['Muskingum 하도추적 · 전 지속기간 재산정 · 소유역 합류 합성']);
+    s7.push(['생성 시각(KST)', xlsxNowISO()]);
+    s7.push([]);
+    s7.push(['① Muskingum 하도추적 (지침 4.3.2 나 p.47)']);
+    s7.push(['항목', '값', '단위/비고']);
+    const P7 = getRoutingParams();
+    const rv7 = state.routingVerify || {};
+    s7.push(['하도연장 L_ch', P7.Lch, 'km']);
+    s7.push(['조도계수 n', P7.n, '']);
+    s7.push(['동수반경 R', P7.R, 'm']);
+    s7.push(['하상경사 S', P7.S, 'm/m']);
+    s7.push(['Muskingum X', P7.X, '0~0.5']);
+    s7.push(['홍수파속도 비 c/V', P7.cv, '']);
+    s7.push(['Manning 평균유속 V', ragaRound(rv7.V, 4), 'm/s']);
+    s7.push(['홍수파속도 c', ragaRound(rv7.c, 4), 'm/s']);
+    s7.push(['하도 저류상수 K_tot', ragaRound(rv7.K_tot, 4), 'hr']);
+    s7.push(['소구간 수 nSub / K_sub', `${rv7.nSub} / ${ragaRound(rv7.Ksub, 4)}`, '2KX ≤ Δt ≤ 2K(1−X)']);
+    s7.push(['C0', ragaRound(rv7.C0, 6), '']);
+    s7.push(['C1', ragaRound(rv7.C1, 6), '']);
+    s7.push(['C2', ragaRound(rv7.C2, 6), '']);
+    s7.push(['C0+C1+C2 (수식)', '', '합=1 검증']);
+    const cSumRow7 = s7.length;
+    s7.push(['유입 첨두 Qp (임계)', ragaRound(rv7.QpIn, 3), '㎥/s']);
+    s7.push(['하류 추적 첨두 Qp', ragaRound(rv7.QpOut, 3), '㎥/s']);
+    s7.push(['첨두 저감률', ragaRound(rv7.redPct, 3), '%']);
+    s7.push(['지연시간', ragaRound(rv7.delayHr, 3), 'hr']);
+    s7.push(['유입·유출 용적 차이', ragaRound(rv7.diffPct, 6), '% (질량보존)']);
+    s7.push(['음수 클램프 건수', rv7.clamped, '건']);
+    s7.push(['HEC-HMS 검증', '미검증', '동일 조건 HEC-HMS 비교 미수행']);
+    s7.push([]);
+    const ra7 = state.routingAll;
+    s7.push(['② 전 지속기간(1~72h) 일괄 하도추적 · 하류 임계지속기간 재산정']);
+    if (ra7) {
+      s7.push(['상류 임계지속기간(hr)', ra7.upCrit.D, `상류 Qp ${ragaRound(ra7.upCrit.QpIn, 2)} → 하류 Qp ${ragaRound(ra7.upCrit.QpOut, 2)} (저감 ${ragaRound(ra7.upCrit.redPct, 2)}% · 지연 ${ragaRound(ra7.upCrit.delayHr, 2)}hr)`]);
+      s7.push(['하류 임계지속기간(hr)', ra7.downCrit.D, `하류 Qp ${ragaRound(ra7.downCrit.QpOut, 2)} (상류 Qp ${ragaRound(ra7.downCrit.QpIn, 2)})`]);
+      s7.push([]);
+      s7.push(['지속기간(hr)', '상류 Qp(㎥/s)', '하류 Qp(㎥/s)', '저감률(%)', '지연시간(hr)', '비고']);
+      const raStart7 = s7.length + 1;
+      for (const row of ra7.rows) {
+        s7.push([row.D, ragaRound(row.QpIn, 3), ragaRound(row.QpOut, 3), ragaRound(row.redPct, 3), ragaRound(row.delayHr, 3), [row.D === ra7.downCrit.D ? '★하류 임계' : '', row.D === ra7.upCrit.D ? '상류 임계' : ''].filter(Boolean).join(' · ')]);
+      }
+      const raEnd7 = s7.length;
+      s7.push(['검산: 최대 하류 Qp (수식)', '', '', '', '', '']);
+      const raMaxRow7 = s7.length;
+      s7.push([]);
+      // formulas applied after adding sheet
+      _raFormula = { start: raStart7, end: raEnd7, row: raMaxRow7, val: ra7.downCrit.QpOut };
+    } else {
+      s7.push(['(전 지속기간 일괄 하도추적 미실행 — 7단계 [전 지속기간(1~72h) 일괄 하도추적 실행] 후 다시 내보내세요)']);
+      s7.push([]);
+    }
+    s7.push(['③ 소유역 분할 편집표 · 합류 합성']);
+    s7.push(['소유역명', '면적(㎢)', 'L(km)', 'H(m)', 'α', 'CN-II', 'Qb(㎥/s)', '지체시간(hr)', 'Tc(hr)', 'K(hr)', 'CN(III)', '임계(hr)', 'Qp(㎥/s)', 'Tp(hr)']);
+    const sbRes7 = state.subbasins.active && state.subbasins.result ? state.subbasins.result : null;
+    for (const r of state.subbasins.rows) {
+      const m7 = sbRes7 ? sbRes7.rows.find(x => x.id === r.id) : null;
+      s7.push([r.name || '', r.A ?? '', r.L ?? '', r.H ?? '', r.alpha ?? '', r.cn2 ?? '', r.qb ?? '', r.lag ?? '',
+        m7 ? ragaRound(m7.Tc, 4) : '', m7 ? ragaRound(m7.K, 4) : '', m7 ? ragaRound(m7.CN, 2) : '', m7 ? m7.critDur : '', m7 ? ragaRound(m7.Qp, 2) : '', m7 ? ragaRound(m7.Tp_hr, 2) : '']);
+    }
+    if (sbRes7) {
+      s7.push(['합산 (합류)', ragaRound(sbRes7.totalArea, 2), '', '', '', '', ragaRound(sbRes7.sumQb, 2), '', '', '', '', '', ragaRound(sbRes7.Qp, 2), ragaRound(sbRes7.Tp_hr, 2)]);
+      s7.push(['소유역 합성 요약', `재현기간 ${sbRes7.T}년 · ${sbRes7.rows.length}개 소유역 · 총면적 ${sbRes7.totalArea.toFixed(2)}㎢ · 합산 Qp ${sbRes7.Qp.toFixed(1)} ㎥/s (Tp ${sbRes7.Tp_hr.toFixed(1)}hr) · 단일유역 Qp ${state.critQp.toFixed(1)}`]);
+    } else {
+      s7.push(['(소유역 합류 합성 미실행 — 6단계 [합류 수문곡선 합성 실행] 후 다시 내보내세요)']);
+    }
+    const ws7 = addSheetFromAoa(wb, '07_하도추적_소유역', s7);
+    if (rv7.C0 !== undefined) xf(ws7, `B${cSumRow7}`, `B${cSumRow7 - 3}+B${cSumRow7 - 2}+B${cSumRow7 - 1}`, (rv7.C0 || 0) + (rv7.C1 || 0) + (rv7.C2 || 0));
+    if (_raFormula) xf(ws7, `C${_raFormula.row}`, `MAX(C${_raFormula.start}:C${_raFormula.end})`, _raFormula.val);
+
+    // ── 08_다중지점_종합 ──
+    const s8 = [];
+    s8.push(['다중 산정지점 · 다중 재현기간 종합 비교표']);
+    s8.push(['생성 시각(KST)', xlsxNowISO()]);
+    s8.push([]);
+    const head8 = ['지점명', '유역면적(㎢)', 'Tc(hr)', 'K(hr)', 'CN'];
+    for (const T of RETURN_PERIODS) { head8.push(`${T}년 임계(hr)`); head8.push(`${T}년 Qp(㎥/s)`); }
+    s8.push(head8);
+    const pts8 = state.multiPoints.list;
+    const row8Start = s8.length + 1;
+    let maxQp8 = 0;
+    if (pts8.length) {
+      for (const pt of pts8) {
+        const s = pt.summary || {};
+        const row = [pt.name, ragaRound(s.A, 3), ragaRound(s.Tc, 4), ragaRound(s.K, 4), ragaRound(s.CN, 3)];
+        for (const T of RETURN_PERIODS) {
+          const r = (s.rows || []).find(x => x.T === T);
+          row.push(r ? r.critDur : '', r ? ragaRound(r.Qp, 3) : '');
+          if (r && Number.isFinite(Number(r.Qp))) maxQp8 = Math.max(maxQp8, Number(r.Qp));
+        }
+        s8.push(row);
+      }
+    } else {
+      const curMp = (state.multiPeriod.rows || []).reduce((a, b) => (b.Qp > a.Qp ? b : a), state.multiPeriod.rows[0] || null);
+      const row = ['(현재 화면 단일 지점)', ragaRound(state.A, 3), ragaRound(state.Tc, 4), ragaRound(state.K, 4), ragaRound(state.CN, 3)];
+      for (const T of RETURN_PERIODS) {
+        const r = (state.multiPeriod.rows || []).find(x => x.T === T);
+        row.push(r ? r.critDur : '', r ? ragaRound(r.Qp, 3) : '');
+        if (r && Number.isFinite(Number(r.Qp))) maxQp8 = Math.max(maxQp8, Number(r.Qp));
+      }
+      s8.push(row);
+      s8.push(['※ 등록된 다중 산정지점 없음 — 8단계 [현재 상태를 산정지점으로 추가]로 여러 지점을 등록하면 여기에 비교표가 정리됩니다.']);
+      void curMp;
+    }
+    const row8End = s8.length;
+    s8.push([]);
+    s8.push(['검산: 최대 Qp 셀 (=MAX)', '', '', '', '']);
+    const maxRow8 = s8.length;
+    const ws8 = addSheetFromAoa(wb, '08_다중지점_종합', s8);
+    // 모든 지점의 모든 재현기간 Qp 중 최대 = 마지막 Qp 열의 MAX
+    const qCol8last = XLSX.utils.encode_col(4 + RETURN_PERIODS.length * 2);
+    xf(ws8, `F${maxRow8}`, `MAX(${qCol8last}${row8Start}:${qCol8last}${row8End})`, maxQp8);
+
+    // ── 기록 ──
+    state.lastXlsx = { lastSheetCount: wb.SheetNames.length, at: nowIso };
+    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${pad2n(now.getMonth() + 1)}${pad2n(now.getDate())}_${pad2n(now.getHours())}${pad2n(now.getMinutes())}`;
+    const projName = (g('proj-name') || '홍수량산정').replace(/[\\/:*?"<>|]/g, '_').slice(0, 30);
+    a.href = URL.createObjectURL(blob);
+    a.download = `${projName}_통합산출서${state.isSample ? '_샘플' : ''}_${stamp}.xlsx`;
+    a.click();
+    setProjStatus(`<span class="status-ok">✓ Excel(.xlsx) 통합 산출서 내보내기 완료</span> — ${wb.SheetNames.length}개 시트 · ${(out.byteLength / 1024).toFixed(1)}KB · <code>${escXml(wb.SheetNames.join(' / '))}</code>`);
+    return true;
+  } catch (err) {
+    setProjStatus(`<span class="status-bad">⚠ Excel(.xlsx) 내보내기 실패</span> — ${escXml(err.message)}`);
+    return false;
+  }
+}
+
+// ── 신규 컨트롤 이벤트 배선 ────────────────────────────────────────
+['proj-name', 'proj-river', 'proj-author', 'proj-memo'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { renderProjectBar(); renderFinalSummary(); maybeAutosave(); });
+});
+
+// 시간-면적곡선 모드/입력
+document.getElementById('timearea-mode-group').addEventListener('click', (e) => {
+  const btn = e.target.closest('.pill[data-tamode]');
+  if (!btn) return;
+  state.timeAreaMode = btn.dataset.tamode === 'user' ? 'user' : 'clark';
+  _taCacheText = null;
+  computeStep5And6();
+  renderAll();
+});
+document.getElementById('timearea-input').addEventListener('input', (e) => {
+  state.timeAreaMode = 'user';
+  _taCacheText = null;
+  computeStep5And6();
+  renderAll();
+});
+
+// 소유역 편집·합성
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#btn-subbasin-add')) {
+    const rows = state.subbasins.rows;
+    rows.push({ id: state.subbasins.nextId++, name: `소유역 ${String.fromCharCode(65 + rows.length)}`, A: 0, L: 0, H: 0, alpha: 1.45, cn2: 72, qb: 0, lag: 0 });
+    state.subbasins.active = false; state.subbasins.result = null;
+    renderSubbasinTable(true); renderSubbasinDerived(); return;
+  }
+  const sbDel = e.target.closest('.sb-del');
+  if (sbDel) {
+    const id = Number(sbDel.dataset.sbId);
+    state.subbasins.rows = state.subbasins.rows.filter(r => r.id !== id);
+    state.subbasins.active = false; state.subbasins.result = null;
+    renderSubbasinTable(true); renderSubbasinDerived(); return;
+  }
+  const sbDup = e.target.closest('.sb-dup');
+  if (sbDup) {
+    const id = Number(sbDup.dataset.sbId);
+    const idx = state.subbasins.rows.findIndex(r => r.id === id);
+    if (idx >= 0) {
+      const src = state.subbasins.rows[idx];
+      state.subbasins.rows.splice(idx + 1, 0, { ...src, id: state.subbasins.nextId++, name: (src.name || '소유역') + ' (복제)' });
+      state.subbasins.active = false; state.subbasins.result = null;
+      renderSubbasinTable(true); renderSubbasinDerived(); return;
+    }
+  }
+  if (e.target.closest('#btn-subbasin-run')) { runSubbasinSynthesis(); return; }
+  if (e.target.closest('#btn-subbasin-reset')) {
+    state.subbasins.active = false;
+    state.subbasins.result = null;
+    renderSubbasinDerived();
+    renderFinalSummary();
+    return;
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('sb-name')) {
+    const r = state.subbasins.rows.find(x => x.id === Number(t.dataset.sbId));
+    if (r) r.name = t.value;
+    state.subbasins.active = false; state.subbasins.result = null;
+    renderSubbasinDerived(); return;
+  }
+  const sbNum = t.classList ? [...t.classList].find(c => ['sb-A', 'sb-L', 'sb-H', 'sb-alpha', 'sb-cn2', 'sb-qb', 'sb-lag'].includes(c)) : null;
+  if (sbNum) {
+    const r = state.subbasins.rows.find(x => x.id === Number(t.dataset.sbId));
+    if (r) {
+      const key = { 'sb-A': 'A', 'sb-L': 'L', 'sb-H': 'H', 'sb-alpha': 'alpha', 'sb-cn2': 'cn2', 'sb-qb': 'qb', 'sb-lag': 'lag' }[sbNum];
+      r[key] = t.value === '' ? null : Number(t.value);
+    }
+    state.subbasins.active = false; state.subbasins.result = null;
+    renderSubbasinDerived(); return;
+  }
+});
+
+// 전 지속기간 하도추적 토글
+document.getElementById('btn-routing-all').addEventListener('click', () => {
+  state.routingAllActive = !state.routingAllActive;
+  renderRoutingAll();
+  maybeAutosave();
+});
+
+// 다중 재현기간
+document.getElementById('btn-multi-run').addEventListener('click', () => {
+  ensureMultiPeriod(true);
+  renderMultiPeriodTable();
+  maybeAutosave();
+});
+document.getElementById('multi-t-extra').addEventListener('input', () => {
+  const st = document.getElementById('multi-period-status');
+  if (st) st.textContent = '추가 재현기간이 변경되었습니다 — [다중 재현기간 일괄 계산]을 누르거나 8단계를 다시 열면 반영됩니다.';
+  state.multiPeriod.sig = null;
+});
+
+// 다중 산정지점
+document.getElementById('btn-point-add').addEventListener('click', () => {
+  const el = document.getElementById('point-name');
+  addCurrentPoint(el ? el.value : '');
+  if (el) el.value = '';
+});
+document.getElementById('btn-points-csv').addEventListener('click', () => exportPointsCSV());
+document.getElementById('points-csv-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try { importPointsCSV(String(ev.target.result), file.name); }
+    catch (err) { setPointsStatus(`<span class="status-bad">⚠ 산정지점 CSV 가져오기 실패</span> — ${escXml(err.message)}`); }
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+});
+document.addEventListener('click', (e) => {
+  const loadBtn = e.target.closest('.pt-load');
+  if (loadBtn) {
+    const pt = state.multiPoints.list.find(p => p.id === Number(loadBtn.dataset.ptId));
+    if (pt) loadPoint(pt);
+    return;
+  }
+  const dupBtn = e.target.closest('.pt-dup');
+  if (dupBtn) {
+    const id = Number(dupBtn.dataset.ptId);
+    const idx = state.multiPoints.list.findIndex(p => p.id === id);
+    if (idx >= 0) {
+      const src = state.multiPoints.list[idx];
+      const cp = deepClone(src);
+      cp.id = state.multiPoints.nextId++;
+      cp.name = src.name + ' (복제)';
+      cp.createdAt = new Date().toISOString();
+      state.multiPoints.list.splice(idx + 1, 0, cp);
+      setPointsStatus(`<span class="status-ok">✓ 산정지점 복제 완료</span> — ‘${escXml(cp.name)}’ (총 ${state.multiPoints.list.length}개)`);
+      renderMultiPointsTable();
+    }
+    return;
+  }
+  const delBtn = e.target.closest('.pt-del');
+  if (delBtn) {
+    const id = Number(delBtn.dataset.ptId);
+    const target = state.multiPoints.list.find(p => p.id === id);
+    state.multiPoints.list = state.multiPoints.list.filter(p => p.id !== id);
+    setPointsStatus(`<span class="status-ok">✓ 산정지점 삭제 완료</span> — ‘${escXml(target ? target.name : id)}’ (남은 ${state.multiPoints.list.length}개)`);
+    renderMultiPointsTable();
+    return;
+  }
+});
+
+// 프로젝트 저장/복원/JSON/자동저장
+document.getElementById('btn-proj-save').addEventListener('click', () => { saveProjectLocal(false); });
+document.getElementById('btn-proj-restore').addEventListener('click', () => { restoreProjectLocal(); });
+document.getElementById('btn-proj-restore-banner').addEventListener('click', () => { restoreProjectLocal(); });
+document.getElementById('btn-proj-restore-close').addEventListener('click', () => {
+  const b = document.getElementById('proj-restore-banner'); if (b) b.classList.add('hidden');
+});
+document.getElementById('autosave-toggle').addEventListener('change', (e) => {
+  state.autosave = !!e.target.checked;
+  if (state.autosave) { saveProjectLocal(true); }
+  else setProjStatus('자동저장 OFF — [프로젝트 저장 (localStorage)]를 눌러 수동 저장할 수 있습니다.');
+});
+document.getElementById('btn-proj-json-export').addEventListener('click', () => exportProjectJSON());
+document.getElementById('proj-json-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      let obj;
+      try { obj = JSON.parse(String(ev.target.result).replace(/^\uFEFF/, '')); }
+      catch (pe) { throw new Error('JSON 문법 오류 — 파일이 손상되었거나 JSON이 아닙니다. (' + pe.message + ')'); }
+      const snap = migrateProject(obj);
+      const res = applyProjectSnapshot(snap);
+      setProjStatus(`<span class="status-ok">✓ 프로젝트 JSON 불러오기 완료</span> — ${escXml(file.name)} · 스키마 v${snap.schemaVersion}${snap.migratedFrom ? ` (v${snap.migratedFrom}→v${FLOOD_SCHEMA_VERSION} 마이그레이션)` : ''} · 생성 ${snap.createdAt ? new Date(snap.createdAt).toLocaleString('ko-KR') : '-'} · 저장 ${snap.savedAt ? new Date(snap.savedAt).toLocaleString('ko-KR') : '-'}${res.dataNote || ''}${res.warnings.length ? ' · ' + res.warnings.join(' ') : ''}`);
+    } catch (err) {
+      setProjStatus(`<span class="status-bad">⚠ 프로젝트 JSON 불러오기 실패</span> — ${escXml(err.message)}`);
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+});
+document.getElementById('btn-xlsx-export').addEventListener('click', () => exportXLSX());
+
+// 브리지
+document.getElementById('btn-bridge-refresh').addEventListener('click', () => {
+  renderBridgeBox();
+  const cp = document.getElementById('bridge-links');
+  if (cp) cp.scrollIntoView({ block: 'nearest' });
+});
+document.getElementById('btn-bridge-copy').addEventListener('click', async () => {
+  const ta = document.getElementById('bridge-json');
+  if (!ta) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(ta.value);
+    else { ta.select(); document.execCommand('copy'); }
+    setProjStatus('<span class="status-ok">✓ 요약 JSON을 클립보드에 복사했습니다.</span> — /topo-calc/·/section-calc/·/cn-calc/ 연동용');
+  } catch (err) {
+    ta.select();
+    setProjStatus(`<span class="status-bad">⚠ 클립보드 복사 실패</span> — 텍스트 상자에서 직접 복사해 주세요. (${escXml(err.message)})`);
+  }
+});
+
+// 초기화 후 처리
+state.projCreatedAt = new Date().toISOString();
+renderBridgeBox();
+checkSavedProjectBanner();
+
 
 // Initialize with 30-year sample immediately ready to inspect!
 const initSample = generateSampleCSV();

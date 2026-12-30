@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>서경대 Clark 단위도법과 면적우량환산계수(ARF) · Huff · NRCS CN — 유역면적별 홍수량 산정 · River Studio</title><meta name="description" content="홍수량 산정 표준지침(2019.7)의 Clark 합성단위도법(4.1)과 250㎢ 이상 분할(4.3(2)), 지침 표 2.2 회귀상수로 계산하는 권역·지속기간별 면적우량환산계수(ARF), Huff 4분위 시간분포, NRCS CN(AMC-III), 서경대 공식(저류상수 α 기준 1.45)과 임계지속기간 결정 원리를 정리합니다."><link rel="canonical" href="https://riverstudio-kr.github.io/guides/clark-unit-hydrograph-and-arf.html"><link rel="stylesheet" href="/content.css"><meta name="google-adsense-account" content="ca-pub-2181192700868068">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2181192700868068" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/assets/studio-dark.css?v=20261228d">
-</head><body class="rs-page rs-doc"><header class="doc-header"><a class="doc-brand" href="/">River <span>Studio</span></a><nav class="site-nav" aria-label="사이트 메뉴"><a href="/">River Studio</a><a href="/ortho/">정사영상 배치</a><a href="/flood-calc/">홍수량 산정</a><a href="/topo-calc/">지형·단면 분석</a><a href="/cn-calc/">CN 자동 산정</a><a href="/section-calc/">횡단면 수리계산</a><a href="/river-3d/">3D 하천 뷰어</a><a href="/chaksu-calc/">착수계 자동화</a><a href="/guides/" aria-current="page">실무 가이드</a></nav></header><main class="doc-main"><div class="doc-crumb"><a href="/">홈</a> / 실무 가이드</div><div class="doc-eyebrow">RIVER STUDIO / KNOWLEDGE</div><h1>서경대 Clark 단위도법과 면적우량환산계수(ARF) · Huff · NRCS CN</h1><p class="doc-lead">홍수량 산정 표준지침(2019.7)의 Clark 합성단위도법을 중심으로 ARF(&lt;표 2.2&gt; 회귀식)·Huff 시간분포·NRCS CN 유효우량·임계지속기간을 순서대로 정리하고, 합리식은 실무 참고로 구분합니다.</p><p class="doc-date">내용 기준·갱신일 2026-12-27 · 홍수량 산정 표준지침(2019.7) 및 현재 도구 구현 기준</p><article>
+</head><body class="rs-page rs-doc"><header class="doc-header"><a class="doc-brand" href="/">River <span>Studio</span></a><nav class="site-nav" aria-label="사이트 메뉴"><a href="/">River Studio</a><a href="/ortho/">정사영상 배치</a><a href="/flood-calc/">홍수량 산정</a><a href="/topo-calc/">지형·단면 분석</a><a href="/cn-calc/">CN 자동 산정</a><a href="/section-calc/">횡단면 수리계산</a><a href="/river-3d/">3D 하천 뷰어</a><a href="/chaksu-calc/">착수계 자동화</a><a href="/guides/" aria-current="page">실무 가이드</a></nav></header><main class="doc-main"><div class="doc-crumb"><a href="/">홈</a> / 실무 가이드</div><div class="doc-eyebrow">RIVER STUDIO / KNOWLEDGE</div><h1>서경대 Clark 단위도법과 면적우량환산계수(ARF) · Huff · NRCS CN</h1><p class="doc-lead">홍수량 산정 표준지침(2019.7)의 Clark 합성단위도법을 중심으로 ARF(&lt;표 2.2&gt; 회귀식)·Huff 시간분포·NRCS CN 유효우량·임계지속기간을 순서대로 정리하고, 합리식은 실무 참고로 구분합니다.</p><p class="doc-date">내용 기준·갱신일 2026-12-30 · 홍수량 산정 표준지침(2019.7) 및 현재 도구 구현 기준</p><article>
 <h2>1. 유역면적과 적용 방법 — 2019 표준지침 규정과 실무 참고를 구분합니다</h2>
 <p>『홍수량 산정 표준지침(2019.7)』 적용범위는 <strong>국가·지방하천</strong>이며(1.2), 홍수량 산정방법은 강우-유출 관계를 이용한 합성단위도 방법 중 <strong>Clark 단위도법</strong>을 채택합니다(4.1(1)). 유역면적이 <strong>250㎢ 이상</strong>인 유역은 일반적인 단위도의 적용범위를 벗어나므로 소유역과 하도구간으로 분할해 단위도를 적용하고 하도구간 홍수추적을 축차적으로 수행합니다(4.3(2)). <strong>2019 표준지침 본문에는 합리식이나 4㎢ 기준이 규정되어 있지 않습니다.</strong></p>
 <table><thead><tr><th>구분</th><th>내용</th><th>근거</th></tr></thead><tbody>
@@ -10,7 +10,7 @@
 <tr><td>2019 표준지침 규정</td><td>면적확률강우량(ARF)은 유역면적 <strong>25.9㎢ 이상</strong>부터 적용</td><td>2.3(1)</td></tr>
 <tr><td>실무 참고(별도 기준)</td><td>소규모 유역에서 <strong>합리식</strong> Q = 0.2778·C·I·A를 병행 검토하는 관행 — 발주처·소하천 설계기준 등 별도 기준을 확인해야 하며 2019 표준지침의 규정이 아닙니다</td><td>—</td></tr>
 </tbody></table>
-<p>면적우량환산계수(ARF)는 유역면적 <strong>25.9㎢ 이상</strong>일 때 적용하고, 25.9㎢ 미만이면 ARF는 1.000(지점 강우량 그대로)입니다. 표준지침 &lt;표 2.2&gt;에는 72시간 회귀상수가 수록되어 있어 48시간을 초과하는 지속기간에도 ARF를 적용합니다. 도구 6단계는 입력 유역면적이 250㎢ 이상이면 분할·하도추적을 안내하고, 4㎢ 미만이면 합리식 병행 검토 계산을 <strong>실무 참고</strong>로만 표시합니다.</p>
+<p>면적우량환산계수(ARF)는 유역면적 <strong>25.9㎢ 이상</strong>일 때 적용하고, 25.9㎢ 미만이면 ARF는 1.000(지점 강우량 그대로)입니다. 표준지침 &lt;표 2.2&gt;에는 72시간 회귀상수가 수록되어 있어 48시간을 초과하는 지속기간에도 ARF를 적용합니다. 도구 6단계는 입력 유역면적이 250㎢ 이상이면 분할·하도추적을 안내하며, <strong>소유역 편집표(면적·L·H·α·CN-II·Qb·지체시간)</strong>와 <strong>합류 수문곡선 합성</strong>으로 소유역별 Clark 수문곡선을 시간별로 합산할 수 있습니다. 4㎢ 미만이면 합리식 병행 검토 계산을 <strong>실무 참고</strong>로만 표시합니다.</p>
 
 <h2>2. 합리식(실무 참고): Q = 0.2778·C·I·A</h2>
 <p>합리식은 유역의 응답시간에 해당하는 강우강도가 유출로 그대로 이어진다고 보는 단순한 방법입니다. 2019 표준지침이 규정한 방법은 아니며, 소규모 유역의 개략 검토나 보조 비교로만 쓰고 별도 기준·발주처 요구가 있는지 확인하세요.</p>
@@ -50,6 +50,7 @@ K  = 1.45 × (42.5 / 11.4²)^0.02 × 1.08 ≈ 1.53 hr
 <h3>도구 내부의 Clark 계산 구조</h3>
 <ul>
 <li><strong>시간-면적 곡선</strong>: 시간 t까지 유역 면적 중 출구에 기여한 비율을 r=t/T<sub>c</sub>로 두고, r≤0.5이면 A<sub>t</sub>/A≈1.414·r<sup>1.5</sup>, r&gt;0.5이면 1−1.414·(1−r)<sup>1.5</sup>로 계산합니다.</li>
+<li><strong>사용자 입력 시간-면적곡선</strong>: 기본 합성 곡선 외에 <code>t/Tc(0~1), 누적면적비(0~1)</code> 표를 CSV·텍스트로 붙여넣어 쓸 수 있습니다. 시작 (0,0)·종료 (1,1)·단조증가를 자동 검증하고, 통과하면 선형보간한 곡선으로 Clark 합성곱을 즉시 다시 계산합니다(오류 시 합성 곡선으로 대체).</li>
 <li><strong>선형저수지</strong>: 계산 간격 Δt=10분으로 <code>O_i = C1·I_i + C2·O_{i−1}</code>, <code>C1 = Δt/(K+0.5Δt)</code>, <code>C2 = (K−0.5Δt)/(K+0.5Δt)</code>를 적용합니다.</li>
 <li><strong>합성</strong>: 1mm 유효우량에 대한 단위도를 만든 뒤, Huff로 시간분포한 유효우량을 겹치기 합성(convolution)하고 기저유량 Q<sub>b</sub>를 더합니다.</li>
 </ul>
@@ -90,6 +91,7 @@ ARF(A) = 1 − M · exp[ −(a · A^b)^−1 ]   (지침 2.3.1(8), &lt;표 2.2&gt
 <tr><td>4분위 누적비</td><td>0</td><td>0.03</td><td>0.07</td><td>0.12</td><td>0.19</td><td>0.28</td><td>0.39</td><td>0.54</td><td>0.74</td><td>0.91</td><td>1.00</td></tr>
 </tbody></table>
 <p>3분위 곡선은 50% 시점에 40%, 60% 시점에 62%로 중간 구간에서 가장 가파릅니다. 즉 호우 중반에 최대 강우가 집중되는 형태입니다. 도구의 기본값은 3분위이고, 필요하면 1·2·4분위로 바꿔 첨두홍수량 민감도를 비교할 수 있습니다.</p>
+<p>2019.07 표준지침 부록 별첨-2는 <strong>26개 군집지역별 수정 Huff 무차원 누가곡선</strong>(군집 × 4분위 × 초과확률 10~90%, 공식 11점 표)을 제시합니다. 도구 5단계는 <strong>부록 26군집 수정 Huff(PCHIP 단조 보간)</strong>와 기존 일반 4분위 곡선 중에서 고를 수 있고, 공식 11점 표의 시작 0·종료 1·단조증가를 검증하며 표준 기본은 <strong>3분위·초과확률 50%</strong>입니다. 부록 수치는 2017년 자료 기준 공개 재배포본 추출값이므로 공식 원본과 대조를 권장합니다.</p>
 
 <h2>6. NRCS CN 유효우량과 AMC-III</h2>
 <p>총 강우량 중 침투·저류로 빠지는 손실을 빼고 유출에 기여하는 <strong>유효우량(effective rainfall)</strong>을 구할 때 NRCS(구 SCS) CN 방법을 씁니다.</p>
@@ -126,7 +128,8 @@ CN_I   = 4.2 × CN_II / (10 − 0.058 × CN_II)   (참고: 건조 조건)</pre>
 <li>A≥25.9㎢이면 지침 &lt;표 2.2&gt; 회귀식(재현기간·권역·지속기간)으로 ARF가 적용되는지, ‘ARF 직접 지정’을 쓴 경우 그 근거를 확인합니다. A&lt;25.9㎢는 ARF=1을 확인합니다.</li>
 <li>Huff 분위는 3분위 50%를 기본으로 하고, 다른 분위와의 차이를 민감도로 봅니다.</li>
 <li>CN은 AMC-II 기준 표 값인지 확인하고, 설계에는 AMC-III 자동환산을 씁니다.</li>
-<li>지속기간별 표에서 임계지속기간과 첨두홍수량을 읽고, 관측 홍수흔적과 비교합니다(4㎢ 미만 합리식 결과는 실무 참고값).</li>
+<li>지속기간별 표에서 임계지속기간과 <strong>산정 첨두홍수량(Qp)</strong>을 읽고, 관측 홍수흔적과 비교합니다(4㎢ 미만 합리식 결과는 실무 참고값). 최종 계획홍수량은 하천설계기준·사업별 기준으로 별도 결정합니다.</li>
+<li>유역면적이 250㎢ 이상이면 6단계 <strong>소유역 편집표</strong>와 <strong>합류 수문곡선 합성</strong>으로 소유역별 수문곡선을 합산하고, 소유역 면적 합계가 유역면적과 일치하는지 확인합니다. 시간-면적곡선을 직접 입력했다면 시작 (0,0)·종료 (1,1)·단조증가 검증을 통과했는지 확인합니다.</li>
 </ul>
 <p>이어서 읽기: <a href="/guides/muskingum-channel-routing.html">대유역(250㎢ 이상) 분할과 Muskingum 하도추적 · Manning 유속</a> · <a href="/guides/regional-frequency-l-moments.html">지점빈도해석과 L-모멘트 지역빈도해석</a></p>
 <p class="doc-source">기술 참고: 환경부 『홍수량 산정 표준지침(2019.7)』의 Clark 합성단위도(서경대 공식)·<strong>&lt;표 2.1&gt;</strong> 환산계수·<strong>&lt;표 2.2&gt;</strong> 면적우량환산계수 회귀상수·Huff 시간분포·NRCS CN(AMC-III)·임계지속기간 산정 절차(1.2, 2.1.1, 2.3, 4.1~4.3). 합리식은 실무 참고로만 소개합니다. Huff(1967) 4분위 시간분포. 도구의 ARF·Clark 시간-면적 곡선은 현재 구현 기준이며, 최종 설계값은 관측자료로 검증하세요.</p>

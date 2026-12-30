@@ -1,11 +1,11 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>대유역(250㎢ 이상) 분할과 Muskingum 하도추적 · Manning 유속 산정 가이드 · River Studio</title><meta name="description" content="유역면적 250㎢ 이상 대유역의 소유역 분할과 Muskingum 하도추적 방정식, 계수 C0·C1·C2와 안정 조건, Manning 등류 공식과 홍수파속도 1.67V를 이용한 저류상수 K 산정을 정리합니다."><link rel="canonical" href="https://riverstudio-kr.github.io/guides/muskingum-channel-routing.html"><link rel="stylesheet" href="/content.css"><meta name="google-adsense-account" content="ca-pub-2181192700868068">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2181192700868068" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/assets/studio-dark.css?v=20261228d">
-</head><body class="rs-page rs-doc"><header class="doc-header"><a class="doc-brand" href="/">River <span>Studio</span></a><nav class="site-nav" aria-label="사이트 메뉴"><a href="/">River Studio</a><a href="/ortho/">정사영상 배치</a><a href="/flood-calc/">홍수량 산정</a><a href="/topo-calc/">지형·단면 분석</a><a href="/cn-calc/">CN 자동 산정</a><a href="/section-calc/">횡단면 수리계산</a><a href="/river-3d/">3D 하천 뷰어</a><a href="/chaksu-calc/">착수계 자동화</a><a href="/guides/" aria-current="page">실무 가이드</a></nav></header><main class="doc-main"><div class="doc-crumb"><a href="/">홈</a> / 실무 가이드</div><div class="doc-eyebrow">RIVER STUDIO / KNOWLEDGE</div><h1>대유역(250㎢ 이상) 분할과 Muskingum 하도추적 · Manning 유속 산정 가이드</h1><p class="doc-lead">유역이 250㎢를 넘으면 한 유역으로 계산한 수문곡선을 하류까지 추적해야 합니다. Muskingum 방정식·계수 안정 조건과 Manning 유속으로 K를 잡는 방법을 정리합니다.</p><p class="doc-date">내용 기준·갱신일 2026-12-20 · 홍수량 산정 표준지침(2019.7) 및 현재 도구 구현 기준</p><article>
+</head><body class="rs-page rs-doc"><header class="doc-header"><a class="doc-brand" href="/">River <span>Studio</span></a><nav class="site-nav" aria-label="사이트 메뉴"><a href="/">River Studio</a><a href="/ortho/">정사영상 배치</a><a href="/flood-calc/">홍수량 산정</a><a href="/topo-calc/">지형·단면 분석</a><a href="/cn-calc/">CN 자동 산정</a><a href="/section-calc/">횡단면 수리계산</a><a href="/river-3d/">3D 하천 뷰어</a><a href="/chaksu-calc/">착수계 자동화</a><a href="/guides/" aria-current="page">실무 가이드</a></nav></header><main class="doc-main"><div class="doc-crumb"><a href="/">홈</a> / 실무 가이드</div><div class="doc-eyebrow">RIVER STUDIO / KNOWLEDGE</div><h1>대유역(250㎢ 이상) 분할과 Muskingum 하도추적 · Manning 유속 산정 가이드</h1><p class="doc-lead">유역이 250㎢를 넘으면 한 유역으로 계산한 수문곡선을 하류까지 추적해야 합니다. Muskingum 방정식·계수 안정 조건과 Manning 유속으로 K를 잡는 방법을 정리합니다.</p><p class="doc-date">내용 기준·갱신일 2026-12-30 · 홍수량 산정 표준지침(2019.7) 및 현재 도구 구현 기준</p><article>
 <h2>1. 왜 250㎢ 이상은 나누고 추적하나</h2>
 <p>Clark 합성단위도법은 <strong>한 유역에 강우가 균일하게 내리고, 유역의 응답이 하나의 시간-면적 곡선과 저류상수로 표현된다</strong>고 가정합니다. 유역면적이 250㎢를 넘으면 호우의 공간적 차이, 지류 합류, 하도 저류와 지연이 커져 이 가정이 잘 맞지 않습니다. 『홍수량 산정 표준지침(2019.7)』은 <strong>A ≥ 250㎢</strong>인 대유역에 대해 단일유역 단위도 대신 <strong>소유역 분할과 하도추적</strong>을 적용하도록 제시합니다.</p>
 <table><thead><tr><th>유역면적</th><th>일반적인 적용 방법</th><th>핵심 이유</th></tr></thead><tbody>
-<tr><td>A &lt; 4㎢</td><td>합리식</td><td>짧은 유달시간, 단순 응답</td></tr>
+<tr><td>A &lt; 4㎢ (실무 참고)</td><td>합리식 등 별도 기준 검토</td><td>2019 표준지침 본문에는 합리식·4㎢ 기준이 없습니다(4.1(1) Clark 채택). 소하천 설계기준 등 별도 기준을 확인</td></tr>
 <tr><td>4㎢ ≤ A &lt; 250㎢</td><td>단일유역 Clark 합성단위도법</td><td>유역을 하나의 단위 응답으로 표현 가능</td></tr>
 <tr><td>A ≥ 250㎢</td><td>소유역 분할 → 소유역 단위도 → 하도추적 → 합류 합성</td><td>호우 공간 차이, 하도 저류·지연, 지류 합류 반영</td></tr>
 </tbody></table>
@@ -97,6 +97,7 @@ C0 ≈ 0.115, C1 ≈ 0.469, C2 ≈ 0.416</pre>
 <li><strong>구조물</strong>: 댐·저수지는 별도 저류추적(level-pool routing)으로 다루고, 보·교량은 필요하면 구간 특성을 조정합니다.</li>
 <li><strong>불확실성 검토</strong>: K·X·n을 합리적 범위에서 바꿔 첨두와 발생 시각이 얼마나 변하는지 민감도 분석을 남깁니다. 관측 홍수흔적·기존 설계 홍수량과 비교해 큰 차이가 나면 원인을 설명합니다.</li>
 </ol>
+<div class="doc-note">도구 6단계의 <strong>소유역 편집표</strong>와 <strong>합류 수문곡선 합성</strong>은 재현기간·Huff·ARF·Δt를 공유하면서 소유역마다 1~72시간 임계지속기간을 독립 산정하고, <strong>지체시간(hr)</strong>만큼 수문곡선을 이동해 시간별로 합산합니다. 소유역 면적 합계가 6단계 유역면적과 다르면 차이를 경고합니다.</div>
 
 <h2>6. 한눈에 보는 도구 사용 순서</h2>
 <table><thead><tr><th>단계</th><th>하는 일</th><th>확인할 값</th></tr></thead><tbody>
@@ -104,9 +105,9 @@ C0 ≈ 0.115, C1 ≈ 0.469, C2 ≈ 0.416</pre>
 <tr><td>4단계</td><td>지점·지역빈도해석, 적합도 검정, IDF</td><td>분포형, K-S·χ²·PPCC, 재현기간별 확률강우량</td></tr>
 <tr><td>5단계</td><td>ARF·Huff 시간분포</td><td>유역면적 기준 ARF, 3분위 50%</td></tr>
 <tr><td>6단계</td><td>NRCS CN(AMC-III), 서경대 Clark 단위도, 임계지속기간</td><td>T<sub>c</sub>·K, CN, 지속기간별 첨두</td></tr>
-<tr><td>7단계</td><td>Manning 유속, Muskingum 하도추적</td><td>V·c·K, 소구간 수, 계수 C0·C1·C2, 첨두 저감·지연</td></tr>
+<tr><td>7단계</td><td>Manning 유속, Muskingum 하도추적, 전 지속기간(1~72h) 일괄 하도추적</td><td>V·c·K, 소구간 수, 계수 C0·C1·C2, 첨두 저감·지연, 하류 임계지속기간 재산정</td></tr>
 </tbody></table>
-<p>도구 7단계는 하나의 임계지속기간 수문곡선을 일련의 소구간으로 추적하는 계산입니다. 여러 소유역을 실제로 분할해 합성할 때는 소유역마다 같은 설정으로 6~7단계를 반복하고, 합류점에서 수문곡선을 시간별로 더해 최종 출구 홍수량을 만듭니다.</p>
+<p>도구 7단계는 6단계 임계지속기간 수문곡선을 소구간으로 추적하는 기본 계산에 더해, <strong>[전 지속기간(1~72h) 일괄 하도추적]</strong>으로 1~72시간 전 지속기간 수문곡선을 추적하고 <strong>하류 산정지점 기준 임계지속기간을 재산정</strong>합니다(상류 Qp·하류 Qp·저감률·지연시간 비교표, ★하류 임계 강조). 6단계에는 <strong>소유역 편집표(면적·L·H·α·CN-II·Qb·지체시간)</strong>와 <strong>합류 수문곡선 합성</strong>이 있어, 소유역별 Clark 수문곡선을 지체시간만큼 이동해 시간별로 합산한 결과(SVG·요약표)를 보여 줍니다. 8단계 <strong>종합 결과·산출서</strong>에서는 다중 재현기간·다중 산정지점 비교표와 Excel(.xlsx) 통합 산출서·프로젝트 JSON 저장/불러오기를 제공합니다.</p>
 <p>이어서 읽기: <a href="/guides/clark-unit-hydrograph-and-arf.html">서경대 Clark 단위도법과 면적우량환산계수(ARF)·Huff·NRCS CN</a> · <a href="/guides/fixed-to-arbitrary-rainfall.html">고정시간·임의시간 강우량 환산</a></p>
 <p class="doc-source">기술 참고: 환경부 『홍수량 산정 표준지침(2019.7)』의 대유역 소유역 분할·하도추적 기준. Muskingum(1938) 하도추적법, Manning 등류 공식, 홍수파속도–평균유속 비(넓은 직사각형 단면에서 c≈1.67V)는 수문학 표준 관계입니다. 계산 예시는 현재 도구 기본값과 구현 기준으로 정리했습니다.</p>
 </article><div class="doc-cta"><div><strong>내 유역 자료로 바로 계산해 보세요.</strong><p>Manning 유속·Muskingum 하도추적과 첨두 저감·지연을 브라우저에서 계산합니다.</p></div><a href="/flood-calc/">홍수량 산정 툴 열기 ↗</a></div></main><footer class="doc-footer"><strong>River Studio</strong><p>수자원·토목 설계 실무자를 위한 브라우저 기반 실무 툴킷</p><nav class="site-nav" aria-label="사이트 메뉴"><a href="/">River Studio</a><a href="/ortho/">정사영상 배치</a><a href="/flood-calc/">홍수량 산정</a><a href="/topo-calc/">지형·단면 분석</a><a href="/cn-calc/">CN 자동 산정</a><a href="/section-calc/">횡단면 수리계산</a><a href="/river-3d/">3D 하천 뷰어</a><a href="/chaksu-calc/">착수계 자동화</a><a href="/guides/" aria-current="page">실무 가이드</a></nav><nav class="footer-links" aria-label="사이트 안내"><a href="/about.html">서비스 소개</a><a href="/help.html">문제 해결</a><a href="/contact.html">문의</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용 안내 및 한계</a></nav><p>본 사이트는 국토지리정보원·국토정보플랫폼·환경부·Autodesk의 공식 서비스가 아닙니다. 문의: <a href="mailto:penncom3@naver.com">penncom3@naver.com</a></p></footer></body></html>
