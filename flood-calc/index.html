@@ -418,6 +418,61 @@
   .ext-chk-list label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   .ext-chk-list input { width: auto; }
   .vbadge-legend { font-size: 12px; color: var(--quiet); margin: 2px 0 6px; }
+
+  /* ── 3자 QA·UX 패치 (2026-12-31): 상태바·CTA·접근성·인라인 오류·접이식 고급옵션 ── */
+  .top-status-bar {
+    position: sticky; top: var(--hdr-h, 54px); z-index: 90;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
+    padding: 6px max(16px, calc((100% - 1048px) / 2));
+    background: rgba(11, 21, 34, .92); color: #cfe0f2;
+    border-bottom: 1px solid rgba(125, 180, 230, .2);
+    font-size: 11.5px; line-height: 1.35;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .top-status-bar .sb-item { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .top-status-bar .sb-k { color: #7f97ad; font-size: 10.5px; }
+  .top-status-bar strong { color: #e8f2ff; font-weight: 600; }
+  .top-status-bar .sb-step strong { color: #7dd3fc; }
+  @media (max-width: 768px) {
+    .top-status-bar { gap: 2px 10px; padding: 5px 12px; font-size: 10.5px; }
+    .top-status-bar .sb-item.sb-step { display: none; }
+  }
+  .mobile-step-select { display: none; width: 100%; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  @media (max-width: 768px) { .mobile-step-select { display: block; } }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: .42; cursor: not-allowed; filter: grayscale(.2); }
+  .inline-err { margin-top: 5px; padding: 5px 8px; border-radius: 8px; background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.55); color: var(--red); font-size: 12px; line-height: 1.4; }
+  .inline-err.hidden { display: none; }
+  .term-explain { font-size: 12px; line-height: 1.55; color: var(--quiet); background: var(--fill); border-radius: 10px; padding: 7px 10px; margin: 2px 0; }
+  .term-explain strong { color: var(--text); }
+  details.adv-box { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
+  details.adv-box > summary { cursor: pointer; font-weight: 700; font-size: 13px; padding: 3px 0; list-style: revert; }
+  details.adv-box[open] > summary { margin-bottom: 8px; }
+  details.adv-box .grid-3 { margin-top: 6px; }
+  .csv-example pre.csv-example-pre { background: var(--fill); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; overflow-x: auto; white-space: pre; margin: 6px 0; }
+  .csv-example ul { margin: 4px 0 2px 16px; padding: 0; }
+  .csv-example li { margin: 2px 0; }
+  .save-group { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+  .save-group-title { font-weight: 700; font-size: 13px; }
+  .final-status-line { display: flex; flex-wrap: wrap; gap: 8px; }
+  .final-status-chip { flex: 1 1 190px; display: flex; flex-direction: column; gap: 2px; border-radius: 12px; padding: 8px 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; }
+  .final-status-chip.ok { border-color: rgba(74,222,128,.5); }
+  .final-status-chip.warn { border-color: rgba(251,191,36,.55); }
+  .final-status-chip.bad { border-color: rgba(248,113,113,.6); }
+  .final-status-chip .mini-note { font-size: 11px; }
+  .step-checklist { display: flex; flex-direction: column; gap: 6px; }
+  .step-checklist-title { font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+  .step-checklist-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 768px) { .step-checklist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .step-check-item { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: 12px; min-width: 0; }
+  .step-check-item .step-check-name { font-weight: 700; font-size: 12px; }
+  .step-check-item .step-check-detail { font-size: 10.5px; line-height: 1.35; overflow-wrap: anywhere; }
+  .step-badge { align-self: flex-start; font-size: 10.5px; padding: 1px 7px; }
+  .step-chip[data-state="완료"] .dot { background: #22c55e !important; }
+  .step-chip[data-state="오류"] .dot { background: #ef4444 !important; }
+  .step-chip[data-state="미입력"] .dot { background: #d97706 !important; }
+  .card h2 { scroll-margin-top: calc(var(--hdr-h, 54px) + 72px); }
+  .card h2[tabindex="-1"]:focus { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 4px; }
+  .prov-tag { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 700; color: var(--amber); }
 </style>
 <link rel="stylesheet" href="/assets/studio-dark.css?v=20261228d">
 </head>
@@ -436,21 +491,32 @@
     <a href="/guides/">실무 가이드</a>
   </nav>
 </header>
+<div class="top-status-bar" id="top-status-bar" role="status" aria-live="polite" aria-label="현재 자료·계산 상태">
+  <span class="sb-item"><span class="sb-k">자료</span> <strong id="sb-data-kind">-</strong></span>
+  <span class="sb-item"><span class="sb-k">관측소</span> <strong id="sb-station">-</strong></span>
+  <span class="sb-item"><span class="sb-k">기간</span> <strong id="sb-period">-</strong></span>
+  <span class="sb-item"><span class="sb-k">마지막 계산</span> <strong id="sb-calc-time">-</strong></span>
+  <span class="sb-item sb-step"><span class="sb-k">현재</span> <strong id="sb-step-now">1단계</strong></span>
+</div>
 <div class="wrap">
   <div class="hero">
     <div class="hero-title">홍수량 산정 표준지침 자동화 툴</div>
     <div class="hero-sub">환경부 『홍수량 산정 표준지침(2019.7)』 기반 · 시강우 원자료부터 고정→임의시간 환산, Gumbel 빈도해석, Huff·NRCS CN·서경대 Clark 단위도까지 단계별로 검증합니다.<br>아래 <strong>산정 첨두홍수량(Qp)</strong>은 표준지침에 따른 강우-유출 계산 결과이며, <strong>최종 계획홍수량</strong>은 하천설계기준·사업별 적용 기준과 설계 검토(저류·치수시설 반영 등)를 거쳐 별도로 결정됩니다.</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:2px;">
+      <button class="btn btn-key" id="btn-start-step1" type="button">1단계부터 시작 →</button>
+      <span class="tag warn hidden" id="provisional-badge" role="status">유역정보 예제값 · 사용자 미확인 — 결과는 잠정값</span>
+    </div>
     <div class="hero-stats">
       <div class="hero-stat">
         <div class="hero-stat-label">자료 연수 / 관측일</div>
         <div class="hero-stat-val" id="stat-years">-</div>
       </div>
       <div class="hero-stat">
-        <div class="hero-stat-label">임계지속기간</div>
+        <div class="hero-stat-label">임계지속기간 (최종 채택)</div>
         <div class="hero-stat-val" id="stat-crit">-</div>
       </div>
       <div class="hero-stat">
-        <div class="hero-stat-label">산정 첨두홍수량 (Qp)</div>
+        <div class="hero-stat-label">산정 첨두홍수량 (Qp · 최종 채택)</div>
         <div class="hero-stat-val" id="stat-qp">-</div>
       </div>
     </div>
@@ -492,6 +558,16 @@
     <button class="step-chip" data-step="7"><span class="dot"></span>7. 하도추적</button>
     <button class="step-chip" data-step="8"><span class="dot"></span>8. 종합 결과·산출서</button>
   </div>
+  <select id="mobile-step-select" class="mobile-step-select" aria-label="단계 선택 이동">
+    <option value="1">1. 시강우 입력</option>
+    <option value="2">2. 고정시간 최대</option>
+    <option value="3">3. 임의시간 환산</option>
+    <option value="4">4. 빈도해석 (IDF)</option>
+    <option value="5">5. ARF·Huff 분포</option>
+    <option value="6">6. CN·Clark 홍수량</option>
+    <option value="7">7. 하도추적</option>
+    <option value="8">8. 종합 결과·산출서</option>
+  </select>
 
   <!-- STEP 1 -->
   <section class="card" id="panel-1">
@@ -519,6 +595,7 @@
         <button class="btn btn-key btn-sm" id="btn-regional-load">선택 관측소 일괄 불러오기 & 지역빈도해석 실행</button>
         <span class="sub" id="regional-status" style="margin:0;"></span>
       </div>
+      <div class="term-explain" id="term-h1di"><strong>H1 · D_i (지역빈도 이질성·불일치 척도)</strong> — 왜 필요: 여러 관측소를 하나의 동질권역으로 묶어도 되는지 판단하는 지표입니다. 영향: 불일치 D_i &gt; D_crit인 관측소는 제외 검토 대상이고, 이질성 H1 ≥ 2이면 이질 권역이라 지역빈도 결과를 참고용으로만 써야 합니다.</div>
     </div>
 
     <div class="field-box" style="margin-bottom:10px;">
@@ -531,7 +608,7 @@
 
     <div class="grid-3" id="kma-source-box">
       <div class="field-box">
-        <span class="field-label">기상청 ASOS 관측소 (전국 95개소 + 직접입력)</span>
+        <span class="field-label" id="kma-station-label">기상청 ASOS 관측소 (총 97개소 · 선택 가능 97개소 + 직접입력)</span>
         <select id="kma-station">
           <option value="90">90 · 속초</option>
           <option value="93">93 · 북춘천</option>
@@ -635,8 +712,16 @@
         <input type="text" id="kma-station-custom" class="hidden" placeholder="지점번호 직접 입력 (예: 108)">
       </div>
       <div class="field-box">
-        <span class="field-label">공공데이터포털 ServiceKey (자동저장)</span>
-        <input type="text" id="kma-api-key" placeholder="인증키 붙여넣기 (무료·자동승인)">
+        <label class="field-label" for="kma-api-key">공공데이터포털 ServiceKey (가림 표시 · API 실시간 수집 시에만 필요)</label>
+        <div class="row" style="gap:6px;flex-wrap:nowrap;">
+          <input type="password" id="kma-api-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="인증키 붙여넣기 (무료·자동승인)" style="flex:1;min-width:0;" aria-describedby="kma-api-key-note kma-api-key-status">
+          <button class="btn btn-sm" id="btn-kma-key-toggle" type="button" aria-pressed="false" aria-label="ServiceKey 보기">보기</button>
+          <button class="btn btn-sm" id="btn-kma-key-clear" type="button">키 지우기</button>
+        </div>
+        <div class="mini-note" id="kma-api-key-note" style="padding-top:6px;line-height:1.5;">
+          🔐 입력칸은 기본 <strong>가려서(password)</strong> 표시합니다. 값을 바꾼 뒤 입력이 끝나면 이 브라우저의 <strong>localStorage에 자동 저장</strong>됩니다 — 저장을 원하지 않으면 키를 입력하지 마세요. <strong>공용 PC</strong>에서는 사용 후 반드시 <strong>[키 지우기]</strong>를 눌러 저장된 키를 삭제하세요(브라우저 데이터 삭제·시크릿 모드 종료 시에도 사라집니다).
+        </div>
+        <div class="mini-note" id="kma-api-key-status" style="color:var(--quiet);" aria-live="polite"></div>
       </div>
     </div>
 
@@ -696,6 +781,18 @@
         CSV / TXT 파일 올리기
         <input type="file" id="file-input" accept=".csv,.txt,.dat">
       </label>
+      <details class="adv-box csv-example" id="csv-example-box" style="flex:1 1 260px;min-width:0;">
+        <summary>CSV 예시 보기 (헤더 + 정상 2행 · mm / 0.1mm · 00~23시 또는 01~24시 · 결측 입력법)</summary>
+        <pre class="csv-example-pre">관측일시,01시,02시,03시,...,23시,24시
+2024-07-18,0.0,0.0,0.0,...,0.0,12.5
+2024-07-19,3.5,0.0,0.0,...,0.0,0.0</pre>
+        <ul class="mini-note">
+          <li>첫 줄은 헤더, 그 아래 일별 한 행 — 24시간 열을 <strong>01~24시</strong> 순서 또는 <strong>00~23시</strong> 순서로 적습니다(00~23시 헤더는 자동 감지해 00시를 전일 24시로 귀속).</li>
+          <li>단위는 기본 <strong>mm</strong> — 과거 기상청 원자료처럼 <strong>0.1mm</strong> 단위면 '원자료 단위 보정'에서 <strong>0.1 mm</strong>를 선택하세요.</li>
+          <li>결측 시간은 <strong>빈칸</strong>, <code>-</code>, <code>null</code>, <code>NaN</code> 중 하나로 적습니다(0mm로 채우지 마세요 — 0mm는 무강우로 처리).</li>
+          <li>기상청 형식(<code>관측소,연,월,일,01~24시</code>)·WAMIS 형식(<code>YYYYMMDD,01~24시</code>)도 자동 감지합니다.</li>
+        </ul>
+      </details>
       <button class="btn" id="btn-load-sample">샘플 불러오기 (합성 30개년 · 실제 90일 분량)</button>
     </div>
 
@@ -789,6 +886,7 @@
       <button class="btn btn-sm" onclick="exportCSV('sliding')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step3-sub">고정시강우(00~01시 등)는 실제 임의의 60분 최대치보다 작게 기록되므로, 지침의 고정-임의시간 환산계수(CF)를 곱해 임의시간 연최대 계열로 변환합니다.</p>
+    <div class="term-explain" id="term-cf"><strong>CF (고정시간→임의시간 환산계수)</strong> — 왜 필요: 정시 시강우(01~02시 블록)는 실제 임의의 60분 최대치보다 작게 기록되므로 보정하지 않으면 확률강우량이 과소산정됩니다. 영향: 1~48시간 ×1.002~1.136, 48시간 초과는 1.000(지침 &lt;표 2.1&gt;) — 3단계 연최대 계열과 이후 모든 빈도·홍수량 결과가 이 값을 곱한 값입니다.</div>
 
     <div class="pill-group" id="cf-mode-group">
       <button class="pill" data-cf="table">표준지침 고정표 &lt;표 2.1&gt; (1~48h, 미수록 지속기간은 회귀식)</button>
@@ -821,6 +919,7 @@
       <button class="btn btn-sm" onclick="exportCSV('freq')">CSV 내보내기</button>
     </div>
     <p class="sub" id="step4-sub">Gumbel·GEV·Log-Normal·LP3 4개 분포형의 적합도 검정(K-S, χ², PPCC)을 비교하고, 5~6단계 설계에 적용할 분포형을 선택합니다.</p>
+    <div class="term-explain" id="term-pwm"><strong>PWM (확률가중모멘트 · L-모멘트)</strong> — 왜 필요: 50·100년 빈도처럼 자료 범위 밖 꼬리 확률강우량을 표본에 덜 민감하게 추정해 흔들림을 줄입니다. 영향: Gumbel 추정법을 PWM↔MOM으로 바꾸면 확률강우량과 6단계 Qp가 달라집니다(지침 2.2.1 원칙: PWM).</div>
 
     <div class="field-box" style="margin-bottom:12px;">
       <span class="field-label">지속기간 추출 방식 — 4~6단계 전체(확률강우량·전대수 다항식·Huff·홍수량)에 즉시 반영</span>
@@ -1009,24 +1108,26 @@
 
     <div class="grid-3">
       <div class="field-box">
-        <span class="field-label">설계 재현기간 (년)</span>
-        <select id="target-period">
+        <label class="field-label" for="target-period">설계 재현기간 (년)</label>
+        <select id="target-period" aria-describedby="err-target-period">
           <option value="30">30년 빈도</option>
           <option value="50" selected>50년 빈도</option>
           <option value="80">80년 빈도</option>
           <option value="100">100년 빈도</option>
           <option value="200">200년 빈도</option>
         </select>
+        <div class="inline-err hidden" id="err-target-period" role="alert"></div>
         <span class="mini-note">재현기간은 사업별 적용 기준(하천설계기준·발주처 지침 등)에 따라 직접 선택하세요 — 일률적인 지방/국가하천 기준은 두지 않습니다.</span>
       </div>
       <div class="field-box">
-        <span class="field-label">Huff 분위 (표준 권장: 3분위)</span>
-        <select id="huff-quartile">
+        <label class="field-label" for="huff-quartile">Huff 분위 (표준 권장: 3분위)</label>
+        <select id="huff-quartile" aria-describedby="err-huff-quartile">
           <option value="1">1분위 (전방집중)</option>
           <option value="2">2분위 (중전방)</option>
           <option value="3" selected>3분위 (표준지침 권장)</option>
           <option value="4">4분위 (후방집중)</option>
         </select>
+        <div class="inline-err hidden" id="err-huff-quartile" role="alert"></div>
       </div>
       <div class="field-box">
         <span class="field-label">미리보기 강우지속기간</span>
@@ -1079,11 +1180,13 @@
       </div>
     </div>
     <div class="formula-box" id="huff-prov-note"><strong>출처</strong> · 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 — 별첨-2 수정 Huff(26군집 × 4분위 × 9초과확률 = 936곡선)는 <strong>공식 11점 표의 PCHIP 단조 보간</strong>을 사용합니다(파생 다항식 계수 미사용). 표준 기본: <strong>3분위 · 초과확률 50%</strong>.<div id="huff-data-status" style="margin-top:4px;font-size:12px;">-</div></div>
+    <div class="term-explain" id="term-pchip"><strong>PCHIP (단조 3차 보간)</strong> — 왜 필요: 부록 수정 Huff 표는 0~100%를 10% 간격 11점만 제시하므로 그 사이 누가강우를 단조(증가)하게 채워 음수·역전 강우 없이 시간분포를 만듭니다. 영향: 보간법(선형 vs PCHIP)에 따라 구간강우량·첨두강도가 조금 달라집니다.</div>
 
     <div class="grid-3">
       <div class="field-box">
-        <span class="field-label">유역면적 A (㎢) — 25.9㎢ 이상 시 ARF 적용</span>
-        <input type="number" id="basin-area" value="42.5" step="0.1" min="0.1">
+        <label class="field-label" for="basin-area">유역면적 A (㎢) — 25.9㎢ 이상 시 ARF 적용</label>
+        <input type="number" id="basin-area" value="42.5" step="0.1" min="0.1" aria-describedby="err-basin-area">
+        <div class="inline-err hidden" id="err-basin-area" role="alert"></div>
       </div>
       <div class="field-box">
         <span class="field-label">ARF 권역 (지침 &lt;표 2.2&gt; 회귀상수)</span>
@@ -1095,17 +1198,20 @@
         </select>
       </div>
       <div class="field-box">
-        <span class="field-label">ARF 직접 지정 (비워두면 표 2.2 자동 계산)</span>
-        <input type="number" id="manual-arf" placeholder="자동 계산 (표 2.2)" step="0.001" min="0.5" max="1">
+        <label class="field-label" for="manual-arf">ARF 직접 지정 (비워두면 표 2.2 자동 계산)</label>
+        <input type="number" id="manual-arf" placeholder="자동 계산 (표 2.2)" step="0.001" min="0.5" max="1" aria-describedby="err-manual-arf">
+        <div class="inline-err hidden" id="err-manual-arf" role="alert"></div>
       </div>
     </div>
 
     <div class="formula-box"><strong>ARF 산정 (지침 2.3.1(8), &lt;표 2.2&gt;)</strong> · <code>ARF(A) = 1 − M · exp[−(a·A<sup>b</sup>)<sup>−1</sup>]</code> · 재현기간·권역·지속기간별 회귀상수 M·a·b 내장(10개 재현기간 × 4개 권역 × 12개 지속기간 1·2·3·4·6·9·12·15·18·24·48·72h) · A &lt; 25.9㎢ → 1.000 · 표에 없는 지속기간은 인접 지속기간 ARF의 선형보간(2.3.1(7)) · 48시간 초과도 &lt;표 2.2&gt; 72h 열까지 적용</div>
+    <div class="term-explain" id="term-arf"><strong>ARF (면적우량환산계수)</strong> — 왜 필요: 유역이 크면 호우가 유역 전체에 균일하게 내리지 않아 유역 평균 강우가 지점 강우보다 작아집니다. 영향: 지점 확률강우량에 ARF를 곱한 면적강우량이 5·6단계 유효우량과 Qp를 직접 결정합니다(25.9㎢ 미만 1.000, 250㎢ 이상은 소유역 분할 검토; 회귀식 물리적 적용 상한 ≈ 168,596㎢ 초과 시 음수 ARF가 되어 계산을 차단).</div>
 
     <div class="formula-box" id="arf-summary">-</div>
     <div class="formula-box verify-box hidden" id="manual-arf-warn"></div>
 
-    <div class="sub-head">Thiessen 가중평균 계산기 <small>지침 2.3.1(3)(4) p.16~17 · 재현기간·지속기간별 독립 가중평균 · 4단계 지역빈도 관측소 선택과 별도 구역</small></div>
+    <details class="adv-box" id="adv-thiessen" open>
+      <summary>Thiessen 가중평균 계산기 (고급) — 지침 2.3.1(3)(4) p.16~17 · 재현기간·지속기간별 독립 가중평균 · 4단계 지역빈도 관측소 선택과 별도 구역</summary>
     <div class="formula-box">복수 관측소의 지배면적(㎢)으로 면적비·가중치(%)를 계산하고(<strong>가중치 합 100.00%·지배면적 합 = 대상 유역면적 자동 검증</strong>), <strong>재현기간·지속기간별로</strong> 관측소 확률강우량을 Thiessen 가중평균합니다: <code>P̄(T,D) = Σ w<sub>i</sub>·P<sub>i</sub>(T,D)</code>. 관측소별 확률강우량은 아래 편집표에서 <strong>재현기간(10~200년) × 지속기간(1~72시간)</strong> 각각 개별 입력·관리하며, 다른 지속기간의 비율을 끌어다 곱하는 방식은 사용하지 않습니다. 가중평균을 적용하면 선택 재현기간의 (T,D)별 가중평균이 지점 확률강우량을 대체하고, 해제하면 원래 지점값으로 즉시 돌아갑니다. 미리보기 지속기간은 화면 표시용이며 홍수량 산정 결과에 영향을 주지 않습니다. 음수 가중치·음수 강우량은 차단되고, 관측소별 자료가 부족하거나 가중치 합·지배면적 합 검증이 실패하면 임의 비율을 적용하지 않고 경고를 표시합니다.</div>
     <div class="table-wrap" id="wrap-thiessen" style="margin-bottom:6px;"><table id="tbl-thiessen"></table></div>
     <div class="row">
@@ -1128,7 +1234,9 @@
       <div class="table-wrap" id="wrap-thi-ddf"><table id="tbl-thi-ddf"></table></div>
     </div>
 
-    <div class="sub-head">ARF 적용 전·후 비교표 <small>지점강우 vs 면적강우 · 저감률(%) · 선택 재현기간 <span id="arf-compare-t">50</span>년</small></div>
+    </details>
+
+    <div class="sub-head">ARF 적용 전·후 비교표 (미리보기 기준) <small>지점강우 vs 면적강우 · 저감률(%) · 선택 재현기간 <span id="arf-compare-t">50</span>년 · 최종 채택 결과는 6단계 임계지속기간(최종 채택) 기준</small></div>
     <div class="table-wrap" id="wrap-arf-compare"><table id="tbl-arf-compare"></table></div>
 
     <div class="formula-box" id="huff-quartile-note"></div>
@@ -1188,106 +1296,128 @@
       <button class="btn btn-sm btn-key" onclick="exportCSV('flood')">최종 산출표 CSV</button>
     </div>
     <p class="sub">유역특성인자를 입력하면 서경대 도달시간(Tc)·저류상수(K)와 NRCS CN(AMC-III) 유효우량으로 Clark 단위도를 합성하고, 전 지속기간 중 최대 첨두유량을 주는 임계지속기간을 자동 결정합니다.</p>
+    <div class="sample-banner hidden" id="provisional-banner-6" role="status">⚠ <strong>유역정보 예제값 · 사용자 미확인</strong> — 6단계 유역값(A·L·H·α·CN·Qb)이 예제 기본값 그대로입니다. 유역값을 직접 확인·변경하거나 아래 확인 체크박스를 누르기 전까지 결과는 <strong>잠정값</strong>으로 표시됩니다.</div>
 
+    <div class="sub-head">기본 필수 입력 <small>유역면적 A · 유로연장 L · 고도차 H · 유출곡선지수 CN</small></div>
     <div class="grid-3">
       <div class="field-box">
-        <span class="field-label">유역면적 A (㎢)</span>
-        <input type="number" id="basin-area-6" value="42.5" step="0.1" min="0.1">
+        <label class="field-label" for="basin-area-6">유역면적 A (㎢)</label>
+        <input type="number" id="basin-area-6" value="42.5" step="0.1" min="0.1" aria-describedby="err-basin-area-6">
+        <div class="inline-err hidden" id="err-basin-area-6" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">유로연장 L (km)</span>
-        <input type="number" id="basin-L" value="11.4" step="0.1" min="0.1">
+        <label class="field-label" for="basin-L">유로연장 L (km)</label>
+        <input type="number" id="basin-L" value="11.4" step="0.1" min="0.1" aria-describedby="err-basin-L">
+        <div class="inline-err hidden" id="err-basin-L" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">고도차 H (m, 최원점-출구)</span>
-        <input type="number" id="basin-H" value="285" step="1" min="1">
+        <label class="field-label" for="basin-H">고도차 H (m, 최원점-출구)</label>
+        <input type="number" id="basin-H" value="285" step="1" min="1" aria-describedby="err-basin-H">
+        <div class="inline-err hidden" id="err-basin-H" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">저류상수 α 계수 (지침 기준 1.45 · 산지 1.20 · 평지 1.70)</span>
-        <input type="number" id="basin-alpha" value="1.45" step="0.05" min="0.5" max="2.0">
-        <div class="row" style="gap:4px;margin-top:6px;">
-          <button type="button" class="btn btn-sm" onclick="setAlpha(1.2)">산지 1.20</button>
-          <button type="button" class="btn btn-sm" onclick="setAlpha(1.45)">기준 1.45</button>
-          <button type="button" class="btn btn-sm" onclick="setAlpha(1.7)">평지 1.70</button>
+        <label class="field-label" for="basin-cn2">유출곡선지수 CN (AMC-II 기준, 30~98)</label>
+        <input type="number" id="basin-cn2" value="72" step="0.5" min="30" max="98" aria-describedby="err-basin-cn2">
+        <div class="inline-err hidden" id="err-basin-cn2" role="alert"></div>
+      </div>
+    </div>
+    <div class="term-explain" id="term-cn"><strong>CN (유출곡선지수, 30~98)</strong> — 왜 필요: 토양·토지이용에 따른 유출·침투 비율을 정해 유효우량을 계산합니다. 영향: CN이 클수록 유출이 커져 Qp가 커지고, AMC-III 자동환산(아래 고급 옵션)으로 값이 바뀝니다(지침 3.2).</div>
+    <div class="field-box" style="padding:2px 0 0;">
+      <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="basin-confirm-chk" style="width:auto;" aria-describedby="provisional-banner-6"> 유역정보(A·L·H·α·CN·Qb)를 직접 확인·입력함 — 체크 전 결과는 <strong>잠정값</strong></label>
+    </div>
+
+    <div class="field-box" style="padding:4px 0;">
+      <span class="field-label" style="display:inline;">임계지속기간 최종 채택 상태</span>
+      <div class="mini-note" id="crit-adopt-status" style="padding:4px 0;">-</div>
+    </div>
+
+    <details class="adv-box" id="adv-basin-opts">
+      <summary>고급 옵션 — 저류상수 α · AMC · 기저유량 Qb · 계산 Δt · Tc·K 직접입력 · 10분 세부 탐색 · 시간-면적곡선 <span class="mini-note" id="adv-basin-summary"></span></summary>
+      <div class="grid-3">
+        <div class="field-box">
+          <label class="field-label" for="basin-alpha">저류상수 α 계수 (지침 기준 1.45 · 산지 1.20 · 평지 1.70)</label>
+          <input type="number" id="basin-alpha" value="1.45" step="0.05" min="0.5" max="2.0" aria-describedby="err-basin-alpha">
+          <div class="row" style="gap:4px;margin-top:6px;">
+            <button type="button" class="btn btn-sm" onclick="setAlpha(1.2)">산지 1.20</button>
+            <button type="button" class="btn btn-sm" onclick="setAlpha(1.45)">기준 1.45</button>
+            <button type="button" class="btn btn-sm" onclick="setAlpha(1.7)">평지 1.70</button>
+          </div>
+          <div class="inline-err hidden" id="err-basin-alpha" role="alert"></div>
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="amc-mode">선행토양함수조건 (AMC)</label>
+          <select id="amc-mode">
+            <option value="3" selected>AMC-III 자동환산 (표준지침)</option>
+            <option value="2">AMC-II 그대로 사용</option>
+          </select>
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="basin-qb">기저유량 Qb (㎥/s)</label>
+          <input type="number" id="basin-qb" value="2.5" step="0.1" min="0" aria-describedby="err-basin-qb">
+          <div class="inline-err hidden" id="err-basin-qb" role="alert"></div>
         </div>
       </div>
-      <div class="field-box">
-        <span class="field-label">유출곡선지수 CN (AMC-II 기준)</span>
-        <input type="number" id="basin-cn2" value="72" step="0.5" min="30" max="98">
-      </div>
-      <div class="field-box">
-        <span class="field-label">선행토양함수조건 (AMC)</span>
-        <select id="amc-mode">
-          <option value="3" selected>AMC-III 자동환산 (표준지침)</option>
-          <option value="2">AMC-II 그대로 사용</option>
-        </select>
-      </div>
-      <div class="field-box">
-        <span class="field-label">기저유량 Qb (㎥/s)</span>
-        <input type="number" id="basin-qb" value="2.5" step="0.1" min="0">
-      </div>
-    </div>
 
-    <div class="grid-3">
-      <div class="field-box">
-        <span class="field-label">Clark 계산 시간간격 Δt (분) — 합성곱·검증 즉시 재계산</span>
-        <select id="clark-dt">
-          <option value="5">5분</option>
-          <option value="10" selected>10분 (기본)</option>
-          <option value="15">15분</option>
-          <option value="20">20분</option>
-          <option value="30">30분</option>
-        </select>
+      <div class="grid-3">
+        <div class="field-box">
+          <label class="field-label" for="clark-dt">Clark 계산 시간간격 Δt (분) — 합성곱·검증 즉시 재계산</label>
+          <select id="clark-dt" aria-describedby="err-clark-dt">
+            <option value="5">5분</option>
+            <option value="10" selected>10분 (기본)</option>
+            <option value="15">15분</option>
+            <option value="20">20분</option>
+            <option value="30">30분</option>
+          </select>
+          <div class="inline-err hidden" id="err-clark-dt" role="alert"></div>
+        </div>
+        <div class="field-box">
+          <span class="field-label" id="tc-direct-label">검정된 Tc·K 직접입력 (기본: 서경대 공식 자동)</span>
+          <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="tc-direct-toggle" style="width:auto;" aria-labelledby="tc-direct-label"> 사용자 입력 Tc·K 사용</label>
+          <label class="mini-note" for="tc-direct-memo" style="display:block;">Tc·K 출처/근거 메모</label>
+          <input type="text" id="tc-direct-memo" aria-labelledby="tc-direct-label" placeholder="출처/근거 메모 (예: 검토보고서·실측 검정값)">
+        </div>
+        <div class="field-box">
+          <span class="field-label" id="crit-fine-label">임계지속기간 10분 세부 탐색 (±1시간)</span>
+          <button class="btn btn-sm" id="btn-crit-fine" type="button" aria-labelledby="crit-fine-label">10분 세부 탐색 실행 (±1시간)</button>
+        </div>
       </div>
-      <div class="field-box">
-        <span class="field-label">검정된 Tc·K 직접입력 (기본: 서경대 공식 자동)</span>
-        <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="tc-direct-toggle" style="width:auto;"> 사용자 입력 Tc·K 사용</label>
-        <input type="text" id="tc-direct-memo" placeholder="출처/근거 메모 (예: 검토보고서·실측 검정값)">
+      <div class="grid-3">
+        <div class="field-box">
+          <label class="field-label" for="tc-direct">Tc 직접입력 (hr)</label>
+          <input type="number" id="tc-direct" value="1.081" step="0.001" min="0.01" aria-describedby="err-tc-direct">
+          <div class="inline-err hidden" id="err-tc-direct" role="alert"></div>
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="k-direct">K 직접입력 (hr)</label>
+          <input type="number" id="k-direct" value="1.533" step="0.001" min="0.01" aria-describedby="err-k-direct">
+          <div class="inline-err hidden" id="err-k-direct" role="alert"></div>
+        </div>
+        <div class="field-box">
+          <span class="field-label">세부 탐색 상태</span>
+          <div class="mini-note" id="crit-fine-status" style="padding:4px 0;">10분 세부 탐색 대기 (1차 1시간 간격)</div>
+        </div>
       </div>
-      <div class="field-box">
-        <span class="field-label">임계지속기간 10분 세부 탐색 (±1시간)</span>
-        <button class="btn btn-sm" id="btn-crit-fine" type="button">10분 세부 탐색 실행 (±1시간)</button>
-      </div>
-    </div>
-    <div class="grid-3">
-      <div class="field-box">
-        <span class="field-label">Tc 직접입력 (hr)</span>
-        <input type="number" id="tc-direct" value="1.081" step="0.001" min="0.01">
-      </div>
-      <div class="field-box">
-        <span class="field-label">K 직접입력 (hr)</span>
-        <input type="number" id="k-direct" value="1.533" step="0.001" min="0.01">
-      </div>
-      <div class="field-box">
-        <span class="field-label">세부 탐색 상태</span>
-        <div class="mini-note" id="crit-fine-status" style="padding:4px 0;">10분 세부 탐색 대기 (1차 1시간 간격)</div>
-      </div>
-    </div>
 
-    <div class="grid-3">
-      <div class="field-box">
-        <span class="field-label">10분 세부 탐색 지속기간 강우량 산정 방식</span>
-        <select id="crit-fine-rain-method">
-          <option value="interp" selected>인접 정수 지속기간 확률강우량 선형보간 (1~72h 표 내 보간 · 기본)</option>
-          <option value="idf">강우강도식(전대수 다항식) 평가 (적합 구간 내만 · 외삽 없음)</option>
-        </select>
-        <div class="mini-note" style="padding-top:4px;">두 방식의 지점강우량과 차이(%)를 세부 탐색 표에 함께 표시합니다.</div>
+      <div class="grid-3">
+        <div class="field-box">
+          <label class="field-label" for="crit-fine-rain-method">10분 세부 탐색 지속기간 강우량 산정 방식</label>
+          <select id="crit-fine-rain-method">
+            <option value="interp" selected>인접 정수 지속기간 확률강우량 선형보간 (1~72h 표 내 보간 · 기본)</option>
+            <option value="idf">강우강도식(전대수 다항식) 평가 (적합 구간 내만 · 외삽 없음)</option>
+          </select>
+          <div class="mini-note" style="padding-top:4px;">두 방식의 지점강우량과 차이(%)를 세부 탐색 표에 함께 표시합니다.</div>
+        </div>
       </div>
-      <div class="field-box">
-        <span class="field-label">임계지속기간 최종 채택 상태</span>
-        <div class="mini-note" id="crit-adopt-status" style="padding:4px 0;">-</div>
-      </div>
-    </div>
 
-    <div class="field-box">
-      <span class="field-label">Clark 시간-면적곡선 (t/Tc → 누적면적비 At/A · 지침 4.3.1 나(2))</span>
-      <div class="pill-group" id="timearea-mode-group">
-        <button class="pill active" data-tamode="clark" type="button">합성 시간-면적곡선(Clark)</button>
-        <button class="pill" data-tamode="user" type="button">사용자 입력(CSV/표 붙여넣기)</button>
-      </div>
-      <div id="timearea-user-box" class="hidden" style="margin-top:8px;">
-        <span class="field-label">t/Tc, 누적면적비 (한 줄에 하나 · 시작 0,0 · 종료 1,1 · 단조증가)</span>
-        <textarea id="timearea-input" spellcheck="false">0,0
+      <div class="field-box">
+        <span class="field-label" id="timearea-label">Clark 시간-면적곡선 (t/Tc → 누적면적비 At/A · 지침 4.3.1 나(2))</span>
+        <div class="pill-group" id="timearea-mode-group" aria-labelledby="timearea-label">
+          <button class="pill active" data-tamode="clark" type="button">합성 시간-면적곡선(Clark)</button>
+          <button class="pill" data-tamode="user" type="button">사용자 입력(CSV/표 붙여넣기)</button>
+        </div>
+        <div id="timearea-user-box" class="hidden" style="margin-top:8px;">
+          <label class="field-label" for="timearea-input">t/Tc, 누적면적비 (한 줄에 하나 · 시작 0,0 · 종료 1,1 · 단조증가)</label>
+          <textarea id="timearea-input" spellcheck="false">0,0
 0.1,0.02
 0.2,0.08
 0.3,0.18
@@ -1298,9 +1428,10 @@
 0.8,0.92
 0.9,0.98
 1,1</textarea>
+        </div>
+        <div class="mini-note" id="timearea-status" style="padding-top:4px;">합성 시간-면적곡선(Clark) 적용 중 — t/Tc ≤ 0.5: 1.414·(t/Tc)^1.5, &gt; 0.5: 1 − 1.414·(1−t/Tc)^1.5</div>
       </div>
-      <div class="mini-note" id="timearea-status" style="padding-top:4px;">합성 시간-면적곡선(Clark) 적용 중 — t/Tc ≤ 0.5: 1.414·(t/Tc)^1.5, &gt; 0.5: 1 − 1.414·(1−t/Tc)^1.5</div>
-    </div>
+    </details>
 
     <div class="formula-box" id="basin-shape">-</div>
     <div class="formula-box" id="clark-params">-</div>
@@ -1318,7 +1449,8 @@
 
     <div class="formula-box" id="rational-note"></div>
 
-    <div class="sub-head">면적가중 CN-II 간이 계산기 · CN 자동산정 툴 연동 <small>지침 3.2 &lt;표 3.1&gt; · 토지피복·토양군별 CN-II 면적가중</small></div>
+    <details class="adv-box" id="adv-cn-calc">
+      <summary>면적가중 CN-II 간이 계산기 · CN 자동산정 툴 연동 <span class="mini-note">지침 3.2 &lt;표 3.1&gt; · 토지피복·토양군별 CN-II 면적가중 (고급)</span></summary>
     <div class="table-wrap" id="wrap-cn-weighted" style="margin-bottom:6px;"><table id="tbl-cn-weighted"></table></div>
     <div class="row">
       <button class="btn btn-sm" id="btn-cn-add" type="button">+ 행 추가</button>
@@ -1329,6 +1461,7 @@
     <div class="formula-box mini-note" id="cn-schema-note">
       <strong>CN 자동산정 툴(<a href="/cn-calc/">/cn-calc/</a>) 결과 호환 스키마</strong> · ① CSV: <code>유역별_요약</code> 시트의 <code>소유역명, 유역면적(㎢), 면적가중_CN_II</code> 열(또는 <code>교차상세_내역</code> 시트의 <code>소유역명, 면적(㎡), CN_II</code> 열을 소유역별로 면적가중 합산) · ② JSON: <code>[{"소유역명":"본류A","유역면적(㎢)":12.4,"면적가중_CN_II":74.2}]</code> 형식 또는 <code>{"basins":[...]}</code> · 영문 키(<code>name, area_km2, cn2</code>)도 지원합니다. 엑셀(.xlsx)은 해당 시트를 CSV(UTF-8)로 저장한 뒤 불러오세요.
     </div>
+    </details>
 
     <div class="sub-head">소유역 분할 · 합류 수문곡선 합성 <small>지침 4.3(2) 대유역(A ≥ 250㎢) · 소유역별 Clark 단위도 + 지체시간 → 합류 합성</small></div>
     <div class="formula-box"><strong>동일 강우사상 기반 소유역 합류 합성 (지침 4.3(2), 2.3.1(6) p.17)</strong> — 소유역별 <strong>면적·L·H·α·CN-II·기저유량 Qb·지체시간(hr)</strong>을 입력하고 <strong>[합류 수문곡선 합성 실행]</strong>을 누르면: ① 재현기간 T 선택 → ② 지속기간 D 선택 → ③ 해당 D의 <strong>설계 지점강우량</strong>에 <strong>산정지점 전체 상류 유역면적(소유역 면적 합계) 기준 ARF</strong>를 곱해 모든 소유역에 <strong>동일한 면적확률강우량</strong> 적용 → ④ 소유역별 Huff 시간분포·CN 유효우량·Clark 수문곡선 → ⑤ 지체시간만큼 이동(<strong>단순 지연시간 적용 — 실제 홍수추적 미적용</strong>) → ⑥ 합류점에서 동일 시간축(같은 Δt) 합성 → ⑦ 1~72시간 D 반복 후 <strong>최대 합류 Qp를 주는 D를 채택</strong>. 개별 소유역의 임계지속기간은 참고자료로만 표시하며, 서로 다른 강우사상의 수문곡선을 합산하지 않습니다. 화면·산출서에 <strong>개별면적·누가면적·ARF 적용면적</strong>을 각각 표시합니다. 입력 조건이 바뀌면 이전 합성 결과는 자동 무효화됩니다.</div>
@@ -1357,28 +1490,34 @@
     <p class="sub">6단계에서 산정된 임계지속기간 수문곡선을 하도 구간으로 추적해 하류 지점의 첨두 저감과 지연 시간을 확인합니다.</p>
     <div class="grid-3">
       <div class="field-box">
-        <span class="field-label">하도연장 L_ch (km)</span>
-        <input type="number" id="rch-L" value="8.0" step="0.5" min="0.1">
+        <label class="field-label" for="rch-L">하도연장 L_ch (km)</label>
+        <input type="number" id="rch-L" value="8.0" step="0.5" min="0.1" aria-describedby="err-rch-L">
+        <div class="inline-err hidden" id="err-rch-L" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">조도계수 n (자연하천 0.03~0.04)</span>
-        <input type="number" id="rch-n" value="0.035" step="0.001" min="0.01" max="0.1">
+        <label class="field-label" for="rch-n">조도계수 n (자연하천 0.03~0.04)</label>
+        <input type="number" id="rch-n" value="0.035" step="0.001" min="0.01" max="0.1" aria-describedby="err-rch-n">
+        <div class="inline-err hidden" id="err-rch-n" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">평균동수반경 R ≈ 수심 (m)</span>
-        <input type="number" id="rch-R" value="2.5" step="0.1" min="0.2">
+        <label class="field-label" for="rch-R">평균동수반경 R ≈ 수심 (m)</label>
+        <input type="number" id="rch-R" value="2.5" step="0.1" min="0.2" aria-describedby="err-rch-R">
+        <div class="inline-err hidden" id="err-rch-R" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">하상경사 S (예: 0.0025 = 1/400)</span>
-        <input type="number" id="rch-S" value="0.0025" step="0.0005" min="0.0001">
+        <label class="field-label" for="rch-S">하상경사 S (예: 0.0025 = 1/400)</label>
+        <input type="number" id="rch-S" value="0.0025" step="0.0005" min="0.0001" aria-describedby="err-rch-S">
+        <div class="inline-err hidden" id="err-rch-S" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">Muskingum X (0 ~ 0.5)</span>
-        <input type="number" id="rch-X" value="0.2" step="0.05" min="0" max="0.5">
+        <label class="field-label" for="rch-X">Muskingum X (0 ~ 0.5)</label>
+        <input type="number" id="rch-X" value="0.2" step="0.05" min="0" max="0.5" aria-describedby="err-rch-X">
+        <div class="inline-err hidden" id="err-rch-X" role="alert"></div>
       </div>
       <div class="field-box">
-        <span class="field-label">홍수파속도 비 c/V (표준 1.67)</span>
-        <input type="number" id="rch-cv" value="1.67" step="0.05" min="1.0" max="2.0">
+        <label class="field-label" for="rch-cv">홍수파속도 비 c/V (표준 1.67)</label>
+        <input type="number" id="rch-cv" value="1.67" step="0.05" min="1.0" max="2.0" aria-describedby="err-rch-cv">
+        <div class="inline-err hidden" id="err-rch-cv" role="alert"></div>
       </div>
     </div>
     <div class="formula-box" id="routing-summary">-</div>
@@ -1408,8 +1547,15 @@
     </div>
     <p class="sub">프로젝트 요약·다중 재현기간 표·다중 산정지점 표·저장 및 내보내기(JSON / Excel 통합 산출서 / CSV)를 한 화면에 모아 실무 제출 직전 최종 점검을 합니다.</p>
 
-    <div class="sub-head">① 프로젝트 요약 <small>최종 점검</small></div>
-    <div class="formula-box verify-box" id="final-summary">-</div>
+    <div class="final-status-line" id="final-status-line" role="status" aria-live="polite">-</div>
+    <div class="sample-banner hidden" id="provisional-banner-8" role="status">⚠ <strong>유역정보 예제값 · 사용자 미확인</strong> — 결과는 <strong>잠정값</strong>입니다. 6단계에서 유역값을 확인·변경하거나 확인 체크박스를 누르세요.</div>
+    <div class="step-checklist" id="step-checklist" aria-label="단계별 완료 상태"></div>
+
+    <div class="sub-head">① 프로젝트 요약 <small>최종 점검 · 상세 근거·수식은 펼쳐 보기</small></div>
+    <details class="adv-box" id="final-detail-details">
+      <summary>상세 근거·수식 펼치기 (프로젝트 요약·검증 상태)</summary>
+      <div class="formula-box verify-box" id="final-summary">-</div>
+    </details>
 
     <div class="sub-head">①-b 최종 결과 종합 검증 대시보드 <small>요청서 §17 · 11개 항목 · 상태: 검증 통과 / 검증 실패 / 주의 필요 / 미검증 / 적용 대상 아님</small></div>
     <div class="formula-box verify-box" id="verify-dashboard-summary">8단계를 열면 종합 검증 대시보드가 표시됩니다.</div>
@@ -1420,7 +1566,8 @@
     <div class="row">
       <div class="field-box" style="flex:1;min-width:220px;">
         <span class="field-label">추가 재현기간 T (년 · 쉼표 구분 · 예: 25, 150)</span>
-        <input type="text" id="multi-t-extra" value="">
+        <input type="text" id="multi-t-extra" value="" aria-describedby="err-multi-t-extra" placeholder="예: 25, 150 (1년 초과 ~ 1000년 이하)">
+        <div class="inline-err hidden" id="err-multi-t-extra" role="alert"></div>
       </div>
       <button class="btn btn-sm btn-key" id="btn-multi-run" type="button">다중 재현기간 일괄 계산</button>
       <span class="mini-note" id="multi-period-status">8단계를 열면 자동 계산됩니다.</span>
@@ -1441,21 +1588,35 @@
     <div class="formula-box" id="points-status">-</div>
     <div class="table-wrap" id="wrap-multi-points"><table id="tbl-multi-points"></table></div>
 
-    <div class="sub-head">④ 저장 · 내보내기 · 불러오기 <small>localStorage 저장/복원 · 프로젝트 JSON · Excel(.xlsx) 통합 산출서 · CSV</small></div>
-    <div class="row">
-      <button class="btn btn-sm btn-key" id="btn-proj-save" type="button">프로젝트 저장 (localStorage)</button>
-      <button class="btn btn-sm" id="btn-proj-restore" type="button">저장본 불러오기</button>
-      <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="autosave-toggle" style="width:auto;"> 자동저장</label>
-      <button class="btn btn-sm" id="btn-proj-json-export" type="button">프로젝트 JSON 내보내기</button>
-      <label class="btn btn-sm file-label">프로젝트 JSON 불러오기<input type="file" id="proj-json-file" accept=".json,application/json"></label>
-      <button class="btn btn-sm btn-key" id="btn-xlsx-export" type="button">Excel(.xlsx) 통합 산출서 내보내기</button>
+    <div class="sub-head">④ 저장 · 내보내기 · 불러오기 <small>목적별 3묶음 — 이 브라우저에서 이어하기 / 다른 PC로 작업 옮기기 / 검토용 산출서</small></div>
+    <div class="save-group" id="save-group-local">
+      <div class="save-group-title">💾 이 브라우저에서 이어하기 <span class="mini-note">(localStorage · 이 PC의 이 브라우저에만 저장)</span></div>
+      <div class="row">
+        <button class="btn btn-sm btn-key" id="btn-proj-save" type="button">프로젝트 저장 (localStorage)</button>
+        <button class="btn btn-sm" id="btn-proj-restore" type="button">저장본 불러오기</button>
+        <label class="mini-note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="autosave-toggle" style="width:auto;"> 자동저장</label>
+      </div>
+      <div class="mini-note">⚠ <strong>localStorage는 브라우저 데이터(사이트 데이터)를 삭제하거나 시크릿 모드를 닫으면 사라집니다.</strong> 같은 PC·같은 브라우저에서만 이어집니다 — 백업·이동은 아래 '다른 PC로 작업 옮기기'의 JSON 파일을 사용하세요.</div>
     </div>
-    <div class="row">
-      <button class="btn btn-sm" onclick="exportCSV('fixed')">CSV · 2단계 고정시간</button>
-      <button class="btn btn-sm" onclick="exportCSV('sliding')">CSV · 3단계 임의시간</button>
-      <button class="btn btn-sm" onclick="exportCSV('freq')">CSV · 4단계 DDF</button>
-      <button class="btn btn-sm" onclick="exportCSV('huff')">CSV · 5단계 Huff</button>
-      <button class="btn btn-sm" onclick="exportCSV('flood')">CSV · 6단계 최종 산출표</button>
+    <div class="save-group" id="save-group-transfer">
+      <div class="save-group-title">📁 다른 PC로 작업 옮기기 <span class="mini-note">(프로젝트 JSON 파일 — 스키마 v5 · 구버전 마이그레이션)</span></div>
+      <div class="row">
+        <button class="btn btn-sm" id="btn-proj-json-export" type="button">프로젝트 JSON 내보내기</button>
+        <label class="btn btn-sm file-label">프로젝트 JSON 불러오기<input type="file" id="proj-json-file" accept=".json,application/json"></label>
+      </div>
+    </div>
+    <div class="save-group" id="save-group-report">
+      <div class="save-group-title">📊 검토용 산출서 <span class="mini-note">(실무 제출·검토용 — Excel 통합 산출서 8시트 / 단계별 CSV)</span></div>
+      <div class="row">
+        <button class="btn btn-sm btn-key" id="btn-xlsx-export" type="button">Excel(.xlsx) 통합 산출서 내보내기</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" onclick="exportCSV('fixed')">CSV · 2단계 고정시간</button>
+        <button class="btn btn-sm" onclick="exportCSV('sliding')">CSV · 3단계 임의시간</button>
+        <button class="btn btn-sm" onclick="exportCSV('freq')">CSV · 4단계 DDF</button>
+        <button class="btn btn-sm" onclick="exportCSV('huff')">CSV · 5단계 Huff</button>
+        <button class="btn btn-sm" onclick="exportCSV('flood')">CSV · 6단계 최종 산출표</button>
+      </div>
     </div>
     <div class="formula-box" id="proj-io-status">저장·불러오기 상태 메시지가 여기에 표시됩니다. (자동저장은 기본 OFF — 켜면 입력 변경 시 localStorage에 자동 저장합니다)</div>
 
@@ -1583,6 +1744,21 @@ const ARF_COEFFS = {
     yeongsan: [[0.883,0.15,0.3832],[0.985,0.1592,0.281],[1.02,0.16,0.249],[1.167,0.151,0.222],[1.77,0.15,0.166],[1.88,0.137,0.161],[1.14,0.135,0.191],[0.85,0.135,0.211],[0.79,0.135,0.215],[0.645,0.121,0.245],[0.728,0.1162,0.226],[0.606,0.098,0.265]],
   },
 };
+
+// P0-2: <표 2.2> ARF 회귀식의 물리적 적용 상한 — 모든 (재현기간·권역·지속기간) 계수에서 ARF=0이 되는 면적 A=(1/(a·ln M))^(1/b)의 최솟값
+const ARF_PHYSICAL_MAX_AREA = (() => {
+  let mn = Infinity;
+  for (const Tk of Object.keys(ARF_COEFFS)) for (const rk of Object.keys(ARF_COEFFS[Tk])) {
+    for (const c of ARF_COEFFS[Tk][rk]) {
+      const [M, a, b] = c;
+      if (M > 1 && a > 0 && b > 0) { const A0 = Math.pow(1 / (a * Math.log(M)), 1 / b); if (Number.isFinite(A0) && A0 < mn) mn = A0; }
+    }
+  }
+  return mn;
+})();
+function arfAreaLimitMsg(A) {
+  return `유역면적 A=${Number(A).toLocaleString('ko-KR')}㎢는 지침 <표 2.2> ARF 회귀식의 물리적 적용 상한(${Math.floor(ARF_PHYSICAL_MAX_AREA).toLocaleString('ko-KR')}㎢ — 이 면적 이상에서 ARF=1−M·exp[−(a·A^b)^−1] ≤ 0이 되어 면적강우량이 음수가 됨)을 초과합니다. 0/1로 클램프하지 않고 계산을 차단합니다 — 250㎢ 이상은 지침 4.3(2)에 따라 소유역으로 분할·하도추적 합성하세요.`;
+}
 
 // Huff 4-quartile dimensionless cumulative curves (0%..100% in 10% increments, ME 2019 / MLIT 2011 standard shape)
 const HUFF_CURVES = {
@@ -1844,7 +2020,11 @@ let state = {
   inputSignature: null,
   canonicalResult: null,
   lastInvalidated: [],
-  extCompare: { check: {}, ext: {}, memo: {} }
+  extCompare: { check: {}, ext: {}, memo: {} },
+  // ── 3자 QA·UX 패치 상태 (2026-12-31) ──
+  basinConfirmed: false,   // P0-3: 사용자가 유역정보를 직접 확인 표시(체크박스)
+  basinUserEdited: false,  // P0-3: 유역값 입력을 사용자가 직접 변경
+  lastCalcAt: null         // P2-6: 마지막 계산 시각
 };
 
 function generateSampleCSV() {
@@ -2123,6 +2303,9 @@ function parseRawData(text, opts) {
   }
 
   state.isSample = isSample;
+  state.basinConfirmed = false;
+  state.basinUserEdited = false;
+  { const _bc = document.getElementById('basin-confirm-chk'); if (_bc) _bc.checked = false; }
   state.seriesQC = null;
   state.dbQC = null;
   state.extractDrops = { count: 0, years: 0, maxDrop: 0, maxAt: '-' };
@@ -2263,11 +2446,11 @@ function parseRawData(text, opts) {
     ? `샘플 데이터 · 실제 90일 분량 (합성 ${years.length}개년 · ${state.daysCount}일)`
     : `${years[0]}~${years[years.length - 1]} (${years.length}개년${exN ? ` · 제외 ${exN}개년` : ''})`;
   document.getElementById('parse-badge').className = isSample ? 'tag warn' : 'tag ok';
-  const qcParts = [`총 <strong>${years.length}개년</strong> (${state.daysCount}일, ${state.daysCount * 24}시간) 파싱됨`, `이상치 <strong>${anomalies.negatives + anomalies.extremes + anomalies.unitSusp + anomalies.cumulativeSusp + anomalies.duplicates}건</strong>` + (anomalySamples.length ? ' — ' + anomalySamples.slice(0, 3).join(' / ') : ' (정상)')];
+  const qcParts = [`총 <strong>${years.length}개년</strong> (${Number(state.daysCount).toLocaleString('ko-KR')}일, ${(state.daysCount * 24).toLocaleString('ko-KR')}시간) 파싱됨`, `이상치 <strong>${anomalies.negatives + anomalies.extremes + anomalies.unitSusp + anomalies.cumulativeSusp + anomalies.duplicates}건</strong>` + (anomalySamples.length ? ' — ' + anomalySamples.slice(0, 3).join(' / ') : ' (정상)')];
   if (exN) qcParts.push(`제외 <strong>${exN}개년</strong>`);
   if (state.m60Qc.length) qcParts.push(`60분 실측 QC 보정 <strong>${state.m60Qc.length}개년</strong>`);
   document.getElementById('qc-report').innerHTML = `<strong>이상치·결측치 점검 완료</strong> · ` + qcParts.join(' · ');
-  document.getElementById('stat-years').textContent = `${years.length}년 / ${state.daysCount}일` + (isSample ? ' (샘플)' : '');
+  document.getElementById('stat-years').textContent = `${years.length}년 / ${Number(state.daysCount).toLocaleString('ko-KR')}일` + (isSample ? ' (샘플)' : '');
   return true;
 }
 
@@ -2710,6 +2893,7 @@ function arfInfo(A, D_hr = 24, T = state.T || 50) {
     if (!(ms.value > 0 && ms.value <= 1)) r.physError = `ARF=${ms.value} 물리 허용범위 (0,1] 밖`;
     return r;
   }
+  if (A > ARF_PHYSICAL_MAX_AREA) return { value: null, mode: 'invalid', areaOutOfRange: true, T: T, D: D_hr, error: arfAreaLimitMsg(A) };
   if (A < 25.9) return { value: 1.0, mode: 'small' }; // 지침 2.3(1): 25.9㎢ 이상만 면적확률강우량 적용
   const basin = document.getElementById('arf-basin').value || 'han';
   const region = ARF_REGIONS[basin] || '한강';
@@ -2743,7 +2927,10 @@ function arfInfo(A, D_hr = 24, T = state.T || 50) {
     res = { value: vLo + (vHi - vLo) * (Deff - lo) / (hi - lo), mode: 'interp', T: rp, Tused: rp, tSubstituted, tWarn, region, lo, hi, vLo, vHi, D: D_hr };
   }
   if (dClamped !== null) { res.dClamped = dClamped; res.dWarn = dWarn; }
-  if (!(res.value > 0 && res.value <= 1)) res.physError = `계산 ARF=${res.value.toFixed(4)} — 물리적 허용범위 (0,1] 밖(회귀상수·면적 확인 필요)`;
+  if (!(res.value > 0 && res.value <= 1)) {
+    return { value: null, mode: 'invalid', outOfRange: true, T: rp, Tused: rp, tSubstituted, tWarn, region, D: D_hr,
+      error: `계산 ARF=${res.value.toFixed(4)} — 물리적 허용범위 (0,1] 밖(면적 ${Number(A).toLocaleString('ko-KR')}㎢·회귀상수 확인 필요). 0/1로 클램프하지 않고 계산을 차단합니다.` };
+  }
   return res;
 }
 
@@ -2937,7 +3124,24 @@ function readReqNum(id, label, o) {
 }
 function markInputErrors(errs) {
   document.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
-  for (const e of (errs || [])) { const el = e.id ? document.getElementById(e.id) : null; if (el) el.classList.add('input-err'); }
+  document.querySelectorAll('.inline-err').forEach(el => { el.classList.add('hidden'); el.textContent = ''; });
+  document.querySelectorAll('[aria-invalid="true"]').forEach(el => el.removeAttribute('aria-invalid'));
+  for (const e of (errs || [])) {
+    const ids = e.id === 'basin-area' ? ['basin-area', 'basin-area-6'] : (e.id ? [e.id] : []);
+    for (const iid of ids) {
+      const el = document.getElementById(iid);
+      if (el) { el.classList.add('input-err'); el.setAttribute('aria-invalid', 'true'); }
+      const box = document.getElementById('err-' + iid);
+      if (box) { box.textContent = '⚠ ' + (e.msg || e.label || ''); box.classList.remove('hidden'); }
+    }
+  }
+}
+function syncExportButtons() {
+  const blocked = !!state.calcBlocked;
+  document.querySelectorAll('button[onclick*="exportCSV"], #btn-xlsx-export').forEach(b => {
+    b.disabled = blocked;
+    b.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+  });
 }
 function renderBlockedView() {
   const errs = state.inputErrors || [];
@@ -2949,30 +3153,53 @@ function renderBlockedView() {
       `<br><span class="mini-note">실제 설계 모드에서는 빈값·NaN·허용범위 밖 값을 기본값으로 자동 대체하지 않습니다(샘플 모드에서만 빈값에 한해 샘플 기본값 허용). 오류 항목을 수정하면 즉시 재계산됩니다.</span>`;
   }
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.innerHTML = txt; };
+  const badMsg = '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>';
   setTxt('stat-crit', '계산 불가'); setTxt('stat-qp', '계산 불가');
-  setTxt('arf-summary', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
-  setTxt('huff-quartile-note', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
-  setTxt('huff-verify', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
-  setTxt('clark-params', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
-  setTxt('clark-verify', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
-  setTxt('routing-summary', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
-  setTxt('routing-verify', '<span class="verify-bad">계산 불가 — 위 입력값 오류를 수정해 주세요.</span>');
+  setTxt('arf-summary', badMsg);
+  setTxt('huff-quartile-note', badMsg);
+  setTxt('huff-verify', badMsg);
+  setTxt('clark-params', badMsg);
+  setTxt('clark-verify', badMsg);
+  setTxt('basin-shape', badMsg);
+  setTxt('routing-summary', badMsg);
+  setTxt('routing-verify', badMsg);
   setTxt('final-summary', '<span class="verify-bad">최종 결과: 계산 불가 · 미검증 — 위 입력값 오류를 수정해 주세요.</span>');
-  for (const id of ['tbl-durations', 'tbl-huff', 'tbl-crit-fine', 'tbl-routing-all', 'tbl-multi-period', 'tbl-subbasin-result', 'svg-hydrograph', 'svg-routing', 'svg-hyetograph']) {
+  setTxt('routing-all-summary', '<span class="verify-bad">계산 불가 · 미검증 — 입력값 오류를 수정하면 갱신됩니다.</span>');
+  setTxt('multi-period-note', '<span class="verify-bad">계산 불가 · 미검증 — 입력값 오류를 수정하면 갱신됩니다.</span>');
+  setTxt('subbasin-summary', '<span class="verify-bad">계산 불가 · 미검증 — 입력값 오류를 수정하면 갱신됩니다.</span>');
+  setTxt('bridge-links', '<span class="verify-bad">계산 불가 — 입력값 오류를 수정하면 도구 연동 요약이 생성됩니다.</span>');
+  setTxt('rational-note', '');
+  const adSt = document.getElementById('crit-adopt-status');
+  if (adSt) adSt.innerHTML = '<span class="verify-bad">계산 불가 · 미검증 — 입력값 오류를 수정해 주세요.</span>';
+  const cfSt = document.getElementById('crit-fine-status');
+  if (cfSt) cfSt.textContent = '계산 불가 — 입력값 오류';
+  const cfSum = document.getElementById('crit-fine-summary'); if (cfSum) { cfSum.classList.add('hidden'); cfSum.innerHTML = ''; }
+  const cfWrap = document.getElementById('wrap-crit-fine'); if (cfWrap) cfWrap.classList.add('hidden');
+  for (const id of ['tbl-durations', 'tbl-huff', 'tbl-crit-fine', 'tbl-routing-all', 'tbl-multi-period', 'tbl-subbasin-result', 'tbl-subbasin-dur', 'svg-hydrograph', 'svg-routing', 'svg-hyetograph', 'svg-subbasin', 'tbl-arf-compare', 'tbl-huff-curve', 'tbl-huff-inc', 'tbl-huff-cum', 'tbl-huff-int', 'tbl-huff-pct', 'svg-huff-curve', 'svg-huff-total', 'svg-huff-cum', 'svg-huff-int', 'svg-huff-pct']) {
     const el = document.getElementById(id); if (el) el.innerHTML = '';
   }
-  const cf = document.getElementById('crit-fine-summary'); if (cf) cf.innerHTML = '';
+  const sbChart = document.getElementById('subbasin-chart-box'); if (sbChart) sbChart.classList.add('hidden');
+  const sbWrap = document.getElementById('wrap-subbasin-result'); if (sbWrap) sbWrap.classList.add('hidden');
+  const bridgeTa = document.getElementById('bridge-json'); if (bridgeTa) bridgeTa.value = '';
   const vdSum = document.getElementById('verify-dashboard-summary');
   if (vdSum) vdSum.innerHTML = '<span class="verify-bad">계산 불가 · 미검증 — 필수 입력값 오류를 수정하면 종합 검증 대시보드가 갱신됩니다.</span>';
   const vdTbl = document.getElementById('tbl-verify-dashboard'); if (vdTbl) vdTbl.innerHTML = '';
   const ecb = document.getElementById('ext-compare-body'); if (ecb) ecb.innerHTML = '<span class="verify-bad">계산 불가 — 외부 비교 템플릿은 정상 계산 결과가 있을 때 표시됩니다.</span>';
+  const stamp = document.getElementById('calc-stamp'); if (stamp) stamp.textContent = '계산 불가 · 미검증 — 입력값 오류';
   markInputErrors(errs);
+  syncExportButtons();
+  renderProvisionalBadges();
+  renderStatusBar();
+  renderStepChipStates();
+  renderFinalStatusLine();
+  renderStepChecklist();
 }
 function clearBlock() {
   state.calcBlocked = false;
   const b = document.getElementById('calc-block-banner');
   if (b) { b.classList.add('hidden'); b.innerHTML = ''; }
   markInputErrors([]);
+  syncExportButtons();
 }
 
 function computeStep5And6() {
@@ -3008,6 +3235,7 @@ function computeStep5And6() {
   }
   const msArf = manualArfState();
   if (msArf.mode === 'invalid') errs.push({ id: 'manual-arf', label: 'ARF 직접입력', msg: `${msArf.reason} — 물리 허용범위 0 < ARF ≤ 1, 잘못된 값은 자동값으로 대체하지 않고 계산을 중단합니다` });
+  if (A !== null && A > ARF_PHYSICAL_MAX_AREA && msArf.mode !== 'manual') errs.push({ id: 'basin-area', label: '유역면적 A(㎢)', msg: arfAreaLimitMsg(A) });
   if (state.freqMode === 'regional' && !state.regional) errs.push({ id: 'regional-station-list', label: '지역빈도해석', msg: state.regionalError || '지역빈도해석 자료 없음 — 지점빈도 결과로 자동 대체하지 않습니다. 1단계에서 관측소를 불러와 주세요' });
   if (state.freqMode === 'regional' && state.regional && state.invalidDurations && state.invalidDurations.length) errs.push({ id: null, label: '지속기간 자료', msg: `지역빈도 유효 자료 부족 지속기간 ${state.invalidDurations.slice(0, 6).join(', ')}${state.invalidDurations.length > 6 ? ' 등' : ''}h — 완전 이동합계 구간 부족` });
   if (state.canBlock && errs.length) { // 실제 설계 모드·샘플 모두 오류 시 중단(샘플 빈값 예외 외)
@@ -3060,10 +3288,11 @@ function computeStep5And6() {
   const skippedDur = [];
   let maxQp = -1, critDur = 6;
   const arfIssues = [];
+  const arfRowInvalid = [];
   for (const D of DURATIONS) {
     const arfI = arfInfo(A, D, T);
     const arf = arfI.value;
-    if (arfI.mode === 'invalid' || arf === null) { state.arfInputError = arfI.error || 'ARF 계산 불가'; continue; }
+    if (arfI.mode === 'invalid' || arf === null || !(arf > 0 && arf <= 1)) { state.arfInputError = arfI.error || 'ARF 계산 불가'; arfRowInvalid.push(D); continue; }
     if (arfI.tWarn && !arfIssues.includes(arfI.tWarn)) arfIssues.push(arfI.tWarn);
     if (arfI.warn && !arfIssues.includes(arfI.warn)) arfIssues.push(arfI.warn);
     if (arfI.physError && !arfIssues.includes(arfI.physError)) arfIssues.push(arfI.physError);
@@ -3078,6 +3307,19 @@ function computeStep5And6() {
     res.thiessenBlocked = !!pr.blocked;
     state.durationResults.push(res);
     if (res.Qp > maxQp) { maxQp = res.Qp; critDur = D; }
+  }
+  if (arfRowInvalid.length) {
+    state.calcBlocked = true;
+    state.inputErrors = [{ id: 'basin-area', label: '유역면적 A(㎢)', msg: `ARF 계산 불가(음수/0) — 지속기간 ${arfRowInvalid.slice(0, 8).join(', ')}h: ${state.arfInputError || '물리 허용범위 (0,1] 밖'}` }];
+    state.inputWarnings = warns;
+    state.durationResults = [];
+    state.adoptedResult = null;
+    state.primaryCritDur = null; state.primaryCritQp = null;
+    state.critDur = null; state.critQp = null;
+    state.routingVerify = { ok: false, error: 'ARF 계산 불가로 계산 중단' };
+    state.clarkVerify = null;
+    state.canonicalResult = buildCanonicalResult();
+    return;
   }
   state.skippedDurations = skippedDur;
   state.arfIssues = arfIssues;
@@ -3150,6 +3392,7 @@ function renderSampleFlags() {
 
 function renderCalcStamp() {
   state.calcVersion = (state.calcVersion || 0) + 1;
+  state.lastCalcAt = new Date();
   const el = document.getElementById('calc-stamp');
   if (el) {
     const now = new Date();
@@ -3559,11 +3802,11 @@ function syncHuffModeUI() {
   const curTag = currentStationTag();
   if (mode === 'appendix' && state.huffCluster && state.appendix.huff) {
     const warn = (qNow !== 3) || ((state.huffExceed || 50) !== 50);
-    if (info) info.innerHTML = `2019.07 부록 별첨-2 수정 Huff · PCHIP 단조 보간` + (warn ? ' <span class="verify-bad">⚠ 표준(3분위·50%) 외</span>' : '') + `<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">${a && a.matched ? `${curTag} ${escXml(curCode)} ${escXml(a.name)} 자동 매칭 → 군집 ${a.cluster}` : `군집 ${state.huffCluster} 수동 선택`}</span>`;
-    if (small) small.textContent = `2019.07 부록 별첨-2 수정 Huff · 군집 ${state.huffCluster} · ${qNow}분위 · 초과확률 ${state.huffExceed || 50}% · PCHIP 단조 보간`;
+    if (info) info.innerHTML = `${escXml(huffModeLabel(qNow))} · PCHIP 단조 보간` + (warn ? ' <span class="verify-bad">⚠ 표준(3분위·50%) 외</span>' : '') + `<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">${a && a.matched ? `${curTag} ${escXml(curCode)} ${escXml(a.name)} 자동 매칭 → 군집 ${a.cluster}` : `군집 ${state.huffCluster} 수동 선택`}</span>`;
+    if (small) small.textContent = `${huffModeLabel(qNow)} · PCHIP 단조 보간`;
   } else {
-    if (info) info.innerHTML = `기존 일반 4분위 곡선 (부록 26군집 미적용)` + (a && a.matched ? `<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">${curTag} ${escXml(curCode)} ${escXml(a.name)} → 군집 ${a.cluster} 매칭 — 부록 모드로 전환하면 수정 Huff 적용</span>` : (curCode ? '<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">부록 미매칭 — 부록 모드에서 군집 1~26 수동 선택 가능</span>' : ''));
-    if (small) small.textContent = '4분위 일반 곡선 · 부록 26군집 미적용';
+    if (info) info.innerHTML = `${escXml(huffModeLabel(qNow))}` + (a && a.matched ? `<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">${curTag} ${escXml(curCode)} ${escXml(a.name)} → 군집 ${a.cluster} 매칭 — 부록 모드로 전환하면 수정 Huff 적용</span>` : (curCode ? '<br><span style="font-weight:400;font-size:11.5px;color:var(--quiet);">부록 미매칭 — 부록 모드에서 군집 1~26 수동 선택 가능</span>' : ''));
+    if (small) small.textContent = huffModeLabel(qNow);
   }
 }
 function ensureBc3Ref() {
@@ -3712,6 +3955,7 @@ function renderAll() {
   renderAmsInversionNote();
   renderCfExtraNote();
   if (state.calcBlocked) { renderBlockedView(); renderProjectBar(); return; }
+  syncExportButtons();
   const samplePfx = sampleTag();
 
   // Step 2: 원연최대 AMS (현재 추출 방식 기준) (+ 10m, 60m from KMA Daily if point mode)
@@ -3992,7 +4236,7 @@ function renderAll() {
   }
   const arfWarnTxt = (state.arfWarnings && state.arfWarnings.length) ? `<br><span class="verify-bad">⚠ ARF 적용범위 경고: ${escXml(state.arfWarnings.join(' · '))}</span>` : '';
   const arfIssTxt = (state.arfIssues && state.arfIssues.length) ? `<br><span class="verify-bad">⚠ ${escXml(state.arfIssues.join(' · '))}</span>` : '';
-  document.getElementById('arf-summary').innerHTML = `<strong>면적확률강우량 요약 (${state.T}년 빈도 · A=${state.A}㎢ · ARF 적용 기준면적 = 산정지점 유역면적 ${state.A}㎢, 지침 2.3.1(6) p.17)</strong><br>${pDur}시간 적용 ARF = <strong>${pRes.arf.toFixed(4)}</strong> (${arfHow}) · 지점강우량 ${pRes.ptRain.toFixed(1)}mm → 면적강우량 <strong>${pRes.totalRain_mm.toFixed(1)}mm</strong>${thiNote}${arfWarnTxt}${arfIssTxt}<br><span style="color:var(--quiet);font-size:12px;">ARF(A) = 1 − M·exp[−(a·A<sup>b</sup>)<sup>−1</sup>] · 표에 없는 지속기간은 인접 지속기간 ARF의 선형보간 · 48시간 초과(49~71h)도 48h·72h 열 사이 보간 적용 · A &lt; 25.9㎢ → 1.000 · 직접입력 물리 허용범위 0 &lt; ARF ≤ 1 (0.5~1.0은 실무 관행 경고) · 1시간 미만 지속기간은 표 2.2 근거 없어 ARF 미적용(1.000) · 소유역 분할 시에도 산정지점 전체 상류 유역면적 기준(2.3(2), 2.3.1(6))</span>`;
+  document.getElementById('arf-summary').innerHTML = `<strong>미리보기 — 면적확률강우량 요약 (미리보기 ${pDur}시간 · ${state.T}년 빈도 · A=${state.A}㎢ · ARF 적용 기준면적 = 산정지점 유역면적 ${state.A}㎢, 지침 2.3.1(6) p.17)</strong> <span class="tag">최종 채택 결과는 6단계 임계지속기간 기준</span><br>미리보기 ${pDur}시간 적용 ARF = <strong>${pRes.arf.toFixed(4)}</strong> (${arfHow}) · 지점강우량 ${pRes.ptRain.toFixed(1)}mm → 면적강우량 <strong>${pRes.totalRain_mm.toFixed(1)}mm</strong>${thiNote}${arfWarnTxt}${arfIssTxt}<br><span style="color:var(--quiet);font-size:12px;">ARF(A) = 1 − M·exp[−(a·A<sup>b</sup>)<sup>−1</sup>] · 표에 없는 지속기간은 인접 지속기간 ARF의 선형보간 · 48시간 초과(49~71h)도 48h·72h 열 사이 보간 적용 · A &lt; 25.9㎢ → 1.000 · 직접입력 물리 허용범위 0 &lt; ARF ≤ 1 (0.5~1.0은 실무 관행 경고) · 1시간 미만 지속기간은 표 2.2 근거 없어 ARF 미적용(1.000) · 소유역 분할 시에도 산정지점 전체 상류 유역면적 기준(2.3(2), 2.3.1(6))</span>`;
   renderThiessenDerived();
   drawHyetograph(pRes);
 
@@ -4009,7 +4253,7 @@ function renderAll() {
   }
   if (qNote) {
     if (hcNow.appendixFallback) {
-      qNote.innerHTML = `<strong>⚠ 부록 수정 Huff 적용 불가 — 일반 4분위 곡선으로 임시 계산</strong> (표준지침 적용 아님 · 검증 실패)<br><span class="verify-bad">사유: ${escXml(hcNow.fallbackReason || '부록 데이터·군집 없음')}</span><br><span style="font-size:12px;color:var(--quiet);">현재 곡선: ${escXml(hcNow.tag)} — 5단계 [부록 26군집 수정 Huff] 모드에서 군집을 지정하거나 1단계에서 부록 <표.3> 매칭 관측소를 불러오면 적용됩니다.</span>`;
+      qNote.innerHTML = `<strong>⚠ 부록 수정 Huff 적용 불가 — ${escXml(huffModeLabel(quartileNow))}로 임시 계산</strong> (표준지침 적용 아님 · 검증 실패)<br><span class="verify-bad">사유: ${escXml(hcNow.fallbackReason || '부록 데이터·군집 없음')}</span><br><span style="font-size:12px;color:var(--quiet);">현재 곡선: ${escXml(hcNow.tag)} — 5단계 [부록 26군집 수정 Huff] 모드에서 군집을 지정하거나 1단계에서 부록 <표.3> 매칭 관측소를 불러오면 적용됩니다.</span>`;
     } else if (hcNow.kind === 'appendix') {
       const warnQ = quartileNow !== 3;
       const warnE = exceedNow !== 50;
@@ -4017,12 +4261,12 @@ function renderAll() {
         ? `<br><span class="verify-bad">⚠ 표준지침 기본(3분위 · 초과확률 50%)과 다른 조건</span> — 현재 ${warnQ ? `<strong>${quartileNow}분위</strong>` : ''}${warnQ && warnE ? ' · ' : ''}${warnE ? `<strong>초과확률 ${exceedNow}%</strong>` : ''} 선택(표준 조건과 다른 참고용 비교).`
         : ' — 표준지침 2.3(3) 기본 조건(3분위 · 초과확률 50%)과 일치합니다.';
       qNote.innerHTML =
-        `<strong>Huff 시간분포 — 2019.07 부록 별첨-2 수정 Huff 적용 중</strong> · 군집 <strong>${hcNow.cluster}</strong> · <strong>${quartileNow}분위</strong> · 초과확률 <strong>${exceedNow}%</strong> · 현재 곡선: <span class="tag">${escXml(hcNow.tag)}</span>` + diffTxt +
+        `<strong>Huff 시간분포 — ${escXml(huffModeLabel(quartileNow))}</strong> · 2019.07 부록 별첨-2 수정 Huff 적용 중 · 군집 <strong>${hcNow.cluster}</strong> · <strong>${quartileNow}분위</strong> · 초과확률 <strong>${exceedNow}%</strong> · 현재 곡선: <span class="tag">${escXml(hcNow.tag)}</span>` + diffTxt +
         `<br><span style="color:var(--quiet);font-size:11.5px;">출처: 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 · 공식 11점 표(0~100%)를 Fritsch–Carlson PCHIP 단조 3차 보간(파생 다항식 계수 미사용)</span>`;
     } else if (quartileNow === 3) {
-      qNote.innerHTML = '<strong>Huff 분위</strong> · 표준지침 2.3(3) 기본 <strong>3분위 · 50% 분위</strong> 적용 중 · 현재 곡선: <span class="tag">일반 4분위 · 부록 26군집 미적용</span> (4분위 일반 11점 곡선 — 부록 26군집 수정 Huff는 모드 선택 또는 실측 ASOS DB 로드 시 자동 적용)';
+      qNote.innerHTML = `<strong>Huff 시간분포 — ${escXml(huffModeLabel(quartileNow))}</strong> · 표준지침 2.3(3) 기본 <strong>3분위 · 50% 분위</strong> 적용 중 · 현재 곡선: <span class="tag">${escXml(huffModeLabel(quartileNow))}</span> <span class="mini-note">(일반 Huff 11점 곡선 — 부록 26군집 수정 Huff는 모드 선택 또는 실측 ASOS DB 로드 시 자동 적용)</span>`;
     } else {
-      qNote.innerHTML = `<strong>⚠ 표준지침 기본과 다른 조건</strong> · 지침 2.3(3)은 3분위 50%를 채택합니다. 현재 <strong>${quartileNow}분위</strong> 선택 — 표준 조건과 다른 참고용 비교입니다. · 현재 곡선: <span class="tag">일반 4분위 · 부록 26군집 미적용</span>`;
+      qNote.innerHTML = `<strong>⚠ 표준지침 기본과 다른 조건</strong> · 지침 2.3(3)은 3분위 50%를 채택합니다. 현재 <strong>${quartileNow}분위</strong> 선택 — 표준 조건과 다른 참고용 비교입니다. · <strong>Huff 시간분포 — ${escXml(huffModeLabel(quartileNow))}</strong> · 현재 곡선: <span class="tag">${escXml(huffModeLabel(quartileNow))}</span>`;
     }
   }
   const sumP = pRes.incP.reduce((a, b) => a + b, 0);
@@ -4034,7 +4278,7 @@ function renderAll() {
   const huffEl = document.getElementById('huff-verify');
   const huffPvL = huffPchipVsLinear(hcNow);
   const huffOfficialOk = hcNow.kind === 'appendix' ? (Math.abs(hcNow.officialPct[0]) < 1e-9 && Math.abs(hcNow.officialPct[10] - 100) < 1e-9 && hcNow.officialPct.every((v, i) => i === 0 || v >= hcNow.officialPct[i - 1] - 1e-9)) : null;
-  if (huffEl) huffEl.innerHTML = `<strong>Huff 시간분포 검증</strong>${hcNow.kind === 'appendix' ? ` (2019.07 부록 별첨-2 · 군집 ${hcNow.cluster} · ${quartileNow}분위 · ${exceedNow}% · PCHIP 단조 보간)` : (hcNow.appendixFallback ? ' <span class="verify-bad">(부록 미적용 — 일반 4분위 임시 계산, 표준지침 적용 아님)</span>' : '')} · 총우량 보존: Σ구간강우량 = <strong>${sumP.toFixed(3)}mm</strong> vs 면적확률강우량 <strong>${pRes.totalRain_mm.toFixed(3)}mm</strong> → 오차 ${Math.abs(huffDiff) < 1e-9 ? '0' : huffDiff.toExponential(2)} ${Math.abs(huffDiff) < 1e-6 ? '<span class="verify-ok">✓ 일치</span>' : '<span class="verify-bad">✗ 불일치</span>'} · 무차원 누가곡선 시작값 ${curveQ[0]} · 종료값 ${curveLast} ${curveEnds ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 단조증가 ${curveMono ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'}${hcNow.kind === 'appendix' ? ` (PCHIP 501점 샘플링 비감소 ✓ · 공식 11점 = ${hcNow.officialPct.join(', ')}% · 공식 11점 시작 0%·종료 100%·단조증가 ${huffOfficialOk ? '✓' : '✗'} · PCHIP vs 공식 표 선형보간 최대차 ${huffPvL.maxDiffPct.toFixed(3)}%p@${huffPvL.atPct}% (평균 ${huffPvL.meanDiffPct.toFixed(3)}%p))` : ''} · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm + 손실 ${(pRes.totalRain_mm - pRes.totalPe_mm).toFixed(1)}mm = 총우량 ${pRes.totalRain_mm.toFixed(1)}mm`;
+  if (huffEl) huffEl.innerHTML = `<strong>Huff 시간분포 검증 — 미리보기 ${fmtDurHr(pRes.D_hr)} · ${escXml(huffModeLabel(quartileNow))}</strong>${hcNow.kind === 'appendix' ? ` (2019.07 부록 별첨-2 · 군집 ${hcNow.cluster} · ${quartileNow}분위 · ${exceedNow}% · PCHIP 단조 보간)` : (hcNow.appendixFallback ? ' <span class="verify-bad">(부록 미적용 — 일반 Huff 임시 계산, 표준지침 적용 아님)</span>' : '')} · 총우량 보존: Σ구간강우량 = <strong>${sumP.toFixed(3)}mm</strong> vs 면적확률강우량 <strong>${pRes.totalRain_mm.toFixed(3)}mm</strong> → 오차 ${Math.abs(huffDiff) < 1e-9 ? '0' : huffDiff.toExponential(2)} ${Math.abs(huffDiff) < 1e-6 ? '<span class="verify-ok">✓ 일치</span>' : '<span class="verify-bad">✗ 불일치</span>'} · 무차원 누가곡선 시작값 ${curveQ[0]} · 종료값 ${curveLast} ${curveEnds ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'} · 단조증가 ${curveMono ? '<span class="verify-ok">✓</span>' : '<span class="verify-bad">✗</span>'}${hcNow.kind === 'appendix' ? ` (PCHIP 501점 샘플링 비감소 ✓ · 공식 11점 = ${hcNow.officialPct.join(', ')}% · 공식 11점 시작 0%·종료 100%·단조증가 ${huffOfficialOk ? '✓' : '✗'} · PCHIP vs 공식 표 선형보간 최대차 ${huffPvL.maxDiffPct.toFixed(3)}%p@${huffPvL.atPct}% (평균 ${huffPvL.meanDiffPct.toFixed(3)}%p))` : ''} · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm + 손실 ${(pRes.totalRain_mm - pRes.totalPe_mm).toFixed(1)}mm = 총우량 ${pRes.totalRain_mm.toFixed(1)}mm`;
 
   let h5 = '<thead><tr><th>구간(Δt)</th><th>총우량(mm)</th><th>유효우량(mm)</th><th>손실우량(mm)</th></tr></thead><tbody>';
   pRes.incP.slice(0, 24).forEach((p, i) => {
@@ -4132,6 +4376,12 @@ function renderAll() {
     renderVerificationDashboard();
     renderExternalCompare();
   }
+  renderProvisionalBadges();
+  renderStatusBar();
+  renderStepChipStates();
+  renderFinalStatusLine();
+  renderStepChecklist();
+  renderAdvSummary();
   maybeAutosave();
 }
 
@@ -4297,6 +4547,7 @@ function renderRouting(critRes) {
   const svg = document.getElementById('svg-routing');
   if (!critRes || !critRes.Q) return;
   const P = getRoutingParams();
+  markRoutingInlineErrors(P.ok ? [] : P.errors);
   if (!P.ok) {
     state.routingVerify = { ok: false, sig: state.inputSignature, error: '하도추적 입력값 오류: ' + P.errors.join(' · '), inputErrors: P.errors };
     if (sumEl) sumEl.innerHTML = `<span class="verify-bad">하도추적 계산 불가 — 입력값 오류</span> · ${escXml(P.errors.join(' · '))}`;
@@ -4496,6 +4747,7 @@ function drawHydrograph(res) {
 }
 
 function goStep(s) {
+  s = Number(s) || 1;
   state.step = s;
   document.querySelectorAll('.step-chip').forEach(btn => {
     const bs = Number(btn.dataset.step);
@@ -4517,7 +4769,26 @@ function goStep(s) {
     renderVerificationDashboard();
     renderExternalCompare();
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // P2-7: 모바일 단계 선택 드롭다운 동기화 + 현재 단계 칩 자동 스크롤(가로) + 새 단계 제목으로 스크롤·포커스
+  const sel = document.getElementById('mobile-step-select');
+  if (sel) sel.value = String(s);
+  const chip = document.querySelector(`.step-chip[data-step="${s}"]`);
+  const stp = document.getElementById('stepper');
+  if (chip && stp) {
+    const target = chip.offsetLeft - (stp.clientWidth - chip.clientWidth) / 2;
+    stp.scrollLeft = Math.max(0, target);
+  }
+  const panel = document.getElementById(`panel-${s}`);
+  const h = panel ? panel.querySelector('h2') : null;
+  if (h) {
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); }
+    h.scrollIntoView({ block: 'start' });
+  } else {
+    window.scrollTo({ top: 0 });
+  }
+  renderStatusBar();
+  renderStepChipStates();
 }
 
 function csvEscCell(v) { const t = (v === null || v === undefined) ? '' : String(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
@@ -5216,8 +5487,7 @@ function renderHuffViews(pRes, quartileNow) {
   const curve = hc.points;
   const curveLast = curve[curve.length - 1];
   const durTxt = fmtDurHr(D_hr);
-  const modeTxt = hc.kind === 'appendix' ? ` · 군집 ${hc.cluster} · 초과확률 ${hc.exceed}%` : '';
-  const titleBase = `${quartileNow}분위${modeTxt} · ${durTxt} · ${stn}`;
+  const titleBase = `[미리보기] ${huffModeLabel(quartileNow)} · ${durTxt} · ${stn}`;
   const tag = hc.tag;
   const durEl = document.getElementById('huff-view-dur');
   if (durEl) durEl.textContent = durTxt;
@@ -5481,13 +5751,13 @@ function renderCritFine() {
   if (!state.critFineActive || !cf) {
     sumEl.classList.add('hidden'); wrap.classList.add('hidden');
     if (st) st.textContent = state.primaryCritDur ? `10분 세부 탐색 대기 (1차 임계 ${fmtDurHr(state.primaryCritDur)}, 1시간 간격 72개 탐색)` : '10분 세부 탐색 대기 (1차 1시간 간격)';
-    if (adEl0) adEl0.innerHTML = state.critDur ? `최종 채택: <strong>${fmtDurHr(state.critDur)}</strong> · ${state.critQp.toFixed(1)} ㎥/s — 1차 1시간 간격 탐색 결과` : '-';
+    if (adEl0) adEl0.innerHTML = state.critDur ? `${isBasinProvisional() ? '<span class="tag warn">잠정값</span> ' : ''}최종 채택: <strong>${fmtDurHr(state.critDur)}</strong> · ${state.critQp.toFixed(1)} ㎥/s — 1차 1시간 간격 탐색 결과` : '-';
     return;
   }
   sumEl.classList.remove('hidden'); wrap.classList.remove('hidden');
-  if (adEl0) adEl0.innerHTML = cf.adopted
+  if (adEl0) adEl0.innerHTML = (isBasinProvisional() ? '<span class="tag warn">잠정값</span> ' : '') + (cf.adopted
     ? `최종 채택: <strong>${fmtDurHr(cf.adoptedD_hr)}</strong> · ${cf.adoptedQp.toFixed(1)} ㎥/s <span class="verify-ok">✓ 10분 세부 탐색 채택</span>`
-    : `최종 채택: <strong>${fmtDurHr(cf.baseD_hr)}</strong> · ${cf.baseQp.toFixed(1)} ㎥/s — 1차 결과 유지(세부 최대 ${fmtDurHr(cf.bestD_hr)}·${cf.bestQp.toFixed(2)} ㎥/s 미채택)`;
+    : `최종 채택: <strong>${fmtDurHr(cf.baseD_hr)}</strong> · ${cf.baseQp.toFixed(1)} ㎥/s — 1차 결과 유지(세부 최대 ${fmtDurHr(cf.bestD_hr)}·${cf.bestQp.toFixed(2)} ㎥/s 미채택)`);
   if (st) st.textContent = `10분 간격 ${cf.nPoints}개 지속기간 탐색 완료 (${cf.startMin}~${cf.endMin}분 · Δt=${cf.dtMin}분) · ${cf.adopted ? '세부 탐색 결과 채택' : '1차 결과 유지'}`;
   const dir = cf.increasePct > 0 ? `+${cf.increasePct.toFixed(2)}%` : cf.increasePct < 0 ? `${cf.increasePct.toFixed(2)}%` : '0.00% (정수 시간 최댓값 동일)';
   const methodTxt = cf.rainMethod === 'idf'
@@ -5876,6 +6146,7 @@ document.getElementById('btn-cn-apply').addEventListener('click', () => {
   if (res.weightedCN === null) { renderAll(); return; }
   if (res.weightedCN < 30 || res.weightedCN > 98) { state.cnApplied = null; renderAll(); return; }
   document.getElementById('basin-cn2').value = res.weightedCN.toFixed(2);
+  if (!state.isSample) state.basinUserEdited = true;
   state.cnApplied = { value: res.weightedCN };
   computeStep5And6(); renderAll();
 });
@@ -6343,9 +6614,11 @@ document.getElementById('btn-regional-load').addEventListener('click', async () 
 
 document.getElementById('basin-area').addEventListener('input', (e) => {
   document.getElementById('basin-area-6').value = e.target.value;
+  if (!state.isSample) state.basinUserEdited = true;
 });
 document.getElementById('basin-area-6').addEventListener('input', (e) => {
   document.getElementById('basin-area').value = e.target.value;
+  if (!state.isSample) state.basinUserEdited = true;
   computeStep5And6();
   renderAll();
 });
@@ -6371,8 +6644,10 @@ document.getElementById('btn-bc3-toggle').addEventListener('click', () => {
   renderByeolcheom3();
 });
 
+const BASIN_EDIT_IDS = ['basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'amc-mode', 'basin-qb'];
 ['target-period', 'huff-quartile', 'preview-dur', 'basin-area', 'arf-basin', 'manual-arf', 'basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'amc-mode', 'basin-qb', 'rch-L', 'rch-n', 'rch-R', 'rch-S', 'rch-X', 'rch-cv'].forEach(id => {
   document.getElementById(id).addEventListener('input', () => {
+    if (!state.isSample && BASIN_EDIT_IDS.includes(id)) state.basinUserEdited = true;
     computeStep5And6();
     renderAll();
   });
@@ -6478,6 +6753,9 @@ function applyCachedAMS(data, label) {
   applyStationAppendixMatch();
   const yrs = Object.keys(data.fixedAMS).map(Number).sort((a, b) => a - b);
   state.isSample = false;
+  state.basinConfirmed = false;
+  state.basinUserEdited = false;
+  { const _bc = document.getElementById('basin-confirm-chk'); if (_bc) _bc.checked = false; }
   state.seriesQC = null;
   state.lastParse = null;
   state.years = yrs;
@@ -6564,7 +6842,7 @@ function applyCachedAMS(data, label) {
   document.getElementById('qc-report').innerHTML = isWamis
     ? `<strong>물모아(WAMIS) 저장 DB 즉시 로드 완료</strong> · ${label} · 관리기관 ${escXml(stInfo.org || '미지정')} · 유역 ${escXml(stInfo.basinName || '미지정')} · 총 <strong>${yrs.length}개년</strong> (강우일 ${state.daysCount}일) · <span class="tag warn">10분/60분 실측 일자료 미제공 (표준지침 고정→임의 환산계수 적용)</span>${exNote}${m60Note}`
     : `<strong>내부 DB 즉시 로드 완료</strong> · ${label} 총 <strong>${yrs.length}개년</strong> (강우일 ${state.daysCount}일) · 이상치·결측치 보정 완료${exNote}${m60Note}`;
-  document.getElementById('stat-years').textContent = `${yrs.length}년 / ${state.daysCount}일`;
+  document.getElementById('stat-years').textContent = `${yrs.length}년 / ${Number(state.daysCount).toLocaleString('ko-KR')}일`;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -6861,7 +7139,11 @@ document.getElementById('btn-kma-cached').addEventListener('click', async () => 
 const savedKey = localStorage.getItem('kma_service_key') || '';
 if (savedKey) document.getElementById('kma-api-key').value = savedKey;
 document.getElementById('kma-api-key').addEventListener('change', (e) => {
-  localStorage.setItem('kma_service_key', e.target.value.trim());
+  const v = e.target.value.trim();
+  if (v) localStorage.setItem('kma_service_key', v);
+  else localStorage.removeItem('kma_service_key');
+  const st = document.getElementById('kma-api-key-status');
+  if (st) st.textContent = v ? '키가 이 브라우저(localStorage)에 자동 저장되었습니다 — 공용 PC라면 사용 후 [키 지우기]를 누르세요.' : '키가 비어 있어 브라우저 저장소의 키도 삭제했습니다.';
 });
 
 document.getElementById('kma-station').addEventListener('change', (e) => {
@@ -7193,11 +7475,16 @@ function renderSubbasinDerived() {
   renderSubbasinTable(false);
   const rows = state.subbasins.rows;
   const sumA = rows.reduce((a, r) => { const v = Number(r.A); return a + (Number.isFinite(v) && v > 0 ? v : 0); }, 0);
-  const mainA = Math.max(0.1, parseFloat(document.getElementById('basin-area-6')?.value) || 0);
+  const rawArea6 = (document.getElementById('basin-area-6')?.value ?? '').trim();
+  const mainA = rawArea6 === '' ? NaN : Number(rawArea6);
   const note = document.getElementById('subbasin-area-note');
   if (note) {
-    const diff = sumA - mainA;
-    note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 ${mainA.toFixed(2)} ㎢ ` + (Math.abs(diff) < 0.01 ? '<span class="verify-ok">✓ 일치</span> · ARF 적용면적 = 소유역 면적 합계(산정지점 상류 유역면적)</span>' : `<span class="verify-bad">⚠ 차이 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} ㎢</span> · ARF 적용면적은 소유역 면적 합계(산정지점 상류 유역면적 ${sumA.toFixed(2)}㎢) 기준`);
+    if (!Number.isFinite(mainA) || mainA <= 0) {
+      note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 <span class="verify-bad">${rawArea6 === '' ? '미입력(빈값)' : `입력 오류('${escXml(rawArea6)}')`}</span> — 6단계 유역면적 A를 입력하면 일치 여부를 검증합니다.`;
+    } else {
+      const diff = sumA - mainA;
+      note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 ${mainA.toFixed(2)} ㎢ ` + (Math.abs(diff) < 0.01 ? '<span class="verify-ok">✓ 일치</span> · ARF 적용면적 = 소유역 면적 합계(산정지점 상류 유역면적)</span>' : `<span class="verify-bad">⚠ 차이 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} ㎢</span> · ARF 적용면적은 소유역 면적 합계(산정지점 상류 유역면적 ${sumA.toFixed(2)}㎢) 기준`);
+    }
   }
   // §16: 입력 조건(재현기간·CN·Huff 분위·강우자료·시간-면적곡선 등)이 바뀌면 이전 합성 결과를 무효화한다
   if (state.subbasins.active && state.subbasins.result && state.subbasins.result.sig !== subbasinInputSig()) {
@@ -7232,7 +7519,9 @@ function runSubbasinSynthesis() {
   }
   // P0-3: ARF 적용 기준면적 = 대상 홍수량 산정지점의 전체 상류 유역면적(유역분할 시에도 동일 적용 — 지침 2.3(2), 2.3.1(6) p.17)
   const totalArea = valid.reduce((a, v) => a + v.A, 0);
-  const targetBasin = Math.max(0.1, parseFloat(document.getElementById('basin-area-6')?.value) || state.A || totalArea);
+  const _rawTb = (document.getElementById('basin-area-6')?.value ?? '').trim();
+  const _tbNum = _rawTb === '' ? NaN : Number(_rawTb);
+  const targetBasin = (Number.isFinite(_tbNum) && _tbNum > 0) ? _tbNum : totalArea;
   const areaDiff = totalArea - targetBasin;
   const areaTol = Math.max(0.01, 0.005 * targetBasin);
   const areaCheck = { sumArea: totalArea, targetBasin, diff: areaDiff, tol: areaTol, ok: Math.abs(areaDiff) <= areaTol };
@@ -7448,16 +7737,41 @@ function renderRoutingAll() {
 }
 
 // ── 다중 재현기간 일괄 계산표 ─────────────────────────────────────
-function parseExtraPeriods() {
+function parseExtraPeriodsDetailed() {
   const el = document.getElementById('multi-t-extra');
   const raw = el ? el.value : '';
-  const out = [];
-  for (const tok of raw.split(/[,\s;]+/)) {
+  const values = [], errors = [];
+  for (const tok of String(raw).split(/[,\s;]+/)) {
     if (!tok) continue;
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(tok)) { errors.push(`'${tok}' — 숫자가 아닙니다(예: 25, 150)`); continue; }
     const v = Number(tok);
-    if (Number.isFinite(v) && v > 1 && v <= 1000 && !RETURN_PERIODS.includes(v) && !out.includes(v)) out.push(Math.round(v * 100) / 100);
+    if (!Number.isFinite(v)) { errors.push(`'${tok}' — 수치 아님`); continue; }
+    if (v <= 0) { errors.push(`${tok}년 — 재현기간은 1년보다 커야 합니다(0·음수 불가)`); continue; }
+    if (v <= 1) { errors.push(`${tok}년 — 재현기간은 1년보다 커야 합니다(허용범위 1년 초과 ~ 1000년 이하)`); continue; }
+    if (v > 1000) { errors.push(`${tok}년 — 허용 상한 1000년 초과(허용범위 1년 초과 ~ 1000년 이하)`); continue; }
+    if (RETURN_PERIODS.includes(v)) { errors.push(`${v}년 — 표준 재현기간에 이미 포함(중복 제외)`); continue; }
+    const vv = Math.round(v * 100) / 100;
+    if (!values.includes(vv)) values.push(vv);
   }
-  return out.slice(0, 8);
+  if (values.length > 8) errors.push(`추가 재현기간은 최대 8개까지 반영(초과 ${values.length - 8}개 제외)`);
+  return { values: values.slice(0, 8), errors };
+}
+function parseExtraPeriods() { return parseExtraPeriodsDetailed().values; }
+function renderExtraPeriodWarnings() {
+  const inp = document.getElementById('multi-t-extra');
+  const box = document.getElementById('err-multi-t-extra');
+  const st = document.getElementById('multi-period-status');
+  const det = parseExtraPeriodsDetailed();
+  if (inp) {
+    inp.classList.toggle('input-err', det.errors.length > 0);
+    if (det.errors.length) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+  }
+  if (box) {
+    box.classList.toggle('hidden', !det.errors.length);
+    box.innerHTML = det.errors.length ? '⚠ ' + det.errors.map(escXml).join(' · ') : '';
+  }
+  if (det.errors.length && st) st.textContent = `⚠ 추가 재현기간 입력 오류 ${det.errors.length}건 — ${det.errors.join(' · ')}`;
+  return det;
 }
 
 function quantilesForT(T) {
@@ -7574,6 +7888,7 @@ function renderMultiPeriodTable() {
   if (!tbl) return;
   const st = document.getElementById('multi-period-status');
   const note = document.getElementById('multi-period-note');
+  renderExtraPeriodWarnings();
   const mp = state.multiPeriod;
   if (!mp.rows) { tbl.innerHTML = ''; return; }
   let h = '<thead><tr><th>재현기간 T(년)</th><th>독립 임계지속기간(hr)</th><th>면적강우(mm)</th><th>유효우량(mm)</th><th>첨두시간(hr)</th><th>산정 첨두홍수량 Qp(㎥/s)</th><th>비고</th></tr></thead><tbody>';
@@ -8575,8 +8890,9 @@ function renderFinalSummary() {
     ? (state.timeAreaParse && state.timeAreaParse.ok ? '사용자 입력' : '사용자 입력(오류→Clark 대체)')
     : '합성 Clark';
   el.innerHTML =
+    (isBasinProvisional() ? `<span class="tag warn">잠정값 — 유역정보 예제값 · 사용자 미확인</span> — 6단계에서 유역값을 확인·변경하면 잠정값 표시가 해제됩니다.<br>` : '') +
     `<strong>프로젝트 요약</strong> — ${proj}${g('proj-memo') ? ' · 메모: ' + escXml(g('proj-memo')) : ''}<br>` +
-    `① 자료: <strong>${escXml(g('station-name') || '-')}</strong> · ${state.years.length}개년 / ${state.daysCount}일 · ${state.isSample ? '<span class="verify-bad">샘플 데이터(합성 30개년·90일) — 설계 사용 금지</span>' : '실측/업로드 자료'} · 출처 ${escXml(state.seriesQC ? state.seriesQC.source : (state.dbQC ? state.dbQC.source : '-'))}<br>` +
+    `① 자료: <strong>${escXml(g('station-name') || '-')}</strong> · ${state.years.length}개년 / ${Number(state.daysCount).toLocaleString('ko-KR')}일 · ${state.isSample ? '<span class="verify-bad">샘플 데이터(합성 30개년·90일) — 설계 사용 금지</span>' : '실측/업로드 자료'} · 출처 ${escXml(state.seriesQC ? state.seriesQC.source : (state.dbQC ? state.dbQC.source : '-'))}<br>` +
     `② 빈도해석: ${state.freqMode === 'regional' ? '지역빈도(L-모멘트)' : '지점빈도'} · 분포형 ${escXml(state.dist)}${state.dist === 'gumbel' ? ` (${state.gumbelMethod === 'mom' ? 'MOM' : 'PWM'})` : ''} · 추출 ${state.extractMode === 'fixed' ? '호환(회사 엑셀·고정시간)' : '표준(연속 이동합계)'} · 재현기간 <strong>${state.T}년</strong><br>` +
     `③ 유역·유출: A=${state.A}㎢ · L=${escXml(g('basin-L'))}km · H=${escXml(g('basin-H'))}m · α=${escXml(g('basin-alpha'))} → Tc=${state.Tc.toFixed(3)}hr · K=${state.K.toFixed(3)}hr · CN(적용)=${state.CN.toFixed(3)} · Qb=${state.Qb}㎥/s · Δt=${state.dtMin}분 · 시간-면적곡선 ${taTxt}<br>` +
     `④ 결과: 최종 채택 임계지속기간 <strong>${fmtDurHr(state.critDur)}</strong>${state.adoptedSource === 'fine' ? ` <span class="tag ok">10분 세부 탐색 채택</span> (1차 최대 ${fmtDurHr(state.primaryCritDur)} · ${state.primaryCritQp.toFixed(1)} ㎥/s)` : ' (1차 1시간 탐색 채택)'} → <strong>산정 첨두홍수량 Qp = ${state.critQp.toFixed(1)} ㎥/s</strong>` +
@@ -9289,7 +9605,8 @@ document.getElementById('btn-multi-run').addEventListener('click', () => {
 });
 document.getElementById('multi-t-extra').addEventListener('input', () => {
   const st = document.getElementById('multi-period-status');
-  if (st) st.textContent = '추가 재현기간이 변경되었습니다 — [다중 재현기간 일괄 계산]을 누르거나 8단계를 다시 열면 반영됩니다.';
+  const det = renderExtraPeriodWarnings();
+  if (st && !det.errors.length) st.textContent = '추가 재현기간이 변경되었습니다 — [다중 재현기간 일괄 계산]을 누르거나 8단계를 다시 열면 반영됩니다.';
   state.multiPeriod.sig = null;
 });
 
@@ -9397,6 +9714,218 @@ document.getElementById('btn-bridge-copy').addEventListener('click', async () =>
     setProjStatus(`<span class="status-bad">⚠ 클립보드 복사 실패</span> — 텍스트 상자에서 직접 복사해 주세요. (${escXml(err.message)})`);
   }
 });
+
+// ══════════════════════════════════════════════════════════════════
+// 3자 QA·UX 총정리 패치 (2026-12-31) — 상태바·잠정값·표기·접근성·체크리스트
+// ══════════════════════════════════════════════════════════════════
+function isBasinProvisional() {
+  // P0-3: 실측/업로드 자료인데 6단계 유역값이 예제 기본값 그대로이고 사용자가 확인·변경하지 않은 상태
+  return !state.isSample && !state.calcBlocked && !!(state.years && state.years.length)
+    && !state.basinConfirmed && !state.basinUserEdited;
+}
+function huffModeLabel(qOverride) {
+  // P1-4: Huff 표기를 '일반 Huff / 선택 3분위 / 초과확률 50% / 부록 군집 미적용'으로 4요소 분리
+  const q = qOverride || state.quartile || parseInt(document.getElementById('huff-quartile')?.value, 10) || 3;
+  const ex = state.huffExceed || 50;
+  const useAppendix = state.huffMode === 'appendix' && state.huffCluster && state.appendix && state.appendix.huff;
+  if (useAppendix) return `부록 26군집 수정 Huff / ${q}분위 / 초과확률 ${ex}% / 군집 ${state.huffCluster}`;
+  if (state.huffMode === 'appendix') return `일반 Huff / ${q}분위 / 초과확률 ${ex}% / 부록 군집 미적용(군집 미지정 — 표준지침 적용 아님)`;
+  return `일반 Huff / ${q}분위 / 초과확률 ${ex}% / 부록 군집 미적용`;
+}
+function renderProvisionalBadges() {
+  const prov = isBasinProvisional();
+  const txt = '유역정보 예제값 · 사용자 미확인 — 결과는 잠정값';
+  for (const id of ['provisional-badge', 'provisional-banner-6', 'provisional-banner-8']) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.toggle('hidden', !prov); if (prov && id === 'provisional-badge') el.textContent = '⚠ ' + txt; }
+  }
+  if (!prov) {
+    const bc = document.getElementById('basin-confirm-chk');
+    // 체크박스는 사용자가 직접 확인했거나 샘플일 때만 켜짐 — 자동 변경하지 않음
+    if (bc && state.isSample) bc.checked = false;
+  }
+  if (prov && !state.calcBlocked) {
+    const qpEl = document.getElementById('stat-qp');
+    if (qpEl && state.critQp !== null && state.critQp !== undefined) qpEl.textContent = `${state.critQp.toFixed(1)} ㎥/s (잠정값)`;
+    const critEl = document.getElementById('stat-crit');
+    if (critEl && state.critDur !== null && state.critDur !== undefined) {
+      const base = state.adoptedSource === 'fine' ? `${fmtDurHr(state.critDur)} (10분 세부 채택)` : fmtDurHr(state.critDur);
+      critEl.textContent = `${base} · 잠정값`;
+    }
+  }
+}
+function renderStatusBar() {
+  // P2-6: 상단 고정 상태바 — 샘플/실제, 관측소, 기간, 마지막 계산 시각
+  const kindEl = document.getElementById('sb-data-kind');
+  if (!kindEl) return;
+  let kind = '자료 없음';
+  if (state.isSample) kind = '샘플 데이터(합성 90일)';
+  else if (state.dataSource === 'kma') kind = '실측 ASOS DB';
+  else if (state.dataSource === 'wamis') kind = '실측 WAMIS DB';
+  else if (state.dataSource === 'upload') kind = 'CSV 업로드';
+  kindEl.textContent = kind;
+  const stName = (document.getElementById('station-name')?.value || '').trim() || '-';
+  const code = state.dataSource === 'wamis' ? state.currentWamisCode : state.currentAsosCode;
+  const stEl = document.getElementById('sb-station');
+  if (stEl) stEl.textContent = (code && !stName.includes('(' + code + ')')) ? `${stName} (${code})` : stName;
+  const pdEl = document.getElementById('sb-period');
+  if (pdEl) {
+    if (state.years && state.years.length) {
+      const ys = state.years;
+      pdEl.textContent = `${ys[0]}~${ys[ys.length - 1]} · ${ys.length}개년 · ${Number(state.daysCount || 0).toLocaleString('ko-KR')}일`;
+    } else pdEl.textContent = '-';
+  }
+  const ctEl = document.getElementById('sb-calc-time');
+  if (ctEl) {
+    if (state.calcBlocked) ctEl.textContent = '계산 불가 · 미검증';
+    else if (state.lastCalcAt) {
+      const d = state.lastCalcAt, p = n => String(n).padStart(2, '0');
+      ctEl.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    } else ctEl.textContent = '-';
+  }
+  const spEl = document.getElementById('sb-step-now');
+  if (spEl) spEl.textContent = `${state.step || 1}단계`;
+}
+function stepStatuses() {
+  const blocked = !!state.calcBlocked;
+  const errIds = (state.inputErrors || []).map(e => e.id || '');
+  const hasData = !!(state.years && state.years.length);
+  const durN = (state.durationResults || []).length;
+  const fixedN = state.fixedAMS ? Object.keys(state.fixedAMS).length : 0;
+  const slidN = state.slidingAMS ? Object.keys(state.slidingAMS).length : 0;
+  const freqN = state.freq ? Object.keys(state.freq).length : 0;
+  const err5 = blocked && (errIds.some(id => ['basin-area', 'manual-arf', 'target-period', 'huff-quartile', 'regional-station-list'].includes(id)) || errIds.includes(''));
+  const err6 = blocked && errIds.some(id => ['basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'basin-qb', 'clark-dt', 'tc-direct', 'k-direct'].includes(id));
+  const rv = state.routingVerify;
+  const out = [];
+  out.push({ n: 1, label: '시강우 입력', status: hasData ? '완료' : '미입력', detail: hasData ? `${state.years[0]}~${state.years[state.years.length - 1]} · ${state.years.length}개년 · ${Number(state.daysCount || 0).toLocaleString('ko-KR')}일` : '시강우 자료를 불러와 주세요' });
+  out.push({ n: 2, label: '고정시간 최대(AMS)', status: fixedN ? '완료' : '미입력', detail: fixedN ? `${fixedN}개년 × 1~72h 연최대 추출` : '2단계 자료 없음' });
+  out.push({ n: 3, label: '임의시간 환산', status: slidN ? '완료' : '미입력', detail: slidN ? `${slidN}개년 CF 환산 계열` : '3단계 계열 없음' });
+  out.push({ n: 4, label: '빈도해석(IDF)', status: freqN ? '완료' : '미입력', detail: freqN ? `${freqN}개 지속기간 확률강우량 산출` : '4단계 확률강우량 없음' });
+  out.push({ n: 5, label: 'ARF·Huff 분포', status: (err5 || (blocked && !durN)) ? '오류' : (durN ? '완료' : '미입력'), detail: err5 ? 'ARF·재현기간 입력 오류' : (durN ? `ARF 기준면적 ${state.A ?? '-'}㎢ · ${huffModeLabel()}` : 'ARF·Huff 계산 필요') });
+  out.push({ n: 6, label: 'CN·Clark 홍수량', status: err6 ? '오류' : (durN ? '완료' : (blocked ? '오류' : '미입력')), detail: err6 ? '유역·CN 입력 오류' : (durN ? (isBasinProvisional() ? `Qp ${state.critQp.toFixed(1)} ㎥/s (잠정값 — 예제값 확인 필요)` : `최종 채택 ${fmtDurHr(state.critDur)} · Qp ${state.critQp.toFixed(1)} ㎥/s`) : '6단계 계산 필요') });
+  out.push({ n: 7, label: '하도추적', status: (durN && rv && rv.ok) ? '완료' : ((durN && rv && !rv.ok) ? '오류' : '미입력'), detail: (durN && rv && rv.ok) ? `하류 Qp ${rv.QpOut.toFixed(1)} ㎥/s · 저감 ${rv.redPct.toFixed(1)}%` : ((durN && rv && !rv.ok) ? escXml(rv.error || '검증 실패') : '하도추적 입력 필요') });
+  out.push({ n: 8, label: '종합 결과·산출서', status: blocked ? '오류' : (durN ? '완료' : '미입력'), detail: blocked ? '필수입력 오류로 계산 불가' : (durN ? '요약·검증 대시보드·산출서 준비됨' : '결과 없음') });
+  return out;
+}
+function renderStepChipStates() {
+  const sts = stepStatuses();
+  document.querySelectorAll('.step-chip').forEach(btn => {
+    const st = sts.find(x => x.n === Number(btn.dataset.step));
+    if (!st) return;
+    btn.dataset.state = st.status;
+    btn.title = `${st.n}. ${st.label}: ${st.status} — ${st.detail}`;
+    btn.setAttribute('aria-label', `${st.n}. ${st.label} — ${st.status}`);
+  });
+  const sel = document.getElementById('mobile-step-select');
+  if (sel) {
+    const cur = String(state.step || 1);
+    sel.innerHTML = sts.map(x => `<option value="${x.n}">${x.n}. ${x.label} — ${x.status}</option>`).join('');
+    sel.value = cur;
+  }
+}
+function renderStepChecklist() {
+  const el = document.getElementById('step-checklist');
+  if (!el) return;
+  const sts = stepStatuses();
+  el.innerHTML = '<div class="step-checklist-title">단계별 완료 상태</div><div class="step-checklist-grid">' + sts.map(x => {
+    const cls = x.status === '완료' ? 'ok' : (x.status === '오류' ? 'bad' : 'warn');
+    return `<button type="button" class="step-check-item" data-goto-step="${x.n}"><span class="step-check-name">${x.n}. ${escXml(x.label)}</span><span class="tag ${cls} step-badge" data-step-status="${x.n}">${x.status}</span><span class="mini-note step-check-detail">${escXml(x.detail || '')}</span></button>`;
+  }).join('') + '</div>';
+}
+function renderFinalStatusLine() {
+  // P2-9: 8단계 첫 줄 상태 요약 — 예제값 남음 / 필수입력 완료 / 외부 대조 미완료 / 설계 채택 별도
+  const el = document.getElementById('final-status-line');
+  if (!el) return;
+  const prov = isBasinProvisional();
+  const blocked = !!state.calcBlocked;
+  const hasRes = !!(state.durationResults && state.durationResults.length);
+  const c1 = prov
+    ? { t: '예제값 남음', c: 'warn', d: '유역정보 예제값 · 사용자 미확인 — 결과는 잠정값' }
+    : (state.isSample
+      ? { t: '예제값 남음', c: 'warn', d: '샘플 데이터(합성 90일) — 설계 사용 금지' }
+      : { t: '예제값 없음', c: 'ok', d: '실측/업로드 자료 · 유역값 사용자 확인' });
+  const c2 = blocked
+    ? { t: '필수입력 오류', c: 'bad', d: `${(state.inputErrors || []).length}건 — 입력값을 수정하세요` }
+    : (hasRes ? { t: '필수입력 완료', c: 'ok', d: '필수 입력값 검증 통과' } : { t: '필수입력 미입력', c: 'warn', d: '자료·유역값을 입력하세요' });
+  const c3 = { t: '외부 대조 미완료', c: 'warn', d: 'FARD·RFAHD·HEC-HMS 등 외부 프로그램 비교 미검증' };
+  const c4 = { t: '설계 채택 별도', c: 'warn', d: '산정 Qp는 최종 계획홍수량이 아니며 설계 기준·검토로 별도 결정' };
+  el.innerHTML = [c1, c2, c3, c4].map(c => `<span class="final-status-chip ${c.c}" data-status="${c.t}"><strong>${c.t}</strong><span class="mini-note">${escXml(c.d)}</span></span>`).join('');
+}
+function renderAdvSummary() {
+  const el = document.getElementById('adv-basin-summary');
+  if (!el) return;
+  const g = id => (document.getElementById(id)?.value ?? '').trim();
+  const amc = document.getElementById('amc-mode')?.value === '2' ? 'AMC-II' : 'AMC-III 자동';
+  el.textContent = `(현재: α=${g('basin-alpha') || '-'} · ${amc} · Qb=${g('basin-qb') || '-'}㎥/s · Δt=${g('clark-dt') || '-'}분)`;
+}
+function markRoutingInlineErrors(errors) {
+  const map = [['하도연장', 'rch-L'], ['조도계수', 'rch-n'], ['동수반경', 'rch-R'], ['하상경사', 'rch-S'], ['Muskingum', 'rch-X'], ['홍수파속도', 'rch-cv']];
+  const boxes = map.map(m => document.getElementById('err-' + m[1]));
+  boxes.forEach(b => { if (b) { b.classList.add('hidden'); b.textContent = ''; } });
+  map.forEach(m => { const el = document.getElementById(m[1]); if (el) el.removeAttribute('aria-invalid'); });
+  for (const err of (errors || [])) {
+    const hit = map.find(m => String(err).includes(m[0]));
+    if (!hit) continue;
+    const el = document.getElementById(hit[1]);
+    const box = document.getElementById('err-' + hit[1]);
+    if (el) { el.classList.add('input-err'); el.setAttribute('aria-invalid', 'true'); }
+    if (box) { box.textContent = '⚠ ' + String(err); box.classList.remove('hidden'); }
+  }
+}
+
+// ── 신규 컨트롤/리스너 (P0-3 확인 체크박스 · P1-5 ServiceKey · P2-6 CTA · P2-7 모바일 선택) ──
+(function initQaUxPatchControls() {
+  // 상단 헤더 높이 → sticky 상태바 top 오프셋
+  const setHdrH = () => {
+    const hdr = document.querySelector('.doc-header');
+    if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+  };
+  setHdrH();
+  window.addEventListener('resize', setHdrH);
+
+  const bc = document.getElementById('basin-confirm-chk');
+  if (bc) bc.addEventListener('change', (e) => {
+    state.basinConfirmed = !!e.target.checked;
+    computeStep5And6();
+    renderAll();
+  });
+
+  const msel = document.getElementById('mobile-step-select');
+  if (msel) msel.addEventListener('change', (e) => { goStep(Number(e.target.value)); });
+
+  const cta = document.getElementById('btn-start-step1');
+  if (cta) cta.addEventListener('click', () => goStep(1));
+
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('.step-check-item[data-goto-step]');
+    if (item) { goStep(Number(item.dataset.gotoStep)); return; }
+  });
+
+  // ServiceKey 보기/숨기기 · 키 지우기
+  const kt = document.getElementById('btn-kma-key-toggle');
+  const kin = document.getElementById('kma-api-key');
+  if (kt && kin) kt.addEventListener('click', () => {
+    const show = kin.type === 'password';
+    kin.type = show ? 'text' : 'password';
+    kt.textContent = show ? '숨기기' : '보기';
+    kt.setAttribute('aria-pressed', show ? 'true' : 'false');
+    kt.setAttribute('aria-label', show ? 'ServiceKey 숨기기' : 'ServiceKey 보기');
+  });
+  const kc = document.getElementById('btn-kma-key-clear');
+  if (kc && kin) kc.addEventListener('click', () => {
+    kin.value = '';
+    try { localStorage.removeItem('kma_service_key'); } catch (e) { /* ignore */ }
+    const st = document.getElementById('kma-api-key-status');
+    if (st) st.textContent = '키를 지웠습니다 — 입력칸과 브라우저 저장소(localStorage)에서 삭제되었습니다.';
+    kin.type = 'password';
+    if (kt) { kt.textContent = '보기'; kt.setAttribute('aria-pressed', 'false'); }
+  });
+
+  // 초기 상태 렌더
+  renderExtraPeriodWarnings();
+  renderAdvSummary();
+})();
 
 // 초기화 후 처리
 state.projCreatedAt = new Date().toISOString();
