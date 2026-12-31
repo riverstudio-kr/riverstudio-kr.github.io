@@ -492,10 +492,10 @@
   </nav>
 </header>
 <div class="top-status-bar" id="top-status-bar" role="status" aria-live="polite" aria-label="현재 자료·계산 상태">
-  <span class="sb-item"><span class="sb-k">자료</span> <strong id="sb-data-kind">-</strong></span>
-  <span class="sb-item"><span class="sb-k">관측소</span> <strong id="sb-station">-</strong></span>
-  <span class="sb-item"><span class="sb-k">기간</span> <strong id="sb-period">-</strong></span>
-  <span class="sb-item"><span class="sb-k">마지막 계산</span> <strong id="sb-calc-time">-</strong></span>
+  <span class="sb-item"><span class="sb-k">자료</span> <strong id="sb-data-kind">미입력</strong></span>
+  <span class="sb-item"><span class="sb-k">관측소</span> <strong id="sb-station">—</strong></span>
+  <span class="sb-item"><span class="sb-k">기간</span> <strong id="sb-period">—</strong></span>
+  <span class="sb-item"><span class="sb-k">마지막 계산</span> <strong id="sb-calc-time">계산 전</strong></span>
   <span class="sb-item sb-step"><span class="sb-k">현재</span> <strong id="sb-step-now">1단계</strong></span>
 </div>
 <div class="wrap">
@@ -504,24 +504,25 @@
     <div class="hero-sub">환경부 『홍수량 산정 표준지침(2019.7)』 기반 · 시강우 원자료부터 고정→임의시간 환산, Gumbel 빈도해석, Huff·NRCS CN·서경대 Clark 단위도까지 단계별로 검증합니다.<br>아래 <strong>산정 첨두홍수량(Qp)</strong>은 표준지침에 따른 강우-유출 계산 결과이며, <strong>최종 계획홍수량</strong>은 하천설계기준·사업별 적용 기준과 설계 검토(저류·치수시설 반영 등)를 거쳐 별도로 결정됩니다.</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:2px;">
       <button class="btn btn-key" id="btn-start-step1" type="button">1단계부터 시작 →</button>
+      <button class="btn" id="btn-load-example" type="button" title="예제 데이터 — 합성 30개년 90일 샘플 강우 + 예제 유역값(42.5㎢·11.4km·285m·CN 72 등)을 한 번에 채워 바로 계산합니다">예제 불러오기</button>
       <span class="tag warn hidden" id="provisional-badge" role="status">유역정보 예제값 · 사용자 미확인 — 결과는 잠정값</span>
     </div>
     <div class="hero-stats">
       <div class="hero-stat">
         <div class="hero-stat-label">자료 연수 / 관측일</div>
-        <div class="hero-stat-val" id="stat-years">-</div>
+        <div class="hero-stat-val" id="stat-years">미입력</div>
       </div>
       <div class="hero-stat">
         <div class="hero-stat-label">임계지속기간 (최종 채택)</div>
-        <div class="hero-stat-val" id="stat-crit">-</div>
+        <div class="hero-stat-val" id="stat-crit">—</div>
       </div>
       <div class="hero-stat">
         <div class="hero-stat-label">산정 첨두홍수량 (Qp · 최종 채택)</div>
-        <div class="hero-stat-val" id="stat-qp">-</div>
+        <div class="hero-stat-val" id="stat-qp">—</div>
       </div>
     </div>
     <div class="row" style="justify-content:space-between;gap:8px;margin-top:2px;">
-      <span id="calc-stamp" style="font-size:11px;color:rgba(255,255,255,.55);">계산 대기</span>
+      <span id="calc-stamp" style="font-size:11px;color:rgba(255,255,255,.55);">미입력 · 계산 전 — 1단계에서 강우자료를 불러오면 자동 계산됩니다</span>
       <span class="tag warn hidden" id="hero-sample-flag" data-sample-only>샘플 데이터 · 실제 90일 분량</span>
     </div>
   </div>
@@ -575,7 +576,7 @@
       <h2>1단계 · 해석 모드 선택 & 시강우 자료 불러오기 <span class="tag warn sample-flag hidden" data-sample-only>샘플 데이터 · 실제 90일 분량</span></h2>
       <div class="row" style="gap:6px;justify-content:flex-end;">
         <span class="tag hidden" id="source-badge"></span>
-        <span class="tag ok" id="parse-badge">샘플 데이터 · 실제 90일 분량 대기</span>
+        <span class="tag" id="parse-badge">자료 미입력</span>
       </div>
     </div>
     <p class="sub">먼저 <strong>지점빈도해석(FARD 방식)</strong>과 <strong>지역빈도해석(L-모멘트 다중 관측소 방식)</strong> 중 하나를 고른 뒤, 기상청/WAMIS 자료를 불러오세요.</p>
@@ -793,7 +794,7 @@
           <li>기상청 형식(<code>관측소,연,월,일,01~24시</code>)·WAMIS 형식(<code>YYYYMMDD,01~24시</code>)도 자동 감지합니다.</li>
         </ul>
       </details>
-      <button class="btn" id="btn-load-sample">샘플 불러오기 (합성 30개년 · 실제 90일 분량)</button>
+      <button class="btn" id="btn-load-sample">예제 불러오기 (샘플 데이터 · 합성 30개년 · 실제 90일 분량)</button>
     </div>
 
     <div class="formula-box hidden" id="kma-progress"></div>
@@ -816,13 +817,12 @@
       </div>
       <div class="field-box">
         <span class="field-label">지점명 (보고서 표기용)</span>
-        <input type="text" id="station-name" value="샘플(합성 30개년 · 실제 90일 분량)">
+        <input type="text" id="station-name" value="" placeholder="예: 서울(108) · 관측소명">
       </div>
     </div>
 
     <div class="formula-box" id="qc-report">
-      <strong>이상치·결측치 자동 점검 결과</strong><br>
-      샘플 데이터를 불러오거나 파일을 업로드하면 음수·누적오류·결측 연도를 자동으로 점검합니다.
+      <strong>아직 불러온 강우자료가 없습니다</strong> — 1단계에서 기상청 ASOS·물모아(WAMIS) 저장 DB를 불러오거나 CSV를 업로드하거나 <strong>[예제 불러오기]</strong>를 눌러 주세요.
     </div>
 
     <div class="row" id="qc-options" style="gap:14px;">
@@ -1185,7 +1185,7 @@
     <div class="grid-3">
       <div class="field-box">
         <label class="field-label" for="basin-area">유역면적 A (㎢) — 25.9㎢ 이상 시 ARF 적용</label>
-        <input type="number" id="basin-area" value="42.5" step="0.1" min="0.1" aria-describedby="err-basin-area">
+        <input type="number" id="basin-area" value="" placeholder="예: 42.5" step="0.1" min="0.1" aria-describedby="err-basin-area">
         <div class="inline-err hidden" id="err-basin-area" role="alert"></div>
       </div>
       <div class="field-box">
@@ -1297,27 +1297,28 @@
     </div>
     <p class="sub">유역특성인자를 입력하면 서경대 도달시간(Tc)·저류상수(K)와 NRCS CN(AMC-III) 유효우량으로 Clark 단위도를 합성하고, 전 지속기간 중 최대 첨두유량을 주는 임계지속기간을 자동 결정합니다.</p>
     <div class="sample-banner hidden" id="provisional-banner-6" role="status">⚠ <strong>유역정보 예제값 · 사용자 미확인</strong> — 6단계 유역값(A·L·H·α·CN·Qb)이 예제 기본값 그대로입니다. 유역값을 직접 확인·변경하거나 아래 확인 체크박스를 누르기 전까지 결과는 <strong>잠정값</strong>으로 표시됩니다.</div>
+    <div class="sample-banner hidden" id="basin-missing-banner-6" role="status" style="background:rgba(96,165,250,.12);border-color:rgba(96,165,250,.5);color:var(--text);">ℹ <strong>유역정보 미입력</strong> — 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 계산됩니다. 값은 예제값으로 자동 채우지 않습니다.</div>
 
     <div class="sub-head">기본 필수 입력 <small>유역면적 A · 유로연장 L · 고도차 H · 유출곡선지수 CN</small></div>
     <div class="grid-3">
       <div class="field-box">
         <label class="field-label" for="basin-area-6">유역면적 A (㎢)</label>
-        <input type="number" id="basin-area-6" value="42.5" step="0.1" min="0.1" aria-describedby="err-basin-area-6">
+        <input type="number" id="basin-area-6" value="" placeholder="예: 42.5" step="0.1" min="0.1" aria-describedby="err-basin-area-6">
         <div class="inline-err hidden" id="err-basin-area-6" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="basin-L">유로연장 L (km)</label>
-        <input type="number" id="basin-L" value="11.4" step="0.1" min="0.1" aria-describedby="err-basin-L">
+        <input type="number" id="basin-L" value="" placeholder="예: 11.4" step="0.1" min="0.1" aria-describedby="err-basin-L">
         <div class="inline-err hidden" id="err-basin-L" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="basin-H">고도차 H (m, 최원점-출구)</label>
-        <input type="number" id="basin-H" value="285" step="1" min="1" aria-describedby="err-basin-H">
+        <input type="number" id="basin-H" value="" placeholder="예: 285" step="1" min="1" aria-describedby="err-basin-H">
         <div class="inline-err hidden" id="err-basin-H" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="basin-cn2">유출곡선지수 CN (AMC-II 기준, 30~98)</label>
-        <input type="number" id="basin-cn2" value="72" step="0.5" min="30" max="98" aria-describedby="err-basin-cn2">
+        <input type="number" id="basin-cn2" value="" placeholder="예: 72" step="0.5" min="30" max="98" aria-describedby="err-basin-cn2">
         <div class="inline-err hidden" id="err-basin-cn2" role="alert"></div>
       </div>
     </div>
@@ -1336,7 +1337,7 @@
       <div class="grid-3">
         <div class="field-box">
           <label class="field-label" for="basin-alpha">저류상수 α 계수 (지침 기준 1.45 · 산지 1.20 · 평지 1.70)</label>
-          <input type="number" id="basin-alpha" value="1.45" step="0.05" min="0.5" max="2.0" aria-describedby="err-basin-alpha">
+          <input type="number" id="basin-alpha" value="" placeholder="예: 1.45" step="0.05" min="0.5" max="2.0" aria-describedby="err-basin-alpha">
           <div class="row" style="gap:4px;margin-top:6px;">
             <button type="button" class="btn btn-sm" onclick="setAlpha(1.2)">산지 1.20</button>
             <button type="button" class="btn btn-sm" onclick="setAlpha(1.45)">기준 1.45</button>
@@ -1353,7 +1354,7 @@
         </div>
         <div class="field-box">
           <label class="field-label" for="basin-qb">기저유량 Qb (㎥/s)</label>
-          <input type="number" id="basin-qb" value="2.5" step="0.1" min="0" aria-describedby="err-basin-qb">
+          <input type="number" id="basin-qb" value="" placeholder="예: 2.5" step="0.1" min="0" aria-describedby="err-basin-qb">
           <div class="inline-err hidden" id="err-basin-qb" role="alert"></div>
         </div>
       </div>
@@ -1362,8 +1363,9 @@
         <div class="field-box">
           <label class="field-label" for="clark-dt">Clark 계산 시간간격 Δt (분) — 합성곱·검증 즉시 재계산</label>
           <select id="clark-dt" aria-describedby="err-clark-dt">
+            <option value="" selected>— 선택 (분)</option>
             <option value="5">5분</option>
-            <option value="10" selected>10분 (기본)</option>
+            <option value="10">10분 (표준)</option>
             <option value="15">15분</option>
             <option value="20">20분</option>
             <option value="30">30분</option>
@@ -1384,12 +1386,12 @@
       <div class="grid-3">
         <div class="field-box">
           <label class="field-label" for="tc-direct">Tc 직접입력 (hr)</label>
-          <input type="number" id="tc-direct" value="1.081" step="0.001" min="0.01" aria-describedby="err-tc-direct">
+          <input type="number" id="tc-direct" value="" placeholder="예: 1.081" step="0.001" min="0.01" aria-describedby="err-tc-direct">
           <div class="inline-err hidden" id="err-tc-direct" role="alert"></div>
         </div>
         <div class="field-box">
           <label class="field-label" for="k-direct">K 직접입력 (hr)</label>
-          <input type="number" id="k-direct" value="1.533" step="0.001" min="0.01" aria-describedby="err-k-direct">
+          <input type="number" id="k-direct" value="" placeholder="예: 1.533" step="0.001" min="0.01" aria-describedby="err-k-direct">
           <div class="inline-err hidden" id="err-k-direct" role="alert"></div>
         </div>
         <div class="field-box">
@@ -1491,32 +1493,32 @@
     <div class="grid-3">
       <div class="field-box">
         <label class="field-label" for="rch-L">하도연장 L_ch (km)</label>
-        <input type="number" id="rch-L" value="8.0" step="0.5" min="0.1" aria-describedby="err-rch-L">
+        <input type="number" id="rch-L" value="" placeholder="예: 8.0" step="0.5" min="0.1" aria-describedby="err-rch-L">
         <div class="inline-err hidden" id="err-rch-L" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="rch-n">조도계수 n (자연하천 0.03~0.04)</label>
-        <input type="number" id="rch-n" value="0.035" step="0.001" min="0.01" max="0.1" aria-describedby="err-rch-n">
+        <input type="number" id="rch-n" value="" placeholder="예: 0.035" step="0.001" min="0.01" max="0.1" aria-describedby="err-rch-n">
         <div class="inline-err hidden" id="err-rch-n" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="rch-R">평균동수반경 R ≈ 수심 (m)</label>
-        <input type="number" id="rch-R" value="2.5" step="0.1" min="0.2" aria-describedby="err-rch-R">
+        <input type="number" id="rch-R" value="" placeholder="예: 2.5" step="0.1" min="0.2" aria-describedby="err-rch-R">
         <div class="inline-err hidden" id="err-rch-R" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="rch-S">하상경사 S (예: 0.0025 = 1/400)</label>
-        <input type="number" id="rch-S" value="0.0025" step="0.0005" min="0.0001" aria-describedby="err-rch-S">
+        <input type="number" id="rch-S" value="" placeholder="예: 0.0025" step="0.0005" min="0.0001" aria-describedby="err-rch-S">
         <div class="inline-err hidden" id="err-rch-S" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="rch-X">Muskingum X (0 ~ 0.5)</label>
-        <input type="number" id="rch-X" value="0.2" step="0.05" min="0" max="0.5" aria-describedby="err-rch-X">
+        <input type="number" id="rch-X" value="" placeholder="예: 0.2" step="0.05" min="0" max="0.5" aria-describedby="err-rch-X">
         <div class="inline-err hidden" id="err-rch-X" role="alert"></div>
       </div>
       <div class="field-box">
         <label class="field-label" for="rch-cv">홍수파속도 비 c/V (표준 1.67)</label>
-        <input type="number" id="rch-cv" value="1.67" step="0.05" min="1.0" max="2.0" aria-describedby="err-rch-cv">
+        <input type="number" id="rch-cv" value="" placeholder="예: 1.67" step="0.05" min="1.0" max="2.0" aria-describedby="err-rch-cv">
         <div class="inline-err hidden" id="err-rch-cv" role="alert"></div>
       </div>
     </div>
@@ -1549,6 +1551,7 @@
 
     <div class="final-status-line" id="final-status-line" role="status" aria-live="polite">-</div>
     <div class="sample-banner hidden" id="provisional-banner-8" role="status">⚠ <strong>유역정보 예제값 · 사용자 미확인</strong> — 결과는 <strong>잠정값</strong>입니다. 6단계에서 유역값을 확인·변경하거나 확인 체크박스를 누르세요.</div>
+    <div class="sample-banner hidden" id="basin-missing-banner-8" role="status" style="background:rgba(96,165,250,.12);border-color:rgba(96,165,250,.5);color:var(--text);">ℹ <strong>유역정보 미입력</strong> — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 종합 결과가 표시됩니다.</div>
     <div class="step-checklist" id="step-checklist" aria-label="단계별 완료 상태"></div>
 
     <div class="sub-head">① 프로젝트 요약 <small>최종 점검 · 상세 근거·수식은 펼쳐 보기</small></div>
@@ -1989,7 +1992,9 @@ let state = {
   huffExceed: 50,        // 별첨-2 초과확률 10~90%
   currentAsosCode: null, // 현재 불러온 실측 ASOS 지점 코드(문자열). 샘플·업로드 자료는 null
   source: 'kma',         // 1단계 관측소 DB 출처 탭: 'kma' | 'wamis'
-  dataSource: 'sample',  // 현재 불러온 자료 출처: 'sample' | 'upload' | 'kma' | 'wamis' | 'unknown'
+  dataSource: 'unknown',  // 현재 불러온 자료 출처: 'sample' | 'upload' | 'kma' | 'wamis' | 'unknown' (기본: 미입력)
+  basinPending: false,    // 6단계 유역정보 미입력(빈값) — 계산 전 대기 상태(오류 아님)
+  basinPendingErrors: [], // 대기 사유(빈값 항목)
   currentWamisCode: null, // 현재 불러온 물모아(WAMIS) 관측소 코드(obscd). 샘플·업로드·KMA 자료는 null
   wamisInfo: null,       // 선택/불러온 WAMIS 관측소 메타(stations.json 항목)
   wamisStations: null,   // data/wamis/stations.json 관측소 배열 (lazy)
@@ -2003,9 +2008,9 @@ let state = {
   timeAreaParse: null,   // 사용자 입력 시간-면적곡선 검증 결과 { ok, error, points }
   subbasins: {
     rows: [
-      { id: 1, name: '소유역 A', A: 20, L: 8.0, H: 180, alpha: 1.45, cn2: 72, qb: 1.2, lag: 0 },
-      { id: 2, name: '소유역 B', A: 15, L: 6.5, H: 150, alpha: 1.45, cn2: 74, qb: 0.9, lag: 0.5 },
-      { id: 3, name: '소유역 C', A: 7.5, L: 5.0, H: 120, alpha: 1.45, cn2: 76, qb: 0.4, lag: 1.0 }
+      { id: 1, name: '소유역 A', A: null, L: null, H: null, alpha: null, cn2: null, qb: null, lag: null },
+      { id: 2, name: '소유역 B', A: null, L: null, H: null, alpha: null, cn2: null, qb: null, lag: null },
+      { id: 3, name: '소유역 C', A: null, L: null, H: null, alpha: null, cn2: null, qb: null, lag: null }
     ],
     nextId: 4, active: false, result: null, invalidated: false
   },
@@ -3110,7 +3115,7 @@ function readReqNum(id, label, o) {
     note = `${label}: 빈값 — 샘플 모드 기본값 ${raw} 사용(실제 설계 모드에서는 오류)`;
   }
   const err = (msg) => ({ ok: false, value: null, error: { id, label, msg }, note });
-  if (raw === '') return err('누락(빈값) — 값을 입력해 주세요');
+  if (raw === '') { const r = err('누락(빈값) — 값을 입력해 주세요'); r.error.missing = true; return r; }
   if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(raw) === false && !/^[-+]?\d+\.?\d*([eE][-+]?\d+)?$/.test(raw)) return err(`수치 아님('${raw}') — 숫자를 입력해 주세요`);
   const v = Number(raw);
   if (!Number.isFinite(v)) return err(`수치 아님('${raw}') — NaN/무한대 불가`);
@@ -3136,8 +3141,11 @@ function markInputErrors(errs) {
     }
   }
 }
+function isExportUnavailable() {
+  return !!state.calcBlocked || !!state.basinPending || !state.years || !state.years.length;
+}
 function syncExportButtons() {
-  const blocked = !!state.calcBlocked;
+  const blocked = isExportUnavailable();
   document.querySelectorAll('button[onclick*="exportCSV"], #btn-xlsx-export').forEach(b => {
     b.disabled = blocked;
     b.setAttribute('aria-disabled', blocked ? 'true' : 'false');
@@ -3222,7 +3230,10 @@ function computeStep5And6() {
   const A = pushErr(rA), L = pushErr(rL), H = pushErr(rH), alpha = pushErr(rAlpha), Qb = pushErr(rQb), cn2In = pushErr(rCN);
   if (!Number.isFinite(T) || T <= 1) errs.push({ id: 'target-period', label: '재현기간 T', msg: '재현기간 선택 오류' });
   if (!Number.isFinite(quartile) || quartile < 1 || quartile > 4) errs.push({ id: 'huff-quartile', label: 'Huff 분위', msg: 'Huff 분위 선택 오류' });
-  if (![5, 10, 15, 20, 30].includes(dtMinSel)) errs.push({ id: 'clark-dt', label: 'Clark Δt', msg: '계산 시간간격 선택 오류(5/10/15/20/30분)' });
+  if (![5, 10, 15, 20, 30].includes(dtMinSel)) {
+    if (!Number.isFinite(dtMinSel)) errs.push({ id: 'clark-dt', label: 'Clark Δt', msg: '누락(빈값) — 계산 시간간격 Δt를 선택해 주세요', missing: true });
+    else errs.push({ id: 'clark-dt', label: 'Clark Δt', msg: '계산 시간간격 선택 오류(5/10/15/20/30분)' });
+  }
   if (alpha !== null && (alpha < 0.5 || alpha > 2.0)) warns.push(`α=${alpha} — 통상 범위 0.5~2.0 밖(지침 4.2.3 참고값 1.20~1.70)`);
   // CN·Tc·K·ARF 직접입력 오류
   const tcToggleEl = document.getElementById('tc-direct-toggle');
@@ -3239,6 +3250,27 @@ function computeStep5And6() {
   if (state.freqMode === 'regional' && !state.regional) errs.push({ id: 'regional-station-list', label: '지역빈도해석', msg: state.regionalError || '지역빈도해석 자료 없음 — 지점빈도 결과로 자동 대체하지 않습니다. 1단계에서 관측소를 불러와 주세요' });
   if (state.freqMode === 'regional' && state.regional && state.invalidDurations && state.invalidDurations.length) errs.push({ id: null, label: '지속기간 자료', msg: `지역빈도 유효 자료 부족 지속기간 ${state.invalidDurations.slice(0, 6).join(', ')}${state.invalidDurations.length > 6 ? ' 등' : ''}h — 완전 이동합계 구간 부족` });
   if (state.canBlock && errs.length) { // 실제 설계 모드·샘플 모두 오류 시 중단(샘플 빈값 예외 외)
+    // 유역정보를 아직 안 넣은 순수 빈값은 오류 폭탄 대신 '유역정보 미입력' 대기 상태로 조용히 표시
+    const missingOnly = errs.every(e => e.missing);
+    if (missingOnly) {
+      state.basinPending = true;
+      state.basinPendingErrors = errs;
+      state.calcBlocked = false;
+      state.inputErrors = []; state.inputWarnings = warns;
+      state.durationResults = []; state.adoptedResult = null;
+      state.primaryCritDur = null; state.primaryCritQp = null;
+      state.critDur = null; state.critQp = null;
+      state.routingVerify = null; state.clarkVerify = null; state.critFine = null;
+      state.A = null; state.Tc = null; state.K = null; state.CN = null; state.Qb = null;
+      state.T = (Number.isFinite(T) && T > 1) ? T : 50; state.quartile = quartile; state.dtMin = Number.isFinite(dtMinSel) ? dtMinSel : 10;
+      state.arfInfo24 = null; state.arfWarnings = []; state.arfIssues = []; state.huffStatus = null;
+      const _cb = document.getElementById('calc-block-banner'); if (_cb) { _cb.classList.add('hidden'); _cb.innerHTML = ''; }
+      markInputErrors([]);
+      state.canonicalResult = buildCanonicalResult();
+      syncExportButtons();
+      return;
+    }
+    state.basinPending = false; state.basinPendingErrors = [];
     state.calcBlocked = true;
     state.inputErrors = errs;
     state.inputWarnings = warns;
@@ -3251,6 +3283,7 @@ function computeStep5And6() {
     state.canonicalResult = buildCanonicalResult();
     return;
   }
+  state.basinPending = false; state.basinPendingErrors = [];
   clearBlock();
   state.inputErrors = []; state.inputWarnings = warns;
   const dtHr = dtMinSel / 60;
@@ -3936,7 +3969,176 @@ async function loadAppendixData() {
   } catch (e) { /* file:// 등 fetch 불가 환경은 무시 */ }
 }
 
+// ══════════════════════════════════════════════════════════════════
+// 기본 상태(강우자료 없음) · 유역정보 미입력 상태 — 조용한 빈 화면 렌더
+// ══════════════════════════════════════════════════════════════════
+function setQuietPlaceholder(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const tag = el.tagName ? el.tagName.toLowerCase() : '';
+  if (tag === 'table') {
+    el.innerHTML = '<tbody><tr><td colspan="14" style="text-align:center;color:var(--quiet);padding:14px 8px;white-space:normal;">' + escXml(msg) + '</td></tr></tbody>';
+  } else if (tag === 'svg') {
+    el.innerHTML = '';
+  } else {
+    el.innerHTML = '<span style="color:var(--quiet);font-weight:500;">' + escXml(msg) + '</span>';
+  }
+}
+function clearQuietElement(id) { const el = document.getElementById(id); if (el) el.innerHTML = ''; }
+function applySampleDefaults() {
+  const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+  setV('basin-area', 42.5); setV('basin-area-6', 42.5);
+  setV('basin-L', 11.4); setV('basin-H', 285); setV('basin-alpha', 1.45); setV('basin-cn2', 72); setV('basin-qb', 2.5);
+  setV('tc-direct', 1.081); setV('k-direct', 1.533);
+  setV('clark-dt', 10);
+  setV('rch-L', 8.0); setV('rch-n', 0.035); setV('rch-R', 2.5); setV('rch-S', 0.0025); setV('rch-X', 0.2); setV('rch-cv', 1.67);
+  // 예제(샘플) 소유역 기본행도 기존 샘플 상태와 동일하게 복원 (기본 상태에서는 빈값)
+  state.subbasins.rows = [
+    { id: 1, name: '소유역 A', A: 20, L: 8.0, H: 180, alpha: 1.45, cn2: 72, qb: 1.2, lag: 0 },
+    { id: 2, name: '소유역 B', A: 15, L: 6.5, H: 150, alpha: 1.45, cn2: 74, qb: 0.9, lag: 0.5 },
+    { id: 3, name: '소유역 C', A: 7.5, L: 5.0, H: 120, alpha: 1.45, cn2: 76, qb: 0.4, lag: 1.0 }
+  ];
+  state.subbasins.nextId = 4;
+  renderSubbasinTable(true);
+}
+function loadExampleData() {
+  const sample = generateSampleCSV();
+  const progEl = document.getElementById('kma-progress'); if (progEl) { progEl.classList.add('hidden'); progEl.innerHTML = ''; }
+  document.getElementById('data-format').value = 'wamis';
+  document.getElementById('unit-scale').value = '1';
+  applySampleDefaults();
+  document.getElementById('station-name').value = '샘플(합성 30개년 · 실제 90일 분량)';
+  parseRawData(sample, { isSample: true, label: '샘플(합성 30개년 · 실제 90일 분량)' });
+}
+function renderStep5to8Placeholders(kind) {
+  const isPending = kind === 'pending';
+  const msg5 = isPending
+    ? '유역정보 미입력 — 6단계에서 유역면적 A를 입력하면 면적확률강우량(ARF)·Huff 시간분포가 계산됩니다.'
+    : '강우자료와 유역정보를 입력하면 면적확률강우량(ARF)·Huff 시간분포가 표시됩니다.';
+  const msg6 = isPending
+    ? '유역정보 미입력 — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 CN 유효우량·Clark 단위도 홍수량이 계산됩니다.'
+    : '강우자료와 유역정보를 입력하면 CN 유효우량·Clark 단위도 홍수량이 표시됩니다.';
+  const msg7 = isPending
+    ? '유역정보 미입력 — 6단계 계산 후 하도추적 결과가 표시됩니다.'
+    : '강우자료·유역정보를 입력하고 6단계 계산 후 하도추적 결과가 표시됩니다.';
+  // 5단계
+  setQuietPlaceholder('arf-summary', msg5);
+  const mw = document.getElementById('manual-arf-warn'); if (mw) mw.classList.add('hidden');
+  setQuietPlaceholder('tbl-arf-compare', msg5);
+  setQuietPlaceholder('huff-quartile-note', msg5);
+  setQuietPlaceholder('huff-verify', msg5);
+  clearQuietElement('svg-hyetograph');
+  setQuietPlaceholder('tbl-huff', msg5);
+  ['tbl-huff-curve', 'tbl-huff-inc', 'tbl-huff-cum', 'tbl-huff-int', 'tbl-huff-pct'].forEach(id => setQuietPlaceholder(id, msg5));
+  ['svg-huff-curve', 'svg-huff-total', 'svg-huff-cum', 'svg-huff-int', 'svg-huff-pct'].forEach(clearQuietElement);
+  const hds = document.getElementById('huff-data-status');
+  if (hds) hds.innerHTML = '<span style="color:var(--quiet);">부록 별첨-2(26군집 수정 Huff)는 관측소 실측자료를 불러오거나 군집을 선택하면 적용됩니다.</span>';
+  renderThiessenTable(true); renderThiessenDdfEditor(true);
+  const thiSum = document.getElementById('thiessen-summary');
+  if (thiSum) thiSum.innerHTML = '<span style="color:var(--quiet);">대상 유역면적과 관측소 지배면적을 입력하면 가중치 합(100%)·지배면적 일치를 검증합니다.</span>';
+  // 6단계
+  const ad = document.getElementById('crit-adopt-status');
+  if (ad) ad.innerHTML = '<span style="color:var(--quiet);">' + (isPending ? '유역정보 미입력 — 계산 전' : '미입력 · 계산 전') + '</span>';
+  setQuietPlaceholder('basin-shape', msg6);
+  setQuietPlaceholder('clark-params', msg6);
+  setQuietPlaceholder('clark-verify', msg6);
+  clearQuietElement('svg-hydrograph');
+  setQuietPlaceholder('tbl-durations', msg6);
+  const rn = document.getElementById('rational-note'); if (rn) rn.innerHTML = '';
+  const cfs = document.getElementById('crit-fine-status'); if (cfs) cfs.textContent = '10분 세부 탐색 대기 — 유역정보를 입력하면 실행할 수 있습니다.';
+  const cfsum = document.getElementById('crit-fine-summary'); if (cfsum) { cfsum.classList.add('hidden'); cfsum.innerHTML = ''; }
+  const cfwrap = document.getElementById('wrap-crit-fine'); if (cfwrap) cfwrap.classList.add('hidden');
+  clearQuietElement('tbl-crit-fine');
+  renderCnTable(true); renderCnDerived();
+  renderSubbasinDerived();
+  const sbs = document.getElementById('subbasin-summary');
+  if (sbs) sbs.innerHTML = '<span style="color:var(--quiet);">소유역을 입력하고 [합류 수문곡선 합성 실행]을 누르면 합류 합성 결과가 여기에 표시됩니다.</span>';
+  const sbChart = document.getElementById('subbasin-chart-box'); if (sbChart) sbChart.classList.add('hidden');
+  const sbWrap = document.getElementById('wrap-subbasin-result'); if (sbWrap) sbWrap.classList.add('hidden');
+  // 7단계
+  setQuietPlaceholder('routing-summary', msg7);
+  setQuietPlaceholder('routing-verify', msg7);
+  clearQuietElement('svg-routing');
+  setQuietPlaceholder('routing-all-summary', isPending ? '유역정보 미입력 — 6단계 계산 후 1~72시간 일괄 하도추적을 실행할 수 있습니다.' : '전 지속기간 일괄 하도추적 미실행 — 강우자료와 유역정보를 입력하면 실행할 수 있습니다.');
+  const ras = document.getElementById('routing-all-status'); if (ras) ras.textContent = '대기 — 6단계 계산 후 [전 지속기간(1~72h) 일괄 하도추적 실행]을 누르면 72개 수문곡선을 추적합니다.';
+  setQuietPlaceholder('tbl-routing-all', msg7);
+  // 8단계
+  renderVerificationDashboard();
+  renderMultiPointsTable();
+  renderBridgeBox();
+  renderExternalCompare();
+  renderFinalSummary();
+  renderMultiPeriodTable();
+  renderProvisionalBadges();
+  renderStatusBar();
+  renderStepChipStates();
+  renderFinalStatusLine();
+  renderStepChecklist();
+  renderAdvSummary();
+  syncExportButtons();
+}
+function renderPendingBasinSections() {
+  const now = new Date();
+  state.lastCalcAt = now;
+  const p2 = n => String(n).padStart(2, '0');
+  const hhmmss = p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds());
+  const cs = document.getElementById('calc-stamp');
+  if (cs) cs.textContent = '유역정보 미입력 — 6단계에서 A·L·H·CN·Δt를 입력하면 홍수량이 계산됩니다 · 1~4단계 계산 갱신 ' + hhmmss;
+  const sc = document.getElementById('stat-crit'); if (sc) sc.textContent = '—';
+  const sq = document.getElementById('stat-qp'); if (sq) sq.textContent = '—';
+  syncHuffModeUI();
+  updateClusterInfo();
+  renderByeolcheom3();
+  renderStep5to8Placeholders('pending');
+  maybeAutosave();
+}
+function renderEmptyPage() {
+  renderSampleFlags();
+  renderSourceBadge();
+  renderDataQcNote();
+  renderQcSummary();
+  renderDurToolbars();
+  renderProjectBar();
+  renderTimeAreaUI();
+  syncHuffModeUI();
+  updateClusterInfo();
+  renderByeolcheom3();
+  const sy = document.getElementById('stat-years'); if (sy) sy.textContent = '미입력';
+  const sc = document.getElementById('stat-crit'); if (sc) sc.textContent = '—';
+  const sq = document.getElementById('stat-qp'); if (sq) sq.textContent = '—';
+  const cs = document.getElementById('calc-stamp'); if (cs) cs.textContent = '미입력 · 계산 전 — 1단계에서 강우자료를 불러오면 자동 계산됩니다';
+  const badge = document.getElementById('parse-badge'); if (badge) { badge.textContent = '자료 미입력'; badge.className = 'tag'; }
+  const qc = document.getElementById('qc-report'); if (qc) qc.innerHTML = '<strong>아직 불러온 강우자료가 없습니다</strong> — 1단계에서 기상청 ASOS·물모아(WAMIS) 저장 DB를 불러오거나 CSV를 업로드하거나 <strong>[예제 불러오기]</strong>를 눌러 주세요.';
+  const cban = document.getElementById('calc-block-banner'); if (cban) { cban.classList.add('hidden'); cban.innerHTML = ''; }
+  const dq2 = document.getElementById('ams-inv-note-2'); if (dq2) dq2.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 지속기간별 강우량 역전 검사를 실행합니다.</span>';
+  const dq3 = document.getElementById('ams-inv-note-3'); if (dq3) dq3.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 지속기간별 강우량 역전 검사를 실행합니다.</span>';
+  const cfn = document.getElementById('cf-extra-note'); if (cfn) cfn.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 환산계수(CF) 적용 원칙·48시간 초과 검증이 표시됩니다.</span>';
+  const emi = document.getElementById('extract-mode-info'); if (emi) emi.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 현재 추출 방식의 산정 기준이 표시됩니다.</span>';
+  const dei = document.getElementById('daily-ext-info'); if (dei) dei.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 10분·60분 일자료 반영 상태가 표시됩니다.</span>';
+  setQuietPlaceholder('tbl-fixed', '강우자료를 불러오면 1~72시간 고정시간 연최대 강우량(AMS) 표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-cf', '강우자료를 불러오면 고정→임의시간 환산계수(CF) 표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-sliding', '강우자료를 불러오면 임의시간 환산 연최대 계열 표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-gof', '강우자료를 불러오면 Gumbel·GEV·Log-Normal·LP3 적합도 검정 결과가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-freq', '강우자료를 불러오면 재현기간·지속기간별 확률강우량(DDF) 표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-idf', '강우자료를 불러오면 확률강우강도(IDF) 표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-logpoly', '강우자료를 불러오면 전대수 다항식 강우강도식 계수·적합도 표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-idf-models', '강우자료를 불러오면 General형·전대수 다항식 비교표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-idf-fitobs', '강우자료를 불러오면 실측(IDF) vs 회귀 비교표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-idf-custom', '강우자료를 불러오면 사용자 지정 지속기간 계산 결과가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-idf-split', '강우자료를 불러오면 단·장기 구간 분리 참고표가 여기에 표시됩니다.');
+  setQuietPlaceholder('tbl-inversion', '강우자료를 불러오면 확률강우량 역전 검사 결과가 여기에 표시됩니다.');
+  const isum = document.getElementById('inversion-summary'); if (isum) isum.innerHTML = '<span style="color:var(--quiet);">자료를 불러오면 확률강우량 역전 검사를 실행합니다.</span>';
+  const lpe = document.getElementById('logpoly-eval'); if (lpe) lpe.textContent = '—';
+  const lp10 = document.getElementById('logpoly-10min'); if (lp10) lp10.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 10분 확률강우량이 표시됩니다.</span>';
+  const imn = document.getElementById('idf-model-note'); if (imn) imn.innerHTML = '<span style="color:var(--quiet);">강우자료를 불러오면 General형 강우강도식 비교 결과가 표시됩니다.</span>';
+  clearQuietElement('svg-ddf'); clearQuietElement('svg-idf');
+  const ddfFn = document.getElementById('ddf-footnote'); if (ddfFn) ddfFn.innerHTML = '';
+  renderStep5to8Placeholders('empty');
+  maybeAutosave();
+}
+
 function renderAll() {
+  if (!state.years || !state.years.length) { renderEmptyPage(); return; }
   const modeFixed = state.extractMode !== 'sliding';
   const isWamisData = state.dataSource === 'wamis' && !state.seriesQC && !state.isSample;
   const rawSrc = (state.rawForMode && Object.keys(state.rawForMode).length) ? state.rawForMode : state.fixedAMS;
@@ -4203,6 +4405,7 @@ function renderAll() {
     lpNoteEl.textContent = `※ 지침 2.2.2(3): 1시간 미만 지속기간에는 전대수 다항식 채택을 지양하고 General형 강우강도식 사용을 권장합니다. t < 60분 결과는 적합 구간(60~4,320분) 밖 외삽 참고값입니다. · 계수는 ln I ~ ln t_h 공간 최소제곱 적합이며, 표의 R²(ln I)·R²(mm/hr)·RMSE(mm/hr)·최대 상대오차(%)는 각각 로그공간 결정계수와 실측 강우강도(mm/hr) 기준 지표입니다.`;
   }
 
+  if (state.basinPending) { renderPendingBasinSections(); return; }
   // Step 5: ARF + Hyetograph
   const pDur = parseInt(document.getElementById('preview-dur').value, 10) || 6;
   const pRes = state.durationResults.find(r => r.D_hr === pDur) || state.durationResults[0];
@@ -4388,10 +4591,11 @@ function renderAll() {
 // P1-14: 하도추적 입력값 엄격 검증 — 빈값/NaN/허용범위 밖을 기본값으로 대체하지 않는다(특히 X=0 정상 처리).
 function getRoutingParams() {
   const errs = [];
+  const missing = [];
   const readNum = (id, label, lo, hi) => {
     const el = document.getElementById(id);
     const raw = el ? String(el.value).trim() : '';
-    if (raw === '') { errs.push(`${label}: 누락(빈값)`); return null; }
+    if (raw === '') { errs.push(`${label}: 누락(빈값)`); missing.push(label); return null; }
     const v = Number(raw);
     if (!Number.isFinite(v)) { errs.push(`${label}: 수치 아님('${raw}')`); return null; }
     if (lo !== null && v < lo) { errs.push(`${label}=${v} — 허용범위 하한 ${lo} 미만`); return null; }
@@ -4404,7 +4608,7 @@ function getRoutingParams() {
   const S = readNum('rch-S', '하상경사 S', 1e-12, 1);
   const X = readNum('rch-X', 'Muskingum X', 0, 0.5);
   const cv = readNum('rch-cv', '홍수파속도 비 c/V', 1e-9, null);
-  if (errs.length) return { ok: false, errors: errs, Lch, n, R, S, X, cv };
+  if (errs.length) return { ok: false, errors: errs, missing, missingOnly: missing.length === errs.length, Lch, n, R, S, X, cv };
   const warnings = [];
   if (X === 0.5) warnings.push('X=0.5 경계값 — 수치안정 조건이 등호(Δt=2K(1−X)=2KX)로만 성립하므로 계산 시간간격을 세분화해 적용합니다.');
   if (cv < 1.2 || cv > 2.0) warnings.push(`c/V=${cv} — 통상 1.3~1.7 범위 밖(참고).`);
@@ -4547,6 +4751,15 @@ function renderRouting(critRes) {
   const svg = document.getElementById('svg-routing');
   if (!critRes || !critRes.Q) return;
   const P = getRoutingParams();
+  if (!P.ok && P.missingOnly) {
+    // 7단계 하도 입력값이 모두 빈값(기본 상태) → 오류가 아니라 입력 전 대기 상태로 조용히 표시
+    markRoutingInlineErrors([]);
+    state.routingVerify = { ok: false, pending: true, sig: state.inputSignature, error: '하도추적 입력값 미입력', inputErrors: P.errors };
+    if (sumEl) sumEl.innerHTML = `<span style="color:var(--quiet);">하도추적 입력 필요 — 7단계에서 하도연장 L_ch·조도계수 n·동수반경 R·하상경사 S·Muskingum X·홍수파속도 비 c/V를 입력하면 하류 첨두 저감·지연을 계산합니다. (값은 자동으로 채우지 않습니다)</span>`;
+    if (rv) rv.innerHTML = `<strong>하도추적 검증</strong> · <span style="color:var(--quiet);">입력 전 — 7단계 입력칸을 채우면 자동으로 검증합니다.</span>`;
+    if (svg) svg.innerHTML = '';
+    return;
+  }
   markRoutingInlineErrors(P.ok ? [] : P.errors);
   if (!P.ok) {
     state.routingVerify = { ok: false, sig: state.inputSignature, error: '하도추적 입력값 오류: ' + P.errors.join(' · '), inputErrors: P.errors };
@@ -4793,7 +5006,7 @@ function goStep(s) {
 
 function csvEscCell(v) { const t = (v === null || v === undefined) ? '' : String(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
 function buildCSV(kind) {
-  if (state.calcBlocked) return null;
+  if (state.calcBlocked || state.basinPending || !state.years || !state.years.length) return null;
   let csv = '';
   if (kind === 'fixed' || kind === 'sliding') {
     const src = kind === 'fixed'
@@ -4840,7 +5053,11 @@ function buildCSV(kind) {
 
 function exportCSV(kind) {
   const csv = buildCSV(kind);
-  if (csv === null) { setProjStatus('<span class="status-bad">⚠ 입력값 오류로 계산 중단 상태 — 산출서를 만들 수 없습니다. 입력값을 수정해 주세요.</span>'); return false; }
+  if (csv === null) {
+    const _msg = (!state.years || !state.years.length) ? '강우자료 미입력 — 1단계에서 자료를 불러와 주세요.'
+      : (state.basinPending ? '유역정보 미입력 — 6단계에서 유역정보를 입력해 주세요.' : '입력값 오류로 계산 중단 상태 — 입력값을 수정해 주세요.');
+    setProjStatus(`<span class="status-bad">⚠ ${_msg} 산출서를 만들 수 없습니다.</span>`); return false;
+  }
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -6653,14 +6870,9 @@ const BASIN_EDIT_IDS = ['basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'amc-m
   });
 });
 
-document.getElementById('btn-load-sample').addEventListener('click', () => {
-  const sample = generateSampleCSV();
-  const progEl = document.getElementById('kma-progress'); if (progEl) { progEl.classList.add('hidden'); progEl.innerHTML = ''; }
-  document.getElementById('data-format').value = 'wamis';
-  document.getElementById('unit-scale').value = '1';
-  document.getElementById('station-name').value = '샘플(합성 30개년 · 실제 90일 분량)';
-  parseRawData(sample, { isSample: true, label: '샘플(합성 30개년 · 실제 90일 분량)' });
-});
+document.getElementById('btn-load-sample').addEventListener('click', loadExampleData);
+const _btnLoadExample = document.getElementById('btn-load-example');
+if (_btnLoadExample) _btnLoadExample.addEventListener('click', loadExampleData);
 
 document.getElementById('btn-kma-daily-ext').addEventListener('click', async () => {
   const key = document.getElementById('kma-api-key').value.trim();
@@ -7108,7 +7320,7 @@ document.getElementById('btn-kma-cached').addEventListener('click', async () => 
       state.currentWamisCode = String(code);
       state.wamisInfo = info;
       applyCachedAMS(data, `${info.name}(${code})`);
-      prog.innerHTML = `<strong>물모아(WAMIS) 즉시 로드 완료</strong> · ${escXml(info.name)}(${code}) ${data.minYear}~${data.maxYear}${data.excluded.length ? ` · 자리표시 연도 ${data.excluded.length}개년 제외` : ''} · 1~8단계 계산을 마쳤습니다. <span class="tag warn">10분/60분 실측 일자료 미제공 (표준지침 고정→임의 환산계수 적용)</span>`;
+      prog.innerHTML = `<strong>물모아(WAMIS) 즉시 로드 완료</strong> · ${escXml(info.name)}(${code}) ${data.minYear}~${data.maxYear}${data.excluded.length ? ` · 자리표시 연도 ${data.excluded.length}개년 제외` : ''} · ` + (state.basinPending ? `<strong>유역정보 미입력</strong> — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 5~8단계 홍수량이 계산됩니다.` : '1~8단계 계산을 마쳤습니다.') + ` <span class="tag warn">10분/60분 실측 일자료 미제공 (표준지침 고정→임의 환산계수 적용)</span>`;
     } catch (err) {
       prog.innerHTML = `<strong>조회 오류</strong> · ${err.message}`;
     }
@@ -7129,7 +7341,7 @@ document.getElementById('btn-kma-cached').addEventListener('click', async () => 
     document.getElementById('station-name').value = `${stnText}(${stnId}) ${data.minYear}~${data.maxYear}`;
     state.currentAsosCode = String(stnId);
     applyCachedAMS(data, `${stnText}(${stnId})`);
-    prog.innerHTML = `<strong>즉시 로드 완료</strong> · ${stnText}(${stnId}) ${data.minYear}~${data.maxYear} 데이터를 0.1초 만에 불러와 2~7단계 계산을 마쳤습니다.`;
+    prog.innerHTML = `<strong>즉시 로드 완료</strong> · ${stnText}(${stnId}) ${data.minYear}~${data.maxYear} 데이터를 0.1초 만에 불러왔습니다. ` + (state.basinPending ? `<strong>유역정보 미입력</strong> — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 5~8단계 홍수량이 계산됩니다.` : '2~7단계 계산을 마쳤습니다.');
   } catch (err) {
     prog.innerHTML = `<strong>조회 오류</strong> · ${err.message}`;
   }
@@ -7607,9 +7819,11 @@ function renderSubbasinResult() {
     if (wrap) wrap.classList.add('hidden');
     if (tbl) tbl.innerHTML = '';
     if (durTbl) durTbl.innerHTML = '';
+    const _critTxt = (state.critDur === null || state.critDur === undefined) ? '—' : fmtDurHr(state.critDur);
+    const _qpTxt = (state.critQp === null || state.critQp === undefined) ? '—' : state.critQp.toFixed(1) + ' ㎥/s';
     sumEl.innerHTML = (state.subbasins.invalidated
       ? `<span class="verify-bad">⚠ 입력 조건이 변경되어 이전 소유역 합성 결과를 무효화했습니다</span> — 이전 조건의 결과는 표시하지 않습니다. <strong>[합류 수문곡선 합성 실행]</strong>을 다시 눌러 현재 조건으로 재계산하세요.`
-      : `단일 유역 결과 사용 중 — 6단계 채택 임계지속기간(${fmtDurHr(state.critDur)}) · Qp(단일 유역) ${state.critQp.toFixed(1)} ㎥/s 기준입니다. 소유역을 입력하고 <strong>[합류 수문곡선 합성 실행]</strong>을 누르면 합류 합성 결과가 여기에 표시됩니다.`);
+      : `단일 유역 결과 사용 중 — 6단계 채택 임계지속기간(${_critTxt}) · Qp(단일 유역) ${_qpTxt} 기준입니다. 소유역을 입력하고 <strong>[합류 수문곡선 합성 실행]</strong>을 누르면 합류 합성 결과가 여기에 표시됩니다.`);
     return;
   }
   if (chartBox) chartBox.classList.remove('hidden');
@@ -7671,6 +7885,13 @@ function renderRoutingAll() {
   }
   const P = getRoutingParams();
   if (!P.ok) {
+    if (P.missingOnly) {
+      state.routingAll = null;
+      sumEl.innerHTML = '<span style="color:var(--quiet);">전 지속기간 일괄 하도추적 — 7단계 하도 입력값(L_ch·n·R·S·X·c/V)을 먼저 입력해 주세요.</span>';
+      stEl.textContent = '대기 — 7단계 하도 입력값을 입력하면 실행할 수 있습니다.';
+      tbl.innerHTML = '';
+      return;
+    }
     state.routingAll = { ok: false, error: '하도추적 입력값 오류: ' + P.errors.join(' · ') };
     sumEl.innerHTML = `<span class="verify-bad">전 지속기간 일괄 하도추적 불가 — 입력값 오류</span> · ${escXml(P.errors.join(' · '))}`;
     stEl.textContent = '중단 — 7단계 입력값 오류';
@@ -7870,6 +8091,7 @@ function multiPeriodSig() {
 }
 
 function ensureMultiPeriod(force) {
+  if (state.basinPending || !state.years || !state.years.length) { state.multiPeriod = { sig: null, rows: null, Tlist: null, ms: 0 }; return state.multiPeriod; }
   const sig = multiPeriodSig();
   if (!force && state.multiPeriod.sig === sig && state.multiPeriod.rows) return state.multiPeriod;
   if (!state.freq || !state.freq[1] || !state.years.length) return state.multiPeriod;
@@ -7890,7 +8112,15 @@ function renderMultiPeriodTable() {
   const note = document.getElementById('multi-period-note');
   renderExtraPeriodWarnings();
   const mp = state.multiPeriod;
-  if (!mp.rows) { tbl.innerHTML = ''; return; }
+  if (!mp.rows) {
+    const noData = !state.years || !state.years.length;
+    const msg = state.basinPending ? '유역정보 미입력 — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 재현기간별 일괄 계산표가 표시됩니다.'
+      : (noData ? '미입력 · 계산 전 — 강우자료와 유역정보를 입력하면 재현기간별 일괄 계산표가 표시됩니다.' : '계산 대기 — 유효 확률강우량이 있으면 일괄 계산표가 표시됩니다.');
+    tbl.innerHTML = '<tbody><tr><td colspan="7" style="text-align:center;color:var(--quiet);padding:14px 8px;white-space:normal;">' + escXml(msg) + '</td></tr></tbody>';
+    if (st) st.textContent = state.basinPending ? '유역정보 미입력 — 계산 대기' : (noData ? '미입력 · 계산 전' : '계산 대기');
+    if (note) note.innerHTML = '<span style="color:var(--quiet);">' + escXml(msg) + '</span>';
+    return;
+  }
   let h = '<thead><tr><th>재현기간 T(년)</th><th>독립 임계지속기간(hr)</th><th>면적강우(mm)</th><th>유효우량(mm)</th><th>첨두시간(hr)</th><th>산정 첨두홍수량 Qp(㎥/s)</th><th>비고</th></tr></thead><tbody>';
   for (const r of mp.rows) {
     const cur = r.T === state.T;
@@ -8393,6 +8623,7 @@ function buildCanonicalResult() {
   };
   if (state.calcBlocked) return { ...base, reason: '계산 불가 — 필수 입력값 오류: ' + ((state.inputErrors || []).map(e => (e.label || '') + ': ' + (e.msg || e)).join(' · ') || '입력값 오류') };
   if (!state.years || !state.years.length) return { ...base, reason: '자료 없음' };
+  if (state.basinPending) return { ...base, reason: '유역정보 미입력 — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 계산됩니다' };
   if (!state.durationResults || !state.durationResults.length || state.critDur === null || state.critQp === null || state.critQp === undefined) return { ...base, reason: '유효 지속기간 결과 없음 — 계산 불가' };
   const p = state.adoptedResult || state.durationResults.find(r => r.D_hr === state.critDur) || state.durationResults[0];
   const curveMaxQ = p && p.Q && p.Q.length ? Math.max(...p.Q) : null;
@@ -8483,9 +8714,9 @@ function canonicalVerificationCounts() {
 function computeVerificationDashboard() {
   const rows = [];
   const push = (key, item, status, actual, expected, tol, basis) => rows.push({ key, item, status, actual: String(actual), expected, tol, basis });
-  const blocked = !!state.calcBlocked;
+  const blocked = !!state.calcBlocked || !!state.basinPending;
   const noData = !state.years || !state.years.length;
-  const cannot = blocked ? '계산 불가 — 필수 입력값 오류(상위 단계)' : (noData ? '자료 없음' : null);
+  const cannot = state.basinPending ? '유역정보 미입력' : (state.calcBlocked ? '계산 불가 — 필수 입력값 오류(상위 단계)' : (noData ? '자료 없음' : null));
   const ratioTxt = (r) => (r === null || r === undefined || !Number.isFinite(Number(r))) ? '—' : Number(r).toFixed(5);
 
   // 1. 강우자료 — 유효연수, 결측률, 제외연도
@@ -8644,6 +8875,7 @@ function computeVerificationDashboard() {
     const rv = state.routingVerify;
     if (cannot) { push('routing', '하도추적', VD.UNV, cannot, exp, tol, basis); return; }
     if (!rv) { push('routing', '하도추적', VD.UNV, '하도추적 미실행 — 7단계 하도추적 결과 없음', exp, tol, basis); return; }
+    if (rv.pending) { push('routing', '하도추적', VD.UNV, '하도추적 입력 전 — 7단계 유하 특성값(L_ch·n·R·S·X·c/V)을 입력하면 자동 검증합니다', exp, tol, basis); return; }
     const actual = rv.ok
       ? `유입 Qp ${Number(rv.QpIn).toFixed(2)} → 하류 QpOut ${Number(rv.QpOut).toFixed(2)}㎥/s (저감 ${Number(rv.redPct).toFixed(2)}% · 지연 +${Number(rv.delayHr).toFixed(2)}hr) · X=${rv.X} · C0+C1+C2=${Number(rv.coeffSum).toFixed(6)} · 음수 유출 ${rv.negCount}건 · 직접유출 용적차 ${rv.directDiffPct === null || rv.directDiffPct === undefined ? '-' : Number(rv.directDiffPct).toFixed(4)}% (잔차 ${Number(rv.directBalanceResid || 0).toExponential(2)}m³) · 안정조건 ${rv.stabOk ? '충족' : '미충족'} (2KX=${(2 * rv.Ksub * rv.X).toFixed(4)} ≤ Δt=${fmtEffMin(rv.dtEffMin)}분 ≤ 2K(1−X)=${(2 * rv.Ksub * (1 - rv.X)).toFixed(4)}) · 내부 세분 ×${rv.mRefine >= 1 ? Math.round(rv.mRefine) : 1} · 채택 D ${fmtDurHr(rv.QpInD_hr)}`
       : `검증 실패/계산 불가 — ${rv.error || '수치안정·음수·용적 검증 불통과'}`;
@@ -8721,7 +8953,12 @@ function renderVerificationDashboard() {
   if (!tbl) return;
   if (!state.years || !state.years.length) {
     tbl.innerHTML = '';
-    if (sumEl) sumEl.textContent = '자료를 불러오면 종합 검증 대시보드(11항목)가 표시됩니다.';
+    if (sumEl) sumEl.textContent = '미입력 · 계산 전 — 강우자료를 불러오고 6단계에서 유역정보를 입력하면 종합 검증 대시보드(11항목)가 표시됩니다.';
+    return;
+  }
+  if (state.basinPending) {
+    tbl.innerHTML = '';
+    if (sumEl) sumEl.textContent = '유역정보 미입력 — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 종합 검증 대시보드(11항목)가 표시됩니다.';
     return;
   }
   if (state.calcBlocked) {
@@ -8771,10 +9008,13 @@ const EXTERNAL_CHECK_ITEMS = [
 function externalCompareValues() {
   const out = {};
   const f = (v, d) => (v === null || v === undefined || !Number.isFinite(Number(v))) ? null : Number(v).toFixed(d);
-  const blocked = state.calcBlocked || !state.years || !state.years.length;
-  const put = (key, value, num) => { out[key] = { value: blocked ? '계산 불가' : value, num: blocked ? null : ((num !== null && num !== undefined && Number.isFinite(Number(num))) ? Number(num) : null) }; };
+  const noData = !state.years || !state.years.length;
+  const pendingB = !!state.basinPending;
+  const blocked = state.calcBlocked || noData || pendingB;
+  const blockedLabel = pendingB ? '유역정보 미입력' : (noData ? '미입력 · 계산 전' : '계산 불가');
+  const put = (key, value, num) => { out[key] = { value: blocked ? blockedLabel : value, num: blocked ? null : ((num !== null && num !== undefined && Number.isFinite(Number(num))) ? Number(num) : null) }; };
   try {
-    if (blocked) { for (const it of EXTERNAL_COMPARE_ITEMS) put(it.key, '계산 불가', null); return out; }
+    if (blocked) { for (const it of EXTERNAL_COMPARE_ITEMS) put(it.key, blockedLabel, null); return out; }
     // 1 고정시간 AMS (24h 대표 + 72지속기간 표는 2단계)
     if (state.extractMode === 'fixed' && state.fixedTimeAMS && Object.keys(state.fixedTimeAMS).length) {
       let mv = -1, my = null; for (const y of state.years) { const v = state.fixedTimeAMS[y] ? state.fixedTimeAMS[y][24] : null; if (v !== null && v !== undefined && v > mv) { mv = v; my = y; } }
@@ -8806,7 +9046,7 @@ function externalCompareValues() {
     put('tp', p ? `${f(p.Tp_hr, 2)}hr (채택 D ${fmtDurHr(state.critDur)})` : '계산 불가', p ? p.Tp_hr : null);
     put('crit_dur', state.critDur !== null && state.critDur !== undefined ? `${fmtDurHr(state.critDur)} (${Number(state.critDur).toFixed(4)}hr · ${state.adoptedSource === 'fine' ? '10분 세부 탐색 채택' : '1차 1시간 탐색 채택'})` : '계산 불가', state.critDur);
     const rv = state.routingVerify;
-    put('routing', rv && rv.ok ? `하류 QpOut ${f(rv.QpOut, 2)}㎥/s (상류 ${f(rv.QpIn, 2)} → 저감 ${f(rv.redPct, 2)}% · 지연 +${f(rv.delayHr, 2)}hr) · X=${rv.X} · 내부 Δt ${fmtEffMin(rv.dtEffMin)}분` : (rv ? `하도추적 미검증/계산 불가 — ${rv.error || '검증 실패'}` : '하도추적 미실행'), rv && rv.ok ? rv.QpOut : null);
+    put('routing', rv && rv.ok ? `하류 QpOut ${f(rv.QpOut, 2)}㎥/s (상류 ${f(rv.QpIn, 2)} → 저감 ${f(rv.redPct, 2)}% · 지연 +${f(rv.delayHr, 2)}hr) · X=${rv.X} · 내부 Δt ${fmtEffMin(rv.dtEffMin)}분` : (rv && rv.pending ? '하도추적 입력 전 — 7단계 유하 특성값 입력 후 자동 검증' : (rv ? `하도추적 미검증/계산 불가 — ${rv.error || '검증 실패'}` : '하도추적 미실행')), rv && rv.ok ? rv.QpOut : null);
   } catch (e) {
     for (const it of EXTERNAL_COMPARE_ITEMS) if (!out[it.key]) out[it.key] = { value: '계산 불가', num: null };
   }
@@ -8832,6 +9072,13 @@ function updateExternalCompareError(key) {
 function renderExternalCompare() {
   const box = document.getElementById('ext-compare-body');
   if (!box) return;
+  if (!state.years || !state.years.length || state.basinPending) {
+    const _m = (state.years && state.years.length)
+      ? '유역정보 미입력 — 6단계에서 유역정보를 입력하면 외부 프로그램 비교 검증 템플릿(14항목)이 표시됩니다.'
+      : '미입력 · 계산 전 — 8단계 종합 결과가 계산되면 외부 프로그램 비교 검증 템플릿(14항목)이 표시됩니다.';
+    box.innerHTML = '<span style="color:var(--quiet);">' + _m + '</span>';
+    return;
+  }
   if (!state.extCompare) state.extCompare = { check: {}, ext: {}, memo: {} };
   const st = state.extCompare;
   const vals = externalCompareValues();
@@ -8878,7 +9125,8 @@ function renderFinalSummary() {
   const el = document.getElementById('final-summary');
   if (!el) return;
   refreshCanonicalResult();
-  if (!state.years || !state.years.length) { el.textContent = '자료를 불러오면 종합 결과가 표시됩니다.'; return; }
+  if (!state.years || !state.years.length) { el.innerHTML = '<span style="color:var(--quiet);">미입력 · 계산 전 — 1단계에서 강우자료를 불러오고 6단계에서 유역정보를 입력하면 종합 결과가 표시됩니다.</span>'; return; }
+  if (state.basinPending) { el.innerHTML = '<span style="color:var(--quiet);">유역정보 미입력 — 6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 종합 결과가 표시됩니다.</span>'; return; }
   if (state.calcBlocked || state.critQp === null || state.critQp === undefined || !state.durationResults || !state.durationResults.length) {
     el.innerHTML = `<span class="verify-bad">최종 결과: 계산 불가 · 미검증 — ${escXml((state.inputErrors || []).map(e => (e.label || '') + ': ' + (e.msg || e)).join(' · ') || '상위 단계 오류(입력값·자료 없음)를 수정해 주세요')}</span>`;
     return;
@@ -8897,14 +9145,14 @@ function renderFinalSummary() {
     `③ 유역·유출: A=${state.A}㎢ · L=${escXml(g('basin-L'))}km · H=${escXml(g('basin-H'))}m · α=${escXml(g('basin-alpha'))} → Tc=${state.Tc.toFixed(3)}hr · K=${state.K.toFixed(3)}hr · CN(적용)=${state.CN.toFixed(3)} · Qb=${state.Qb}㎥/s · Δt=${state.dtMin}분 · 시간-면적곡선 ${taTxt}<br>` +
     `④ 결과: 최종 채택 임계지속기간 <strong>${fmtDurHr(state.critDur)}</strong>${state.adoptedSource === 'fine' ? ` <span class="tag ok">10분 세부 탐색 채택</span> (1차 최대 ${fmtDurHr(state.primaryCritDur)} · ${state.primaryCritQp.toFixed(1)} ㎥/s)` : ' (1차 1시간 탐색 채택)'} → <strong>산정 첨두홍수량 Qp = ${state.critQp.toFixed(1)} ㎥/s</strong>` +
     (pRes ? ` (면적강우 ${pRes.totalRain_mm.toFixed(1)}mm · 유효우량 ${pRes.totalPe_mm.toFixed(1)}mm · Tp ${pRes.Tp_hr.toFixed(1)}hr)` : '') +
-    (state.routingVerify && state.routingVerify.ok ? `<br>⑤ 하도추적: 하류 Qp <strong>${state.routingVerify.QpOut.toFixed(1)} ㎥/s</strong> (저감 ${state.routingVerify.redPct.toFixed(1)}% · 지연 +${state.routingVerify.delayHr.toFixed(1)}hr)` : (state.routingVerify ? `<br>⑤ 하도추적: <span class="verify-bad">미검증/계산 불가 — ${escXml(state.routingVerify.error || '수치안정·음수·용적 검증 실패')}</span>` : '')) +
+    (state.routingVerify && state.routingVerify.ok ? `<br>⑤ 하도추적: 하류 Qp <strong>${state.routingVerify.QpOut.toFixed(1)} ㎥/s</strong> (저감 ${state.routingVerify.redPct.toFixed(1)}% · 지연 +${state.routingVerify.delayHr.toFixed(1)}hr)` : (state.routingVerify && !state.routingVerify.pending ? `<br>⑤ 하도추적: <span class="verify-bad">미검증/계산 불가 — ${escXml(state.routingVerify.error || '수치안정·음수·용적 검증 실패')}</span>` : '')) +
     (state.routingAll && state.routingAll.downCrit ? ` · 전 지속기간 하류 임계 <strong>${state.routingAll.downCrit.D}시간</strong> (Qp ${state.routingAll.downCrit.QpOut.toFixed(1)})` : '') +
     (state.subbasins.active && state.subbasins.result ? `<br>⑥ 소유역 합류 합성: ${state.subbasins.result.rows.length}개 소유역 · 총면적 ${state.subbasins.result.totalArea.toFixed(2)}㎢ · 합산 Qp <strong>${state.subbasins.result.Qp.toFixed(1)} ㎥/s</strong> (Tp ${state.subbasins.result.Tp_hr.toFixed(1)}hr)` : '') +
     ((state.skippedDurations && state.skippedDurations.length) ? `<br><span class="verify-bad">⚠ 지속기간 ${state.skippedDurations.slice(0, 8).join(', ')}${state.skippedDurations.length > 8 ? ' 등' : ''}h 제외 — 완전 이동합계 구간/유효 확률강우량 없음(임의 대체 없음) → 최종 결과 부분 검증</span>` : '') +
     ((state.arfIssues && state.arfIssues.length) ? `<br><span class="verify-bad">⚠ ARF 적용범위: ${escXml(state.arfIssues.join(' · '))}</span>` : '') +
     ((state.arfWarnings && state.arfWarnings.length) ? `<br><span class="verify-bad">⚠ ${escXml(state.arfWarnings.join(' · '))}</span>` : '') +
     ((state.huffStatus && state.huffStatus.fallback) ? `<br><span class="verify-bad">⚠ Huff: ${escXml(state.huffStatus.reason || '부록 미적용 — 일반 4분위 임시 계산')}</span>` : (state.huffStatus && state.huffStatus.kind === 'general' ? '<br><span class="mini-note">Huff: 일반 4분위 곡선(부록 26군집 미적용 — 표준지침 부록 Huff 아님)</span>' : '')) +
-    ((state.routingVerify && !state.routingVerify.ok) ? `<br><span class="verify-bad">⚠ 하도추적 미검증/계산 불가: ${escXml(state.routingVerify.error || '수치안정·음수·용적 검증 실패')}</span>` : '') +
+    ((state.routingVerify && !state.routingVerify.ok && !state.routingVerify.pending) ? `<br><span class="verify-bad">⚠ 하도추적 미검증/계산 불가: ${escXml(state.routingVerify.error || '수치안정·음수·용적 검증 실패')}</span>` : '') +
     verificationSummaryHtml() +
     `<br><span class="mini-note">⚠ <span class="tag warn">HEC-HMS: 미검증</span> · 부록 수치: 2019.07 표준지침 부록 별첨-1/2/3 · 공개 재배포본 추출, 공식 원본 대조 권장 · 최종 계획홍수량은 하천설계기준·사업별 기준으로 별도 결정</span>`;
 }
@@ -8950,6 +9198,11 @@ function buildBridgeSummary() {
 
 function renderBridgeBox() {
   const el = document.getElementById('bridge-links');
+  if (!state.years || !state.years.length || state.basinPending) {
+    if (el) el.innerHTML = '<span style="color:var(--quiet);">' + (state.years && state.years.length ? '유역정보 미입력 — 6단계에서 유역정보를 입력하면 현재 계산값을 쿼리로 전달하는 링크가 생성됩니다.' : '강우자료와 유역정보를 입력하면 현재 계산값을 쿼리로 전달하는 링크가 생성됩니다.') + '</span>';
+    const _ta0 = document.getElementById('bridge-json'); if (_ta0) _ta0.value = '';
+    return;
+  }
   if (el) {
     const A = state.A, L = document.getElementById('basin-L')?.value || '', H = document.getElementById('basin-H')?.value || '';
     const Qp = state.critQp ? state.critQp.toFixed(1) : '', T = state.T || 50;
@@ -9718,10 +9971,16 @@ document.getElementById('btn-bridge-copy').addEventListener('click', async () =>
 // ══════════════════════════════════════════════════════════════════
 // 3자 QA·UX 총정리 패치 (2026-12-31) — 상태바·잠정값·표기·접근성·체크리스트
 // ══════════════════════════════════════════════════════════════════
+function basinInputsFilled() {
+  return ['basin-area', 'basin-L', 'basin-H', 'basin-alpha', 'basin-cn2', 'basin-qb'].every(id => {
+    const el = document.getElementById(id); return !!((el && el.value || '').trim());
+  });
+}
 function isBasinProvisional() {
   // P0-3: 실측/업로드 자료인데 6단계 유역값이 예제 기본값 그대로이고 사용자가 확인·변경하지 않은 상태
-  return !state.isSample && !state.calcBlocked && !!(state.years && state.years.length)
-    && !state.basinConfirmed && !state.basinUserEdited;
+  // (기본 상태에서는 유역값이 빈값 → 미입력 대기 상태이므로 예제값 배지를 띄우지 않는다)
+  return !state.isSample && !state.calcBlocked && !state.basinPending && !!(state.years && state.years.length)
+    && basinInputsFilled() && !state.basinConfirmed && !state.basinUserEdited;
 }
 function huffModeLabel(qOverride) {
   // P1-4: Huff 표기를 '일반 Huff / 선택 3분위 / 초과확률 50% / 부록 군집 미적용'으로 4요소 분리
@@ -9738,6 +9997,11 @@ function renderProvisionalBadges() {
   for (const id of ['provisional-badge', 'provisional-banner-6', 'provisional-banner-8']) {
     const el = document.getElementById(id);
     if (el) { el.classList.toggle('hidden', !prov); if (prov && id === 'provisional-badge') el.textContent = '⚠ ' + txt; }
+  }
+  const pendingB = !!state.basinPending;
+  for (const id of ['basin-missing-banner-6', 'basin-missing-banner-8']) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !pendingB);
   }
   if (!prov) {
     const bc = document.getElementById('basin-confirm-chk');
@@ -9758,33 +10022,39 @@ function renderStatusBar() {
   // P2-6: 상단 고정 상태바 — 샘플/실제, 관측소, 기간, 마지막 계산 시각
   const kindEl = document.getElementById('sb-data-kind');
   if (!kindEl) return;
-  let kind = '자료 없음';
-  if (state.isSample) kind = '샘플 데이터(합성 90일)';
+  const noData = !state.years || !state.years.length;
+  let kind = '미입력';
+  if (noData) kind = '미입력';
+  else if (state.isSample) kind = '샘플 데이터(합성 90일)';
   else if (state.dataSource === 'kma') kind = '실측 ASOS DB';
   else if (state.dataSource === 'wamis') kind = '실측 WAMIS DB';
   else if (state.dataSource === 'upload') kind = 'CSV 업로드';
   kindEl.textContent = kind;
-  const stName = (document.getElementById('station-name')?.value || '').trim() || '-';
+  const stName = (document.getElementById('station-name')?.value || '').trim();
   const code = state.dataSource === 'wamis' ? state.currentWamisCode : state.currentAsosCode;
   const stEl = document.getElementById('sb-station');
-  if (stEl) stEl.textContent = (code && !stName.includes('(' + code + ')')) ? `${stName} (${code})` : stName;
+  if (stEl) stEl.textContent = noData ? '—' : ((code && !stName.includes('(' + code + ')')) ? `${stName} (${code})` : (stName || '—'));
   const pdEl = document.getElementById('sb-period');
   if (pdEl) {
-    if (state.years && state.years.length) {
+    if (!noData) {
       const ys = state.years;
       pdEl.textContent = `${ys[0]}~${ys[ys.length - 1]} · ${ys.length}개년 · ${Number(state.daysCount || 0).toLocaleString('ko-KR')}일`;
-    } else pdEl.textContent = '-';
+    } else pdEl.textContent = '—';
   }
   const ctEl = document.getElementById('sb-calc-time');
   if (ctEl) {
-    if (state.calcBlocked) ctEl.textContent = '계산 불가 · 미검증';
+    if (noData) ctEl.textContent = '계산 전';
+    else if (state.basinPending) ctEl.textContent = '유역정보 미입력';
+    else if (state.calcBlocked) ctEl.textContent = '계산 불가 · 미검증';
     else if (state.lastCalcAt) {
       const d = state.lastCalcAt, p = n => String(n).padStart(2, '0');
       ctEl.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-    } else ctEl.textContent = '-';
+    } else ctEl.textContent = '—';
   }
   const spEl = document.getElementById('sb-step-now');
   if (spEl) spEl.textContent = `${state.step || 1}단계`;
+  const barEl = document.getElementById('top-status-bar');
+  if (barEl) barEl.dataset.state = noData ? 'empty' : (state.basinPending ? 'basin-pending' : (state.calcBlocked ? 'blocked' : 'ready'));
 }
 function stepStatuses() {
   const blocked = !!state.calcBlocked;
@@ -9802,9 +10072,9 @@ function stepStatuses() {
   out.push({ n: 2, label: '고정시간 최대(AMS)', status: fixedN ? '완료' : '미입력', detail: fixedN ? `${fixedN}개년 × 1~72h 연최대 추출` : '2단계 자료 없음' });
   out.push({ n: 3, label: '임의시간 환산', status: slidN ? '완료' : '미입력', detail: slidN ? `${slidN}개년 CF 환산 계열` : '3단계 계열 없음' });
   out.push({ n: 4, label: '빈도해석(IDF)', status: freqN ? '완료' : '미입력', detail: freqN ? `${freqN}개 지속기간 확률강우량 산출` : '4단계 확률강우량 없음' });
-  out.push({ n: 5, label: 'ARF·Huff 분포', status: (err5 || (blocked && !durN)) ? '오류' : (durN ? '완료' : '미입력'), detail: err5 ? 'ARF·재현기간 입력 오류' : (durN ? `ARF 기준면적 ${state.A ?? '-'}㎢ · ${huffModeLabel()}` : 'ARF·Huff 계산 필요') });
-  out.push({ n: 6, label: 'CN·Clark 홍수량', status: err6 ? '오류' : (durN ? '완료' : (blocked ? '오류' : '미입력')), detail: err6 ? '유역·CN 입력 오류' : (durN ? (isBasinProvisional() ? `Qp ${state.critQp.toFixed(1)} ㎥/s (잠정값 — 예제값 확인 필요)` : `최종 채택 ${fmtDurHr(state.critDur)} · Qp ${state.critQp.toFixed(1)} ㎥/s`) : '6단계 계산 필요') });
-  out.push({ n: 7, label: '하도추적', status: (durN && rv && rv.ok) ? '완료' : ((durN && rv && !rv.ok) ? '오류' : '미입력'), detail: (durN && rv && rv.ok) ? `하류 Qp ${rv.QpOut.toFixed(1)} ㎥/s · 저감 ${rv.redPct.toFixed(1)}%` : ((durN && rv && !rv.ok) ? escXml(rv.error || '검증 실패') : '하도추적 입력 필요') });
+  out.push({ n: 5, label: 'ARF·Huff 분포', status: (err5 || (blocked && !durN)) ? '오류' : (durN ? '완료' : '미입력'), detail: err5 ? 'ARF·재현기간 입력 오류' : (durN ? `ARF 기준면적 ${state.A ?? '-'}㎢ · ${huffModeLabel()}` : (state.basinPending ? '유역정보 미입력 — 6단계에서 A·L·H·CN·Δt 입력' : 'ARF·Huff 계산 필요')) });
+  out.push({ n: 6, label: 'CN·Clark 홍수량', status: err6 ? '오류' : (durN ? '완료' : (blocked ? '오류' : '미입력')), detail: err6 ? '유역·CN 입력 오류' : (durN ? (isBasinProvisional() ? `Qp ${state.critQp.toFixed(1)} ㎥/s (잠정값 — 예제값 확인 필요)` : `최종 채택 ${fmtDurHr(state.critDur)} · Qp ${state.critQp.toFixed(1)} ㎥/s`) : (state.basinPending ? '유역정보 미입력 — A·L·H·CN·Δt 입력 필요' : '6단계 계산 필요')) });
+  out.push({ n: 7, label: '하도추적', status: (durN && rv && rv.ok) ? '완료' : ((durN && rv && !rv.ok && !rv.pending) ? '오류' : '미입력'), detail: (durN && rv && rv.ok) ? `하류 Qp ${rv.QpOut.toFixed(1)} ㎥/s · 저감 ${rv.redPct.toFixed(1)}%` : ((durN && rv && !rv.ok && !rv.pending) ? escXml(rv.error || '검증 실패') : (durN && rv && rv.pending ? '하도추적 입력 필요 — 7단계 유하 특성값 입력' : '하도추적 입력 필요')) });
   out.push({ n: 8, label: '종합 결과·산출서', status: blocked ? '오류' : (durN ? '완료' : '미입력'), detail: blocked ? '필수입력 오류로 계산 불가' : (durN ? '요약·검증 대시보드·산출서 준비됨' : '결과 없음') });
   return out;
 }
@@ -9837,6 +10107,17 @@ function renderFinalStatusLine() {
   // P2-9: 8단계 첫 줄 상태 요약 — 예제값 남음 / 필수입력 완료 / 외부 대조 미완료 / 설계 채택 별도
   const el = document.getElementById('final-status-line');
   if (!el) return;
+  const noData = !state.years || !state.years.length;
+  if (noData || state.basinPending) {
+    const c1 = noData
+      ? { t: '미입력 · 계산 전', c: 'warn', d: '1단계에서 강우자료를 불러오고 6단계에서 유역정보를 입력하면 결과가 표시됩니다' }
+      : { t: '유역정보 미입력', c: 'warn', d: '6단계에서 유역면적 A·유로연장 L·고도차 H·CN·Δt를 입력하면 계산됩니다' };
+    const c2 = { t: '필수입력 미입력', c: 'warn', d: noData ? '강우자료·유역값을 입력하세요' : '유역값을 입력하세요' };
+    const c3 = { t: '외부 대조 미완료', c: 'warn', d: 'FARD·RFAHD·HEC-HMS 등 외부 프로그램 비교 미검증' };
+    const c4 = { t: '설계 채택 별도', c: 'warn', d: '산정 Qp는 최종 계획홍수량이 아니며 설계 기준·검토로 별도 결정' };
+    el.innerHTML = [c1, c2, c3, c4].map(c => `<span class="final-status-chip ${c.c}" data-status="${c.t}"><strong>${c.t}</strong><span class="mini-note">${escXml(c.d)}</span></span>`).join('');
+    return;
+  }
   const prov = isBasinProvisional();
   const blocked = !!state.calcBlocked;
   const hasRes = !!(state.durationResults && state.durationResults.length);
@@ -9933,9 +10214,8 @@ renderBridgeBox();
 checkSavedProjectBanner();
 
 
-// Initialize with 30-year sample immediately ready to inspect!
-const initSample = generateSampleCSV();
-parseRawData(initSample, { isSample: true, label: '샘플(합성 30개년 · 실제 90일 분량)' });
+// 기본 상태: 강우자료·유역정보를 비워 둔 '미입력 · 계산 전' 화면으로 시작 (샘플은 [예제 불러오기] 버튼으로)
+renderEmptyPage();
 </script>
 </body>
 </html>
