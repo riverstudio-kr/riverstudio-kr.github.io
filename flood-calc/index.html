@@ -1953,12 +1953,8 @@ let state = {
   idfGenCache: {},           // { key: {gen, genPred, genM, lpM, pts, split} }
   idfModels: {},             // 재현기간별 비교 모델(표시용)
   thiessen: {
-    rows: [
-      { id: 1, name: '관측소 A', area: 20, share: 0, shareManual: false, ddf: {} },
-      { id: 2, name: '관측소 B', area: 15, share: 0, shareManual: false, ddf: {} },
-      { id: 3, name: '관측소 C', area: 7.5, share: 0, shareManual: false, ddf: {} }
-    ],
-    nextId: 4,
+    rows: [],
+    nextId: 1,
     apply: false,
     editT: 50
   },
@@ -3992,14 +3988,26 @@ function applySampleDefaults() {
   setV('tc-direct', 1.081); setV('k-direct', 1.533);
   setV('clark-dt', 10);
   setV('rch-L', 8.0); setV('rch-n', 0.035); setV('rch-R', 2.5); setV('rch-S', 0.0025); setV('rch-X', 0.2); setV('rch-cv', 1.67);
-  // 예제(샘플) 소유역 기본행도 기존 샘플 상태와 동일하게 복원 (기본 상태에서는 빈값)
-  state.subbasins.rows = [
-    { id: 1, name: '소유역 A', A: 20, L: 8.0, H: 180, alpha: 1.45, cn2: 72, qb: 1.2, lag: 0 },
-    { id: 2, name: '소유역 B', A: 15, L: 6.5, H: 150, alpha: 1.45, cn2: 74, qb: 0.9, lag: 0.5 },
-    { id: 3, name: '소유역 C', A: 7.5, L: 5.0, H: 120, alpha: 1.45, cn2: 76, qb: 0.4, lag: 1.0 }
-  ];
-  state.subbasins.nextId = 4;
-  renderSubbasinTable(true);
+  // 기본 상태에서 비워 둔 소유역·Thiessen 계산기 행은 예제 불러오기 때 기존 샘플 상태로 복원 (이미 값이 있으면 유지)
+  if (state.subbasins.rows.every(r => !(Number(r.A) > 0) && !(Number(r.cn2) > 0))) {
+    state.subbasins.rows = [
+      { id: 1, name: '소유역 A', A: 20, L: 8.0, H: 180, alpha: 1.45, cn2: 72, qb: 1.2, lag: 0 },
+      { id: 2, name: '소유역 B', A: 15, L: 6.5, H: 150, alpha: 1.45, cn2: 74, qb: 0.9, lag: 0.5 },
+      { id: 3, name: '소유역 C', A: 7.5, L: 5.0, H: 120, alpha: 1.45, cn2: 76, qb: 0.4, lag: 1.0 }
+    ];
+    state.subbasins.nextId = 4;
+    renderSubbasinTable(true);
+  }
+  if (!state.thiessen.rows.length) {
+    state.thiessen.rows = [
+      { id: 1, name: '관측소 A', area: 20, share: 0, shareManual: false, ddf: {} },
+      { id: 2, name: '관측소 B', area: 15, share: 0, shareManual: false, ddf: {} },
+      { id: 3, name: '관측소 C', area: 7.5, share: 0, shareManual: false, ddf: {} }
+    ];
+    state.thiessen.nextId = 4;
+    touchThiessen();
+    renderThiessenTable(true); renderThiessenDdfEditor(true);
+  }
 }
 function loadExampleData() {
   const sample = generateSampleCSV();
@@ -5497,6 +5505,7 @@ function renderThiessenTable(force) {
       <td><button type="button" class="btn btn-sm thi-dup" data-thi-id="${r.id}">복제</button> <button type="button" class="btn btn-sm thi-del" data-thi-id="${r.id}">삭제</button></td>
     </tr>`;
   }
+  if (!state.thiessen.rows.length) h += '<tr><td colspan="5" style="text-align:center;color:var(--quiet);padding:10px 6px;">관측소가 없습니다 — [+ 관측소 행 추가]로 추가하세요.</td></tr>';
   h += '<tr><td><strong>합계</strong></td><td data-thi-sumarea>-</td><td data-thi-sumshare>-</td><td colspan="2" class="mini-note" style="text-align:left;">가중치 합 100.00% · 지배면적 합 = 대상 유역면적 자동 검증</td></tr>';
   h += '</tbody>';
   tbl.innerHTML = h;
@@ -5567,7 +5576,10 @@ function renderThiessenDerived() {
   if (chk) chk.checked = !!state.thiessen.apply;
   const st = thiessenStatusFor(state.T || 50);
   const el = document.getElementById('thiessen-summary');
-  if (el) {
+  const _thiBlank = !state.thiessen.apply && (state.thiessen.rows.length === 0 || (sh.sumArea === 0 && state.thiessen.rows.every(r => !(Number(r.area) > 0)) && !state.thiessen.rows.some(r => r.shareManual)));
+  if (el && _thiBlank) {
+    el.innerHTML = '<strong>Thiessen 가중평균</strong> · <span style="color:var(--quiet);">관측소 지배면적을 입력하면 가중치 합(100%)·지배면적 일치를 검증합니다. ([+ 관측소 행 추가] 버튼으로 입력)</span>';
+  } else if (el) {
     const okWeight = sh.shareOk
       ? `<span class="verify-ok">가중치 합 ${sh.sumShare.toFixed(2)}% ✓ (100.00% 일치)</span>`
       : `<span class="verify-bad">⚠ 가중치 합 ${sh.sumShare.toFixed(2)}% — 100.00% 대비 ${sh.sumShare - 100 >= 0 ? '+' : ''}${(sh.sumShare - 100).toFixed(2)}%p 오차 (적용 불가)</span>`;
@@ -7692,7 +7704,13 @@ function renderSubbasinDerived() {
   const note = document.getElementById('subbasin-area-note');
   if (note) {
     if (!Number.isFinite(mainA) || mainA <= 0) {
-      note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 <span class="verify-bad">${rawArea6 === '' ? '미입력(빈값)' : `입력 오류('${escXml(rawArea6)}')`}</span> — 6단계 유역면적 A를 입력하면 일치 여부를 검증합니다.`;
+      if (rawArea6 === '' && sumA === 0) {
+        note.innerHTML = `<span style="color:var(--quiet);">소유역 분할을 사용하지 않으면 이 영역은 비워 두셔도 됩니다 — 소유역 면적과 6단계 유역면적 A를 입력하면 합계 일치를 검증합니다.</span>`;
+      } else {
+        note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 <span class="verify-bad">${rawArea6 === '' ? '미입력(빈값)' : `입력 오류('${escXml(rawArea6)}')`}</span> — 6단계 유역면적 A를 입력하면 일치 여부를 검증합니다.`;
+      }
+    } else if (sumA === 0 && rows.every(r => !(Number(r.A) > 0))) {
+      note.innerHTML = `<span style="color:var(--quiet);">소유역 분할을 사용하지 않으면 이 영역은 비워 두셔도 됩니다 — 소유역 면적을 입력하면 합계 일치(6단계 유역면적 ${mainA.toFixed(2)} ㎢)를 검증합니다.</span>`;
     } else {
       const diff = sumA - mainA;
       note.innerHTML = `소유역 면적 합계 <strong>${sumA.toFixed(2)} ㎢</strong> / 6단계 유역면적 ${mainA.toFixed(2)} ㎢ ` + (Math.abs(diff) < 0.01 ? '<span class="verify-ok">✓ 일치</span> · ARF 적용면적 = 소유역 면적 합계(산정지점 상류 유역면적)</span>' : `<span class="verify-bad">⚠ 차이 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} ㎢</span> · ARF 적용면적은 소유역 면적 합계(산정지점 상류 유역면적 ${sumA.toFixed(2)}㎢) 기준`);
