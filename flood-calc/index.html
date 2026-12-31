@@ -325,6 +325,26 @@
     overflow: hidden;
   }
   svg { display: block; width: 100%; height: auto; }
+  /* 지역빈도해석 통합 관측소 선택 (기상청 ASOS + 물모아 WAMIS 복수·혼합 선택) */
+  .reg-selected-bar { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+  .reg-selected-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .reg-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .reg-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 4px 3px 5px; border-radius: 999px; background: var(--fill); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text); }
+  .reg-chip-src { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--card); color: var(--blue); border: 1px solid var(--line); }
+  .reg-chip.wamis .reg-chip-src { color: var(--amber); }
+  .reg-chip-label { min-width: 0; overflow-wrap: anywhere; }
+  .reg-chip-x { flex: 0 0 auto; width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--quiet); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .reg-chip-x:hover, .reg-chip-x:focus-visible { background: var(--card); color: var(--text); }
+  .reg-stn-list { display: flex; flex-direction: column; gap: 4px; max-height: 340px; overflow-y: auto; overflow-x: hidden; margin: 4px 0 8px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .reg-stn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; padding: 6px 8px; border-radius: 8px; background: var(--fill); border: 1px solid transparent; font-size: 12.5px; cursor: pointer; min-width: 0; }
+  .reg-stn-row.checked { border-color: var(--key); }
+  .reg-stn-row.disabled { opacity: .55; cursor: not-allowed; }
+  .reg-stn-row input[type="checkbox"] { width: auto; margin: 0; flex: 0 0 auto; }
+  .reg-src-badge { flex: 0 0 auto; display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--card); color: var(--blue); border: 1px solid var(--line); line-height: 1.5; }
+  .reg-src-badge.wamis { color: var(--amber); }
+  .reg-stn-code { font-weight: 700; color: var(--text); }
+  .reg-stn-name { font-weight: 600; color: var(--text); }
+  .reg-stn-meta { color: var(--quiet); font-size: 11.5px; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
   .hidden { display: none !important; }
   .file-label {
     position: relative;
@@ -590,12 +610,34 @@
     </div>
 
     <div class="formula-box hidden" id="regional-box">
-      <strong>지역빈도해석 · 동질권역 관측소 다중 선택</strong> (저장된 DB 관측소 중 인근 3개소 이상 선택 권장 · 첫 번째 선택 지점이 기준 지점)<br>
-      <div id="regional-station-list" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;"></div>
-      <div class="row">
+      <strong>지역빈도해석 · 통합 관측소 다중 선택</strong> <span class="mini-note">기상청 ASOS 97개소 + 물모아 WAMIS 선택 가능 652개소 — 한 목록에서 자유롭게 복수 선택(혼합 가능) · 3개소 이상 권장 · 첫 번째 선택 지점이 기준 지점</span>
+      <div class="reg-selected-bar" id="regional-selected-bar">
+        <span class="reg-selected-title">선택된 관측소 <span id="regional-selected-count">0</span>개소</span>
+        <div class="reg-chips" id="regional-selected-chips" aria-live="polite"></div>
+      </div>
+      <div class="row" style="gap:8px;align-items:center;margin:8px 0;">
         <button class="btn btn-key btn-sm" id="btn-regional-load">선택 관측소 일괄 불러오기 & 지역빈도해석 실행</button>
         <span class="sub" id="regional-status" style="margin:0;"></span>
       </div>
+      <div class="grid-3" style="margin:8px 0 6px;">
+        <div class="field-box">
+          <label class="field-label" for="regional-org-filter">관리기관 필터</label>
+          <select id="regional-org-filter"><option value="">전체 관리기관</option></select>
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="regional-basin-filter">유역 필터</label>
+          <select id="regional-basin-filter"><option value="">전체 유역</option></select>
+        </div>
+        <div class="field-box">
+          <label class="field-label" for="regional-search">관측소명 · 코드 검색</label>
+          <input type="text" id="regional-search" placeholder="예: 서울, 충주, 108, 10034130">
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:center;gap:6px 10px;margin-bottom:2px;">
+        <span class="sub" id="regional-list-count" style="margin:0;font-size:11.5px;">관측소 목록을 불러오는 중입니다...</span>
+        <span class="mini-note" style="font-size:11px;">체크한 관측소는 필터를 바꿔도 유지됩니다 · 비활성 = 시간자료 없음/일자료만 보유/유효연수 부족</span>
+      </div>
+      <div id="regional-station-list" class="reg-stn-list" role="group" aria-label="지역빈도해석 관측소 선택"></div>
       <div class="term-explain" id="term-h1di"><strong>H1 · D_i (지역빈도 이질성·불일치 척도)</strong> — 왜 필요: 여러 관측소를 하나의 동질권역으로 묶어도 되는지 판단하는 지표입니다. 영향: 불일치 D_i &gt; D_crit인 관측소는 제외 검토 대상이고, 이질성 H1 ≥ 2이면 이질 권역이라 지역빈도 결과를 참고용으로만 써야 합니다.</div>
     </div>
 
@@ -1908,6 +1950,7 @@ let state = {
   extStats: { m10: 0, m60: 0, total: 0 },
   regional: null,
   regionalExcluded: [],   // 지역빈도해석에서 사용자가 제외한 관측소 stnId 목록 (이질 관측소 검토·제외 토글)
+  regionalSelected: [],   // 지역빈도해석 선택 관측소 [{source:'kma'|'wamis', code}] — 통합 목록 체크박스 상태(필터 변경에도 유지)
   regionalError: null,
   calcBlocked: false,   // P1-14: 필수 입력값 오류로 계산 중단 상태
   canBlock: true,
@@ -3702,6 +3745,8 @@ function renderDataQcNote() {
   if (state.freqMode === 'regional' && reg) {
     parts.push(`<strong>자리표시 연도 자동 제외 (지역빈도 ${reg.stations}개 관측소)</strong> · 관측일수 ≤ 5일 또는 24h = 0인 연도 총 <strong>${reg.excludedTotal}건</strong> 제외` + (reg.excludedSample ? ` (예: ${reg.excludedSample})` : '') + ' · 연도별 목록은 각 관측소 JSON 원자료 기준');
     parts.push(`<strong>60분 실측(m60) QC 보정</strong> · m60 &gt; 0이고 고정 1시간 연최대보다 작은 연도 총 <strong>${reg.qcTotal}건</strong>을 <code>max(m60, 고정 1h)</code>로 보정`);
+    if (reg.wamisCount) parts.push(`<strong>혼합 출처(지역빈도)</strong> · 기상청 ASOS ${reg.kmaCount}개소 + 물모아 WAMIS ${reg.wamisCount}개소 — WAMIS 관측소는 10분/60분 실측 일자료 미제공 (표준지침 고정→임의 환산계수 적용 · 60분은 시강우×CF(1) 환산, 10분 확률강우량은 미산정)`);
+    else parts.push(`<strong>출처(지역빈도)</strong> · 기상청 ASOS ${reg.kmaCount}개소`);
   } else {
     if (ex.length) parts.push(`<strong>자리표시 연도 자동 제외</strong> · 관측일수 ≤ 5일 또는 24h = 0인 연도 <strong>${ex.length}개년</strong>을 빈도계열에서 제외: ${ex.map(e => `${e.year}년(${e.days}일, 24h ${e.h24}mm)`).join(', ')}`);
     else if (state.freqMode === 'point' && state.dbQC) parts.push('자리표시 연도(관측일수 ≤ 5일 또는 24h = 0) 자동 제외: 해당 없음');
@@ -3958,6 +4003,7 @@ async function loadAppendixData() {
       }
     }
     updateClusterInfo();
+    if (state.freqMode === 'regional') { try { populateRegionalFilters(); renderRegionalStationList(); } catch (e) {} }
     if ((state.currentAsosCode || state.currentWamisCode) && !state.isSample && !state.lastParse) {
       applyStationAppendixMatch();
       if (state.years.length) { computeStep5And6(); renderAll(); }
@@ -4263,7 +4309,7 @@ function renderAll() {
     const sim = state.regional.sim || {};
     const dcritTxt = r24.dcrit == null ? '판정 불가(관측소 N&lt;5 — 불일치척도 D_i 적용 조건 미충족)' : `임계값 D<sub>crit</sub> = ${r24.dcrit.toFixed(3)} (N=${r24.N})`;
     regBox.innerHTML =
-      `<strong>지역빈도해석 결과 (${gofDur}시간 · ${state.regional.stations.length}개 관측소 L-모멘트 · Hosking–Wallis 정식 검정)</strong><br>` +
+      `<strong>지역빈도해석 결과 (${gofDur}시간 · ${state.regional.stations.length}개 관측소 L-모멘트 · Hosking–Wallis 정식 검정)</strong> · ` + (() => { const sc = state.regional.sources || { kma: state.regional.stations.length, wamis: 0 }; return `기상청 ${sc.kma}개소 + 물모아 WAMIS ${sc.wamis}개소` + (sc.wamis ? ` <span class="tag warn">WAMIS 관측소는 10분/60분 실측 일자료 미제공 (표준지침 고정→임의 환산계수 적용 · 60분은 시강우×CF(1) 환산, 10분 확률강우량은 미산정)</span>` : ''); })() + `<br>` +
       `지역 가중평균 L-모멘트 (자료연수 가중): L-CV <code>t₂</code> = <strong>${r24.t2bar.toFixed(4)}</strong> · L-Skew <code>t₃</code> = <strong>${r24.t3bar.toFixed(4)}</strong> · L-Kurt <code>t₄</code> = <strong>${r24.t4bar.toFixed(4)}</strong> · 관측소별 자료연수 n = ${r24.sites.map(s => s.n).join(' / ')}<br>` +
       `불일치척도 <code>D_i = (N/3)(u_i−ū)ᵀA⁻¹(u_i−ū)</code> (${dcritTxt})<br>` +
       `이질성척도 <code>H1</code> = <strong>${Number.isFinite(r24.H1) ? r24.H1.toFixed(3) : 'NaN'}</strong> (${hTag}) · V1=${r24.V1.toFixed(5)} · 모의실험 μ<sub>V1</sub>=${r24.muV1.toFixed(5)} · σ<sub>V1</sub>=${r24.sigV1.toFixed(5)} — ${sim.dist || 'GEV'} 모의실험 <strong>${sim.nSim || 0}회</strong>·관측소별 자료연수 보존·고정 시드 ${sim.seed || '-'} (판정: H1 &lt; 1 동질 권역, 1 ≤ H1 &lt; 2 이질 가능, H1 ≥ 2 이질)<br>` +
@@ -4275,7 +4321,7 @@ function renderAll() {
       if (s.D === null || s.D === undefined) { dCell = '판정 불가'; dJudge = '<span class="tag warn">N&lt;5 — 불일치척도 적용 조건 미충족(참고)</span>'; }
       else if (s.D > r24.dcrit) { dCell = `<span class="tag bad">${s.D.toFixed(3)} &gt; ${r24.dcrit.toFixed(3)}</span>`; dJudge = '<span class="verify-bad">이질 의심 — 제외 검토 권장 (아래 토글)</span>'; }
       else { dCell = `<span class="tag ok">${s.D.toFixed(3)} ≤ ${r24.dcrit.toFixed(3)}</span>`; dJudge = '채택 (D_i ≤ Dcrit)'; }
-      hr += `<tr><td>${escXml(s.name)} (${escXml(s.stnId)})</td><td>${cl}</td><td>${s.n}</td><td>${s.l1.toFixed(1)}</td><td>${s.t2.toFixed(4)}</td><td>${s.t3.toFixed(4)}</td><td>${s.t4.toFixed(4)}</td><td>${dCell}</td><td style="text-align:left;white-space:normal;">${dJudge}</td></tr>`;
+      hr += `<tr><td><span class="reg-src-badge ${s.source === 'wamis' ? 'wamis' : 'kma'}">${s.source === 'wamis' ? 'WAMIS' : '기상청'}</span> ${escXml(s.name)} (${escXml(s.stnId)})</td><td>${cl}</td><td>${s.n}</td><td>${s.l1.toFixed(1)}</td><td>${s.t2.toFixed(4)}</td><td>${s.t3.toFixed(4)}</td><td>${s.t4.toFixed(4)}</td><td>${dCell}</td><td style="text-align:left;white-space:normal;">${dJudge}</td></tr>`;
     }
     hr += '</tbody>';
     document.getElementById('tbl-regional').innerHTML = hr;
@@ -4284,7 +4330,7 @@ function renderAll() {
       const ex = new Set((state.regionalExcluded || []).map(String));
       rxl.innerHTML = state.regional.allStations.map(s =>
         `<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;background:var(--surface);border:1px solid var(--line);padding:3px 8px;border-radius:8px;cursor:pointer;">
-          <input type="checkbox" class="reg-excl-chk" data-stn="${escAttr(s.stnId)}" ${ex.has(String(s.stnId)) ? '' : 'checked'} style="width:auto;"> ${escXml(s.name)} (${escXml(s.stnId)}) ${ex.has(String(s.stnId)) ? '<span class="tag warn">제외됨</span>' : ''}
+          <input type="checkbox" class="reg-excl-chk" data-stn="${escAttr(s.stnId)}" ${ex.has(String(s.stnId)) ? '' : 'checked'} style="width:auto;"> <span class="reg-src-badge ${s.source === 'wamis' ? 'wamis' : 'kma'}">${s.source === 'wamis' ? 'WAMIS' : '기상청'}</span> ${escXml(s.name)} (${escXml(s.stnId)}) ${ex.has(String(s.stnId)) ? '<span class="tag warn">제외됨</span>' : ''}
         </label>`).join('') +
         ` <button class="btn btn-sm" type="button" id="btn-regional-autoexcl">이질 관측소(D_i &gt; Dcrit) 일괄 제외</button> <button class="btn btn-sm" type="button" id="btn-regional-excl-reset">제외 초기화</button>`;
     }
@@ -6540,22 +6586,233 @@ document.addEventListener('change', (e) => {
   }
 });
 
-function renderRegionalCheckboxes() {
-  const box = document.getElementById('regional-station-list');
+// ── 지역빈도해석 통합 관측소 선택 (기상청 ASOS 97개소 + 물모아 WAMIS — 한 목록에서 복수·혼합 선택) ──
+const REG_BASIN_GROUPS = ['한강', '낙동강', '금강', '섬진강', '영산강', '기타'];
+let _regUniverseCache = null;
+let _regUniverseKey = '';
+function regNormalizeBasin(b) {
+  const s = String(b || '');
+  for (const k of ['한강', '낙동강', '금강', '섬진강', '영산강']) if (s === k || s.indexOf(k) === 0) return k;
+  return '기타';
+}
+function kmaStationNameFromSelect(code) {
   const sel = document.getElementById('kma-station');
-  const keys = Object.keys(cachedMap);
-  if (!keys.length) {
-    box.innerHTML = '<span style="color:var(--quiet);font-size:12px;">아직 백그라운드 DB에 저장된 관측소가 없습니다. 잠시 후 다시 열어 주세요.</span>';
+  if (!sel) return String(code);
+  const opt = [...sel.options].find(o => o.value === String(code));
+  if (!opt) return String(code);
+  const raw = opt.text.replace('✓ ', '').trim();
+  const parts = raw.split('·');
+  const name = parts.length > 1 ? parts[1] : raw;
+  return name.replace(/\s*\([^)]*\)\s*$/, '').trim() || String(code);
+}
+function regionalStationUniverse() {
+  const out = [];
+  const sel = document.getElementById('kma-station');
+  if (sel) {
+    for (const opt of sel.options) {
+      const code = String(opt.value || '');
+      if (!code || code === 'custom') continue;
+      const info = cachedMap[code] || null;
+      const ap = appendixAsosInfo(code);
+      const name = kmaStationNameFromSelect(code);
+      const bg = regNormalizeBasin(ap && ap.basin);
+      const span = info ? `${info.minYear}~${info.maxYear} (${info.maxYear - info.minYear + 1}개년 저장)` : '기간 정보 없음';
+      out.push({
+        source: 'kma', code, name, org: '기상청', basinName: bg, selectable: true, status: 'ok',
+        cluster: (ap && ap.matched) ? ap.cluster : null,
+        meta: `관리기관 기상청 · ${bg} · ${span}${(ap && ap.matched) ? ' · 군집 ' + ap.cluster : ' · 부록 미매칭'}`
+      });
+    }
+  }
+  for (const s of (state.wamisStations || [])) {
+    const selectable = !!s.selectable;
+    const reason = s.status === 'daily_only' ? '일자료(D)만 보유 · 시간자료(1h) 없음 — 선택 불가'
+      : s.status === 'short' ? `유효연수 부족(${s.nValid}개년 < 3) — 선택 불가`
+      : s.status === 'hourly_empty' ? '시간자료 없음(H 완료 표시·데이터 0건) — 선택 불가'
+      : '자료 없음(no_data) — 선택 불가';
+    const period = s.hasHourly ? `${s.hFirst}~${s.hLast} · 유효 ${s.nValid}개년` : '시간자료 없음';
+    const bg = regNormalizeBasin(s.basinName);
+    out.push({
+      source: 'wamis', code: String(s.code), name: String(s.name), org: s.org || '미지정', basinName: bg,
+      selectable, status: s.status || (selectable ? 'ok' : 'no_data'), cluster: s.cluster || null,
+      meta: selectable
+        ? `관리기관 ${s.org || '미지정'} · ${bg}${s.basin ? '(' + s.basin + ')' : ''} · ${period}${s.cluster ? ' · 군집 ' + s.cluster : ''}`
+        : `관리기관 ${s.org || '미지정'} · ${bg} — ${reason}`
+    });
+  }
+  return out;
+}
+function getRegionalUniverse() {
+  const key = `${state.wamisStations ? state.wamisStations.length : 0}|${state.appendix && state.appendix.lite ? 1 : 0}|${Object.keys(cachedMap).length}`;
+  if (!_regUniverseCache || _regUniverseKey !== key) { _regUniverseKey = key; _regUniverseCache = regionalStationUniverse(); }
+  return _regUniverseCache;
+}
+function normalizeRegionalSelection(raw) {
+  const out = [], seen = new Set();
+  const push = (source, code) => {
+    if (code === null || code === undefined || code === '') return;
+    const src = source === 'wamis' ? 'wamis' : 'kma';
+    const c = String(code);
+    const key = src + ':' + c;
+    if (seen.has(key)) return;
+    seen.add(key); out.push({ source: src, code: c });
+  };
+  if (Array.isArray(raw)) {
+    for (const it of raw) {
+      if (it === null || it === undefined) continue;
+      if (typeof it === 'string' || typeof it === 'number') { push('kma', it); continue; } // 기존 KMA 단일 코드 배열 저장본 호환
+      if (typeof it === 'object') push(it.source === 'wamis' ? 'wamis' : 'kma', it.code !== undefined ? it.code : (it.stnId !== undefined ? it.stnId : it.id));
+    }
+  } else if (raw && typeof raw === 'object') {
+    if (Array.isArray(raw.kma)) raw.kma.forEach(c => push('kma', c));
+    if (Array.isArray(raw.wamis)) raw.wamis.forEach(c => push('wamis', c));
+  }
+  return out;
+}
+function isRegionalSelected(source, code) {
+  const src = source === 'wamis' ? 'wamis' : 'kma';
+  return (state.regionalSelected || []).some(x => x.source === src && String(x.code) === String(code));
+}
+function regionalStationBySelection(it) {
+  return getRegionalUniverse().find(s => s.source === it.source && String(s.code) === String(it.code)) || null;
+}
+function updateRegionalListCount() {
+  const cnt = document.getElementById('regional-list-count');
+  const box = document.getElementById('regional-station-list');
+  if (!cnt || !box) return;
+  const shown = box.querySelectorAll('.reg-stn-chk').length;
+  const selectable = box.querySelectorAll('.reg-stn-chk:not(:disabled)').length;
+  cnt.textContent = `표시 ${shown}개소 (선택 가능 ${selectable}개소 · 전체 ${getRegionalUniverse().length}개소 중) · 현재 선택 ${(state.regionalSelected || []).length}개소`;
+}
+function syncRegionalCheckboxesFromState() {
+  document.querySelectorAll('.reg-stn-chk').forEach(chk => {
+    const on = isRegionalSelected(chk.dataset.source, chk.dataset.code);
+    chk.checked = on;
+    const row = chk.closest('.reg-stn-row');
+    if (row) row.classList.toggle('checked', on);
+  });
+  updateRegionalListCount();
+}
+function setRegionalSelection(source, code, checked) {
+  const src = source === 'wamis' ? 'wamis' : 'kma';
+  const c = String(code);
+  if (!Array.isArray(state.regionalSelected)) state.regionalSelected = [];
+  const idx = state.regionalSelected.findIndex(x => x.source === src && String(x.code) === c);
+  if (checked && idx < 0) state.regionalSelected.push({ source: src, code: c });
+  else if (!checked && idx >= 0) state.regionalSelected.splice(idx, 1);
+  renderRegionalSelectedChips();
+  updateRegionalListCount();
+}
+function clearRegionalSelection() {
+  state.regionalSelected = [];
+  renderRegionalSelectedChips();
+  syncRegionalCheckboxesFromState();
+}
+function renderRegionalSelectedChips() {
+  const chips = document.getElementById('regional-selected-chips');
+  const cnt = document.getElementById('regional-selected-count');
+  const list = state.regionalSelected || [];
+  if (cnt) cnt.textContent = String(list.length);
+  if (!chips) return;
+  if (!list.length) {
+    chips.innerHTML = '<span class="mini-note">선택된 관측소가 없습니다 — 아래 목록에서 체크하면 기상청 ASOS와 물모아 WAMIS를 한 통합 목록에서 자유롭게 복수 선택할 수 있습니다(3개소 이상 권장 · 첫 번째 선택 지점이 기준 지점).</span>';
     return;
   }
-  box.innerHTML = keys.map((k, idx) => {
-    const opt = [...sel.options].find(o => o.value === k);
-    const label = opt ? opt.text.replace('✓ ', '').split('(')[0].trim() : k;
-    return `<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;background:var(--surface);border:1px solid var(--line);padding:4px 8px;border-radius:8px;cursor:pointer;">
-      <input type="checkbox" class="reg-stn-chk" value="${k}" data-name="${label}" ${idx < 4 ? 'checked' : ''}> ${label}
-    </label>`;
-  }).join('');
+  chips.innerHTML = list.map((it, i) => {
+    const meta = regionalStationBySelection(it);
+    const srcTxt = it.source === 'wamis' ? 'WAMIS' : '기상청';
+    const nm = meta ? `${meta.name}(${it.code})` : String(it.code);
+    const key = it.source + ':' + it.code;
+    return `<span class="reg-chip ${it.source}" data-key="${escAttr(key)}" title="${i === 0 ? '기준 지점(첫 번째 선택)' : ''}"><span class="reg-chip-src">${srcTxt}</span> <span class="reg-chip-label">${escXml(nm)}${i === 0 ? ' <span class="mini-note">기준</span>' : ''}</span> <button type="button" class="reg-chip-x" data-key="${escAttr(key)}" aria-label="${escXml(srcTxt + ' ' + nm + ' 선택 해제')}" title="선택 해제">×</button></span>`;
+  }).join('') + ' <button class="btn btn-sm" type="button" id="btn-regional-clear">전체 해제</button>';
 }
+function populateRegionalFilters() {
+  const orgSel = document.getElementById('regional-org-filter');
+  const basSel = document.getElementById('regional-basin-filter');
+  if (!orgSel || !basSel) return;
+  const uni = getRegionalUniverse();
+  const orgs = [...new Set(uni.map(s => s.org))].sort((a, b) => (a === '기상청' ? -1 : b === '기상청' ? 1 : a.localeCompare(b, 'ko')));
+  const sig = uni.length + '|' + orgs.map(o => o + ':' + uni.filter(s => s.org === o).length).join(',');
+  const prevOrg = orgSel.value;
+  if (orgSel.dataset.sig !== sig) {
+    orgSel.innerHTML = `<option value="">전체 관리기관 (${uni.length})</option>` + orgs.map(o => `<option value="${escAttr(o)}">${escXml(o)} (${uni.filter(s => s.org === o).length})</option>`).join('');
+    orgSel.dataset.sig = sig;
+  }
+  orgSel.value = orgs.includes(prevOrg) ? prevOrg : '';
+  const prevBas = basSel.value;
+  const bsig = uni.length + '|' + REG_BASIN_GROUPS.map(b => uni.filter(s => s.basinName === b).length).join(',');
+  if (basSel.dataset.sig !== bsig) {
+    basSel.innerHTML = '<option value="">전체 유역</option>' + REG_BASIN_GROUPS.map(b => `<option value="${b}">${b} (${uni.filter(s => s.basinName === b).length})</option>`).join('');
+    basSel.dataset.sig = bsig;
+  }
+  basSel.value = REG_BASIN_GROUPS.includes(prevBas) ? prevBas : '';
+}
+function regionalFilteredStations() {
+  const org = document.getElementById('regional-org-filter')?.value || '';
+  const bas = document.getElementById('regional-basin-filter')?.value || '';
+  const q = (document.getElementById('regional-search')?.value || '').trim().toLowerCase();
+  return getRegionalUniverse().filter(s => {
+    if (org && s.org !== org) return false;
+    if (bas && s.basinName !== bas) return false;
+    if (q && !(s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function renderRegionalStationList() {
+  const box = document.getElementById('regional-station-list');
+  if (!box) return;
+  const filtered = regionalFilteredStations();
+  if (!filtered.length) {
+    box.innerHTML = '<div class="mini-note" style="padding:10px;">조건에 맞는 관측소가 없습니다 — 관리기관·유역 필터나 검색어를 바꿔 주세요.</div>';
+  } else {
+    box.innerHTML = filtered.map(s => {
+      const key = s.source + ':' + s.code;
+      const checked = isRegionalSelected(s.source, s.code);
+      const dis = !s.selectable;
+      return `<label class="reg-stn-row${checked ? ' checked' : ''}${dis ? ' disabled' : ''}" data-key="${escAttr(key)}"><input type="checkbox" class="reg-stn-chk" value="${escAttr(key)}" data-source="${s.source}" data-code="${escAttr(s.code)}" data-name="${escAttr(s.name)}"${checked ? ' checked' : ''}${dis ? ' disabled' : ''}><span class="reg-src-badge ${s.source}">${s.source === 'wamis' ? 'WAMIS' : '기상청'}</span><span class="reg-stn-code">${escXml(s.code)}</span><span class="reg-stn-name">${escXml(s.name)}</span><span class="reg-stn-meta">${escXml(s.meta)}</span></label>`;
+    }).join('');
+  }
+  updateRegionalListCount();
+}
+let _regionalWamisRequested = false;
+function ensureRegionalWamisLoaded() {
+  if (state.wamisStations || _regionalWamisRequested) return;
+  _regionalWamisRequested = true;
+  loadWamisStations().then(list => {
+    _regionalWamisRequested = false;
+    if (list && state.freqMode === 'regional') { populateRegionalFilters(); renderRegionalStationList(); }
+  });
+}
+function renderRegionalCheckboxes() {
+  ensureRegionalWamisLoaded();
+  populateRegionalFilters();
+  renderRegionalSelectedChips();
+  renderRegionalStationList();
+}
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains('reg-stn-chk')) {
+    const source = e.target.dataset.source === 'wamis' ? 'wamis' : 'kma';
+    setRegionalSelection(source, e.target.dataset.code, !!e.target.checked);
+    const row = e.target.closest('.reg-stn-row'); if (row) row.classList.toggle('checked', !!e.target.checked);
+  }
+});
+document.addEventListener('click', (e) => {
+  const x = e.target.closest ? e.target.closest('.reg-chip-x') : null;
+  if (x) {
+    const key = String(x.dataset.key || '');
+    const cut = key.indexOf(':');
+    setRegionalSelection(key.slice(0, cut), key.slice(cut + 1), false);
+    syncRegionalCheckboxesFromState();
+    return;
+  }
+  if (e.target.closest && e.target.closest('#btn-regional-clear')) { clearRegionalSelection(); return; }
+});
+['regional-org-filter', 'regional-basin-filter'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', () => { if (state.freqMode === 'regional') renderRegionalStationList(); });
+});
+const regSearchEl = document.getElementById('regional-search');
+if (regSearchEl) regSearchEl.addEventListener('input', () => { if (state.freqMode === 'regional') renderRegionalStationList(); });
 
 function extractSlidingAMSFromLines(csvLines) {
   const byYear = {};
@@ -6672,9 +6929,9 @@ function regionalAutoExcludeHetero() {
   state.regionalExcluded = [...set];
   computeStep3And4(); computeStep5And6(); renderAll();
 }
-function regionStationCluster(stnId) {
+function regionStationCluster(stnId, source) {
   const c = String(stnId);
-  const a = appendixAsosInfo(c) || appendixWamisInfo(c);
+  const a = (source === 'wamis') ? appendixWamisInfo(c) : (appendixAsosInfo(c) || appendixWamisInfo(c));
   return (a && a.matched) ? a.cluster : null;
 }
 
@@ -6716,9 +6973,11 @@ function recomputeRegional() {
     const ex = v.data.excluded || [];
     regExclTotal += ex.length;
     for (const e of ex.slice(0, 2)) regExclSample.push(`${v.name} ${e.year}년`);
-    return { stnId: String(v.stnId), name: v.name, years: yrs, ams };
+    return { stnId: String(v.stnId), name: v.name, source: v.source === 'wamis' ? 'wamis' : 'kma', years: yrs, ams };
   });
-  state.regionalQc = { stations: valid.length, totalStations: srcAll.length, excludedByUser: srcAll.length - valid.length, excludedTotal: regExclTotal, qcTotal: regQcTotal, excludedSample: regExclSample.slice(0, 6).join(', ') };
+  const regKmaCount = valid.filter(v => v.source !== 'wamis').length;
+  const regWamisCount = valid.length - regKmaCount;
+  state.regionalQc = { stations: valid.length, totalStations: srcAll.length, excludedByUser: srcAll.length - valid.length, excludedTotal: regExclTotal, qcTotal: regQcTotal, excludedSample: regExclSample.slice(0, 6).join(', '), kmaCount: regKmaCount, wamisCount: regWamisCount };
   const growth = {}, baseL1 = {}, summary = {};
   const N = parsedSites.length;
   const nVec = parsedSites.map(ps => ps.years.length);
@@ -6727,7 +6986,7 @@ function recomputeRegional() {
   for (const D of DURATIONS) {
     const sites = parsedSites.map((ps, j) => {
       const valsD = ps.ams[D].filter(v => v !== null && v !== undefined && Number.isFinite(v));
-      return { stnId: ps.stnId, name: ps.name, n: valsD.length, cluster: regionStationCluster(ps.stnId), ...calcLMoments(valsD) };
+      return { stnId: ps.stnId, name: ps.name, source: ps.source, n: valsD.length, cluster: regionStationCluster(ps.stnId, ps.source), ...calcLMoments(valsD) };
     });
     const sumND = sites.reduce((a, s) => a + s.n, 0);
     if (sites.some(s => s.n < 3) || sumND <= 0) { growth[D] = {}; summary[D] = null; continue; }
@@ -6786,7 +7045,8 @@ function recomputeRegional() {
   const msSim = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0Sim;
   state.regional = {
     stations: valid.map(v => String(v.stnId)),
-    allStations: srcAll.map(v => ({ stnId: String(v.stnId), name: v.name, excluded: exclSet.has(String(v.stnId)) })),
+    sources: { kma: regKmaCount, wamis: regWamisCount },
+    allStations: srcAll.map(v => ({ stnId: String(v.stnId), name: v.name, source: v.source === 'wamis' ? 'wamis' : 'kma', excluded: exclSet.has(String(v.stnId)) })),
     excluded: [...exclSet],
     baseStation: valid[0].name + ' (' + valid[0].stnId + ')',
     growth, baseL1, summary,
@@ -6805,41 +7065,70 @@ document.addEventListener('click', (e) => {
   if (e.target && e.target.id === 'btn-regional-excl-reset') { state.regionalExcluded = []; computeStep3And4(); computeStep5And6(); renderAll(); }
 });
 
-document.getElementById('btn-regional-load').addEventListener('click', async () => {
-  const chks = [...document.querySelectorAll('.reg-stn-chk:checked')];
+function regionalFetchOne(sel, startDt, endDt, season) {
+  const source = sel.source === 'wamis' ? 'wamis' : 'kma';
+  const code = String(sel.code);
+  return (async () => {
+    if (source === 'wamis') {
+      const d = await fetchWamisStation(code, startDt, endDt, season);
+      const info = wamisStationByCode(code);
+      return { stnId: code, name: info ? info.name : code, source: 'wamis', data: d };
+    }
+    const d = await fetchCachedStation(code, startDt, endDt, season);
+    return { stnId: code, name: kmaStationNameFromSelect(code), source: 'kma', data: d };
+  })();
+}
+async function runRegionalSelectedLoad(opts) {
+  opts = opts || {};
   const st = document.getElementById('regional-status');
-  if (chks.length < 2) {
-    st.textContent = '최소 2개 이상 관측소를 선택해 주세요 (3개소 이상 권장).';
-    return;
+  const sel = (state.regionalSelected || []).slice();
+  if (sel.length < 2) {
+    if (st) st.textContent = '최소 2개 이상 관측소를 선택해 주세요 (3개소 이상 권장).';
+    return false;
   }
+  if (sel.some(x => x.source === 'wamis') && !state.wamisStations) { try { await loadWamisStations(); } catch (e) {} }
   const startDt = (document.getElementById('kma-start-dt').value || '1973-01-01').replace(/-/g, '');
   const endDt = (document.getElementById('kma-end-dt').value || '2026-10-31').replace(/-/g, '');
   const season = document.getElementById('season-mode').value || 'all';
-  st.textContent = `${chks.length}개 관측소 L-모멘트 일괄 분석 중...`;
+  if (st) st.textContent = `${sel.length}개 관측소 L-모멘트 일괄 분석 중...`;
   try {
-    const fetched = await Promise.all(chks.map(async c => {
-      const d = await fetchCachedStation(c.value, startDt, endDt, season);
-      return { stnId: c.value, name: c.dataset.name, data: d };
-    }));
+    const fetched = await Promise.all(sel.map(x => regionalFetchOne(x, startDt, endDt, season)));
     const valid = fetched.filter(x => x.data && x.data.ok && x.data.fixedAMS);
+    const failed = fetched.filter(x => !(x.data && x.data.ok && x.data.fixedAMS));
     if (valid.length < 2) {
-      st.textContent = '불러올 수 있는 관측소 자료가 부족합니다.';
-      return;
+      if (st) st.textContent = `불러올 수 있는 관측소 자료가 부족합니다 (성공 ${valid.length}개소 · 실패 ${failed.length}개소${failed.length ? ' — ' + failed.map(f => `${f.name}(${f.stnId}): ${(f.data && f.data.error) || '자료 없음'}`).join(' / ') : ''}).`;
+      return false;
     }
     const base = valid[0];
     document.getElementById('station-name').value = `${base.name} 외 ${valid.length - 1}개소 (지역빈도)`;
     state.regionalSource = valid;
     state.regionalExcluded = [];
-    state.currentAsosCode = String(base.stnId);
+    if (base.source === 'wamis') {
+      state.currentAsosCode = null;
+      state.currentWamisCode = String(base.stnId);
+      state.wamisInfo = base.data.station || wamisStationByCode(base.stnId) || null;
+    } else {
+      state.currentAsosCode = String(base.stnId);
+      state.currentWamisCode = null;
+      state.wamisInfo = null;
+    }
     applyCachedAMS(base.data, `${base.name} 외 ${valid.length - 1}개소`);
     computeStep3And4();
     computeStep5And6();
     renderAll();
-    st.textContent = `완료! ${valid.length}개 관측소 L-모멘트 지역빈도해석 반영됨 (4단계에서 확인 가능)`;
+    if (st) {
+      const kmaN = valid.filter(x => x.source !== 'wamis').length;
+      const wN = valid.filter(x => x.source === 'wamis').length;
+      const mixTxt = wN ? ` · 기상청 ${kmaN}개소 + 물모아 WAMIS ${wN}개소 (WAMIS는 10분/60분 실측 일자료 미제공 · 표준지침 고정→임의 환산계수 적용)` : ` · 기상청 ${kmaN}개소`;
+      st.textContent = `완료! ${valid.length}개 관측소 L-모멘트 지역빈도해석 반영됨${mixTxt}${failed.length ? ` · 실패 ${failed.length}개소 제외` : ''} (4단계에서 확인 가능)`;
+    }
+    return true;
   } catch (err) {
-    st.textContent = `오류: ${err.message}`;
+    if (st) st.textContent = `오류: ${err.message}`;
+    return false;
   }
-});
+}
+document.getElementById('btn-regional-load').addEventListener('click', () => { runRegionalSelectedLoad(); });
 
 document.getElementById('basin-area').addEventListener('input', (e) => {
   document.getElementById('basin-area-6').value = e.target.value;
@@ -8193,6 +8482,7 @@ function collectProjectSnapshot() {
       critFineActive: !!state.critFineActive, critFineRainMethod: state.critFineRainMethod || 'interp', routingAllActive: !!state.routingAllActive,
       autosave: !!state.autosave, currentAsosCode: state.currentAsosCode || null,
       source: state.source, dataSource: state.dataSource, currentWamisCode: state.currentWamisCode || null,
+      regionalSelected: (state.regionalSelected || []).map(x => ({ source: x.source === 'wamis' ? 'wamis' : 'kma', code: String(x.code) })),
       tcDirectOn: !!state.tcDirectOn
     },
     thiessen: deepClone(state.thiessen),
@@ -8268,6 +8558,8 @@ function applyProjectSnapshot(snap, opts) {
   { const _cfSel = document.getElementById('crit-fine-rain-method'); if (_cfSel) _cfSel.value = state.critFineRainMethod; }
   state.routingAllActive = !!m.routingAllActive;
   state.autosave = !!m.autosave;
+  // 지역빈도해석 선택 목록 복원 — [{source, code}] 쌍 · 기존 KMA 단일 코드 배열(["108",...])과 하위 호환
+  state.regionalSelected = normalizeRegionalSelection(m.regionalSelected !== undefined ? m.regionalSelected : snap.regionalSelected);
   // 구조 복원 — v4 이하 Thiessen 단일 precip는 (T,D)별 값이 아니므로 legacyPrecip로만 보관하고 계산에 사용하지 않는다
   if (snap.thiessen && Array.isArray(snap.thiessen.rows)) {
     const rows = deepClone(snap.thiessen.rows).map(r => {
@@ -8306,10 +8598,14 @@ function applyProjectSnapshot(snap, opts) {
   const restoreSrc = d.source === 'wamis' ? 'wamis' : 'kma';
   const restoreCode = d.stationCode || d.stationId || null;
   let pendingReload = null;
+  let pendingRegional = false;
   if (d.isSample) {
     parseRawData(generateSampleCSV(), { isSample: true, label: d.label || '샘플(합성 30개년 · 실제 90일 분량)' });
   } else if (d.rawText) {
     parseRawData(d.rawText, { isSample: false, label: d.label || '불러온 파일' });
+  } else if (state.freqMode === 'regional' && (state.regionalSelected || []).length >= 2) {
+    pendingRegional = true;
+    dataNote = ` 저장 JSON의 지역빈도 선택 관측소 ${state.regionalSelected.length}개소(기상청·물모아 WAMIS)를 저장 DB에서 다시 불러와 지역빈도해석을 복원합니다.`;
   } else if (d.kind === 'cached' && restoreCode) {
     pendingReload = { src: restoreSrc, code: String(restoreCode) };
     dataNote = ` 저장 JSON에는 시강우 원자료 대신 관측소 코드(${restoreSrc === 'wamis' ? '물모아(WAMIS)' : '기상청 ASOS'} ${restoreCode})가 보관되어 있어 저장 DB에서 다시 불러옵니다.`;
@@ -8331,6 +8627,15 @@ function applyProjectSnapshot(snap, opts) {
   if (pendingReload) {
     const savedModes = { huffMode: state.huffMode, huffCluster: state.huffCluster, huffExceed: state.huffExceed };
     reloadSavedStation(pendingReload.src, pendingReload.code, savedModes).then(ok => { if (!ok) { computeStep5And6(); renderAll(); } }).catch(() => {});
+  }
+  if (pendingRegional) {
+    const savedModes = { huffMode: state.huffMode, huffCluster: state.huffCluster, huffExceed: state.huffExceed };
+    runRegionalSelectedLoad({ restore: true }).then(ok => {
+      if (ok) {
+        state.huffMode = savedModes.huffMode; state.huffCluster = savedModes.huffCluster; state.huffExceed = savedModes.huffExceed;
+        syncHuffModeUI(); computeStep5And6(); renderAll();
+      } else { computeStep5And6(); renderAll(); }
+    }).catch(() => {});
   }
   if (state.timeAreaMode === 'user') {
     const el = document.getElementById('timearea-input');
